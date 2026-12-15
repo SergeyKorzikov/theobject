@@ -1,5 +1,4 @@
 name: Linux probe
-# One cheap minute on Linux: which parts of the official engine distribution the existing token can reach.
 on:
   workflow_dispatch:
   push:
@@ -10,32 +9,26 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       GH_TOKEN: ${{ secrets.UE_REPO_TOKEN }}
     steps:
-      - name: Runner
+      - uses: actions/checkout@v4
+      - name: Free disk space
         run: |
-          nproc; free -g | sed -n 2p; df -h / /mnt | cat
-      - name: Token scopes
+          df -h / | tail -1
+          time sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/hostedtoolcache/CodeQL /usr/share/swift /opt/ghc /usr/local/.ghcup &
+          wait; df -h / | tail -1; which pigz || sudo apt-get install -y -q pigz
+      - name: Engine
         run: |
-          gh api -i /user 2>/dev/null | grep -iE '^(x-oauth-scopes|x-accepted|github-authentication-token-expiration)' || true
-      - name: Official container images
+          time Tools/ci/fetch_engine.sh /home/ue4/UnrealEngine
+          df -h / | tail -1
+      - name: Contents
         run: |
-          user="${{ github.repository_owner }}"
-          t=$(curl -s -u "$user:$GH_TOKEN" "https://ghcr.io/token?service=ghcr.io&scope=repository:epicgames/unreal-engine:pull" | jq -r '.token // empty')
-          [ -n "$t" ] && echo "::add-mask::$t"
-          for tag in dev-slim-4.27.2 dev-4.27.2 runtime; do
-            code=$(curl -s -o /tmp/m.json -w '%{http_code}' -H "Authorization: Bearer $t" -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' -H 'Accept: application/vnd.oci.image.manifest.v1+json' -H 'Accept: application/vnd.docker.distribution.manifest.list.v2+json' -H 'Accept: application/vnd.oci.image.index.v1+json' "https://ghcr.io/v2/epicgames/unreal-engine/manifests/$tag")
-            echo "$tag http=$code compressed=$(jq '[.layers[]?.size]|add' /tmp/m.json 2>/dev/null)"
-            [ "$code" = 200 ] || head -c 300 /tmp/m.json
-          done
-      - name: Layers of the slim image
-        run: |
-          user="${{ github.repository_owner }}"
-          t=$(curl -s -u "$user:$GH_TOKEN" "https://ghcr.io/token?service=ghcr.io&scope=repository:epicgames/unreal-engine:pull" | jq -r '.token // empty')
-          echo "::add-mask::$t"
-          curl -s -H "Authorization: Bearer $t" -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' -H 'Accept: application/vnd.oci.image.manifest.v1+json' https://ghcr.io/v2/epicgames/unreal-engine/manifests/dev-slim-4.27.2 > /tmp/m.json
-          jq -r '.layers[]?.size' /tmp/m.json
-          c=$(jq -r '.config.digest // empty' /tmp/m.json)
-          [ -n "$c" ] && curl -sL -H "Authorization: Bearer $t" "https://ghcr.io/v2/epicgames/unreal-engine/blobs/$c" | jq -r '.config.Env, .config.User, (.history[]?.created_by|tostring|.[0:200])'
+          cd /home/ue4/UnrealEngine; ls; cat Engine/Build/Build.version Engine/Build/InstalledBuild.txt; cat Engine/Config/InstalledBuild.ini 2>/dev/null | head -40
+          du -sh Engine/* 2>/dev/null | sort -h | tail -14; du -sh Engine/Binaries/* | sort -h | tail -12; du -sh Engine/Intermediate/Build/* Engine/Intermediate/Build/Linux/*/* 2>/dev/null | sort -h | tail -20
+          ls Engine/Binaries/Linux | grep -iE 'ShaderFormat|TargetPlatform|ShaderCompileWorker$|UE4Editor|UE4Game|UnrealPak' | grep -v '\.debug' | head -80
+          ls Engine/Source/Developer/Apple/MetalShaderFormat/Private Engine/Source/Developer/Mac/* Engine/Binaries/ThirdParty/ShaderConductor/*/* 2>&1 | head -60
+          ls Engine/Source/ThirdParty/SPIRV-Reflect/lib Engine/Source/ThirdParty/SPIRV-Reflect/lib/* 2>&1 | head
+          ls Engine/Extras/ThirdPartyNotUE/SDKs/HostLinux/Linux_x64 2>&1 | head; ls Engine/Content/Maps Engine/Plugins | head -60
+          grep -rn "DisableEnginePluginsByDefault" Engine/Source/Runtime/Projects/Public/ProjectDescriptor.h || true
