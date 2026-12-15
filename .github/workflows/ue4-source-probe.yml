@@ -1,0 +1,71 @@
+name: UE4 Mac source and dependency probe
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ue4-mac-source-probe
+  cancel-in-progress: false
+jobs:
+  source-probe:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      UE_DIR: ${{ runner.temp }}/UE4
+    steps:
+      - name: Check runner prerequisites
+        run: |
+          set -euo pipefail
+          sw_vers
+          test "$(uname -m)" = x86_64
+          xcodebuild -version
+          xcrun --sdk macosx --show-sdk-version
+          df -h "$RUNNER_TEMP"
+          free_kib=$(df -k "$RUNNER_TEMP" | awk 'END{print $4}')
+          if [ "$free_kib" -lt 62914560 ]; then
+            echo "::error::Less than 60 GiB free; stop before download."
+            exit 1
+          fi
+      - name: Fetch official UE4.27.2 sources
+        env:
+          UE_REPO_TOKEN: ${{ secrets.UE_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$UE_REPO_TOKEN" ]; then
+            echo "::error::UE_REPO_TOKEN missing."
+            exit 1
+          fi
+          export GIT_TERMINAL_PROMPT=0
+          auth="$(printf 'x-access-token:%s' "$UE_REPO_TOKEN" | base64 | tr -d '\n')"
+          echo "::add-mask::$auth"
+          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" \
+            git clone --depth=1 --single-branch --branch 4.27.2-release https://github.com/EpicGames/UnrealEngine.git "$UE_DIR"
+          unset auth UE_REPO_TOKEN
+          cd "$UE_DIR"
+          git rev-parse HEAD
+          python3 -c 'import json; v=json.load(open("Engine/Build/Build.version")); print(v); assert (v["MajorVersion"], v["MinorVersion"], v["PatchVersion"]) == (4,27,2)'
+          du -sh "$UE_DIR"
+          df -h "$UE_DIR"
+      - name: Download engine dependencies
+        working-directory: ${{ env.UE_DIR }}
+        run: |
+          set -euo pipefail
+          # Keep desktop and shared dependencies; omit optional non-Mac targets.
+          bash ./Setup.command --exclude=Android --exclude=Linux --exclude=Linux32 --exclude=Linux64 --exclude=IOS --exclude=TVOS < /dev/null
+          du -sh .
+          df -h .
+      - name: Generate Mac project files
+        working-directory: ${{ env.UE_DIR }}
+        run: |
+          set -euo pipefail
+          bash ./GenerateProjectFiles.command -CurrentPlatform < /dev/null
+          df -h .
+          echo "Source setup and project generation passed. Editor compilation, packaging and Metal runtime remain NOT RUN."
+      - name: Report final disk space
+        if: always()
+        run: |
+          df -h "$RUNNER_TEMP"
+          if [ -d "$UE_DIR" ]; then du -sh "$UE_DIR"; fi
