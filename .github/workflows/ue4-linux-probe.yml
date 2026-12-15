@@ -30,38 +30,12 @@ jobs:
             echo "$tag http=$code compressed=$(jq '[.layers[]?.size]|add' /tmp/m.json 2>/dev/null)"
             [ "$code" = 200 ] || head -c 300 /tmp/m.json
           done
-      - name: Third party libraries in the dependency manifest
+      - name: Layers of the slim image
         run: |
-          gh release download 4.27.2-release --repo EpicGames/UnrealEngine --pattern Commit.gitdeps.xml --dir /tmp/m
-          python3 - <<'PY'
-          import re, collections
-          import xml.etree.ElementTree as E
-          r = E.parse('/tmp/m/Commit.gitdeps.xml').getroot()
-          blobs = {b.get('Hash'): (int(b.get('Size')), b.get('PackHash')) for b in r.iter('Blob')}
-          packs = {p.get('Hash'): (int(p.get('Size')), int(p.get('CompressedSize'))) for p in r.iter('Pack')}
-          files = [(f.get('Name'), f.get('Hash')) for f in r.iter('File')]
-          def key(n, d): return '/'.join(n.split('/')[:d])
-          def table(sel, d, top):
-              c = collections.Counter(); k = collections.Counter()
-              for n, h in files:
-                  if sel(n):
-                      s, ph = blobs[h]; a, b = packs[ph]
-                      c[key(n, d)] += s * b / max(a, 1); k[key(n, d)] += 1
-              for n, v in c.most_common(top): print('%9.1f MB %6d  %s' % (v / 1e6, k[n], n))
-          print('== by folder'); table(lambda n: True, 3, 45)
-          print('== third party'); table(lambda n: n.startswith('Engine/Source/ThirdParty/'), 4, 60)
-          print('== shader libraries')
-          for n, h in files:
-              if re.search(r'(ShaderConductor|hlslcc|SPIRV|glslang|libdxcompiler)', n, re.I) and re.search(r'(Linux|Mac|\.so|\.dylib|\.a$)', n): print(n, blobs[h][0])
-          PY
-      - name: Engine facts needed for the cook and the Mac toolchain
-        run: |
-          get() { gh api -H 'Accept: application/vnd.github.raw' "repos/EpicGames/UnrealEngine/contents/$1?ref=4.27.2-release"; }
-          D=Engine/Source/Developer
-          for f in $D/Apple/MetalShaderFormat/Private/MetalShaderCompiler.cpp $D/Apple/MetalShaderFormat/Private/MetalDerivedData.cpp $D/Apple/MetalShaderFormat/Private/MetalShaderFormat.cpp; do
-            echo "== $f"; get $f > /tmp/a.txt; grep -nE 'PLATFORM_(MAC|WINDOWS|LINUX)|ShaderConductor|bCompileAtRuntime|RuntimeCompile|IsCompilerAvailable|#if|#else|#endif|ToolChain::' /tmp/a.txt | cut -c1-170 | head -120
-          done
-          echo "== MacTargetPlatform files"; gh api "repos/EpicGames/UnrealEngine/contents/$D/Mac/MacTargetPlatform/Private?ref=4.27.2-release" --jq '.[]|[.name,.size]|@tsv'; gh api "repos/EpicGames/UnrealEngine/contents/$D/Mac?ref=4.27.2-release" --jq '.[]|[.name,.type]|@tsv'
-          echo "== XcodeVersion checks"; U=Engine/Source/Programs/UnrealBuildTool/Platform/Mac
-          gh api "repos/EpicGames/UnrealEngine/contents/$U?ref=4.27.2-release" --jq '.[]|[.name,.size]|@tsv'
-          get $U/MacToolChain.cs | grep -nE 'Arguments|Result \+=|-W|-std|ClangVersion|Version|Werror|stdlib|mmacosx|fobjc' | cut -c1-170 | head -150
+          user="${{ github.repository_owner }}"
+          t=$(curl -s -u "$user:$GH_TOKEN" "https://ghcr.io/token?service=ghcr.io&scope=repository:epicgames/unreal-engine:pull" | jq -r '.token // empty')
+          echo "::add-mask::$t"
+          curl -s -H "Authorization: Bearer $t" -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' -H 'Accept: application/vnd.oci.image.manifest.v1+json' https://ghcr.io/v2/epicgames/unreal-engine/manifests/dev-slim-4.27.2 > /tmp/m.json
+          jq -r '.layers[]?.size' /tmp/m.json
+          c=$(jq -r '.config.digest // empty' /tmp/m.json)
+          [ -n "$c" ] && curl -sL -H "Authorization: Bearer $t" "https://ghcr.io/v2/epicgames/unreal-engine/blobs/$c" | jq -r '.config.Env, .config.User, (.history[]?.created_by|tostring|.[0:200])'
