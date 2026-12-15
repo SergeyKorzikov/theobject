@@ -1,0 +1,39 @@
+name: Linux probe
+# One cheap minute on Linux: which parts of the official engine distribution the existing token can reach.
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths: ['.github/workflows/ue4-linux-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.UE_REPO_TOKEN }}
+    steps:
+      - name: Runner
+        run: |
+          nproc; free -g | sed -n 2p; df -h / /mnt | cat
+      - name: Token scopes
+        run: |
+          gh api -i /user 2>/dev/null | grep -iE '^(x-oauth-scopes|x-accepted|github-authentication-token-expiration)' || true
+      - name: Official container images
+        run: |
+          user="${{ github.repository_owner }}"
+          t=$(curl -s -u "$user:$GH_TOKEN" "https://ghcr.io/token?service=ghcr.io&scope=repository:epicgames/unreal-engine:pull" | jq -r '.token // empty')
+          [ -n "$t" ] && echo "::add-mask::$t"
+          for tag in dev-slim-4.27.2 dev-4.27.2 runtime; do
+            code=$(curl -s -o /tmp/m.json -w '%{http_code}' -H "Authorization: Bearer $t" -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' -H 'Accept: application/vnd.oci.image.manifest.v1+json' -H 'Accept: application/vnd.docker.distribution.manifest.list.v2+json' -H 'Accept: application/vnd.oci.image.index.v1+json' "https://ghcr.io/v2/epicgames/unreal-engine/manifests/$tag")
+            echo "$tag http=$code compressed=$(jq '[.layers[]?.size]|add' /tmp/m.json 2>/dev/null)"
+            [ "$code" = 200 ] || head -c 300 /tmp/m.json
+          done
+      - name: Cooking for Mac from a Linux host
+        run: |
+          get() { gh api -H 'Accept: application/vnd.github.raw' "repos/EpicGames/UnrealEngine/contents/$1?ref=4.27.2-release"; }
+          echo "== TargetPlatform.Build.cs"; get Engine/Source/Developer/TargetPlatform/TargetPlatform.Build.cs | grep -vE '^\s*//' | head -150
+          echo "== MacTargetPlatform.Build.cs"; get Engine/Source/Developer/Mac/MacTargetPlatform/MacTargetPlatform.Build.cs | grep -vE '^\s*//'
+          echo "== MetalShaderFormat.Build.cs"; get Engine/Source/Developer/Apple/MetalShaderFormat/MetalShaderFormat.Build.cs | grep -vE '^\s*//'
+          gh api "repos/EpicGames/UnrealEngine/contents/Engine/Source/Developer/Apple/MetalShaderFormat/Private?ref=4.27.2-release" --jq '.[]|[.name,.size]|@tsv'
