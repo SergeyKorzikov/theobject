@@ -1,0 +1,355 @@
+#include "TOBuilders.h"
+
+#include "Dom/JsonObject.h"
+#include "Engine/Texture2D.h"
+#include "Engine/TextureCube.h"
+#include "MaterialShared.h"
+#include "Materials/Material.h"
+#include "Materials/MaterialExpressionCollectionParameter.h"
+#include "Materials/MaterialExpressionCustom.h"
+#include "Materials/MaterialExpressionScalarParameter.h"
+#include "Materials/MaterialExpressionTextureCoordinate.h"
+#include "Materials/MaterialExpressionTextureObjectParameter.h"
+#include "Materials/MaterialExpressionVectorParameter.h"
+#include "Materials/MaterialExpressionVertexColor.h"
+#include "Materials/MaterialInstanceConstant.h"
+#include "Materials/MaterialParameterCollection.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+
+using namespace TOContent;
+
+namespace
+{
+
+const TCHAR* Folder = TEXT("/Game/TheObject/Materials");
+
+UMaterialParameterCollection* Globals = nullptr;
+
+UTexture* Sheet(const FString& Name)
+{
+	UTexture* Texture = LoadObject<UTexture>(nullptr, *FString::Printf(TEXT("/Game/TheObject/Textures/T_%s.T_%s"), *Name, *Name));
+	if (!Texture)
+	{
+		UE_LOG(LogTOContent, Error, TEXT("texture %s is missing"), *Name);
+		++Errors;
+	}
+	return Texture;
+}
+
+void BuildGlobals()
+{
+	Globals = NewAsset<UMaterialParameterCollection>(Folder, TEXT("MPC_Section"));
+	Globals->PreEditChange(nullptr);
+	FCollectionScalarParameter Scalar;
+	Scalar.ParameterName = TEXT("Exposure");
+	Scalar.DefaultValue = 1.f;
+	Globals->ScalarParameters.Add(Scalar);
+	FCollectionScalarParameter Clock;
+	Clock.ParameterName = TEXT("Clock");
+	Clock.DefaultValue = 0.f;
+	Globals->ScalarParameters.Add(Clock);
+	FCollectionVectorParameter Fog;
+	Fog.ParameterName = TEXT("Fog");
+	Fog.DefaultValue = FLinearColor(0, 0, 0, 0);
+	Globals->VectorParameters.Add(Fog);
+	Globals->PostEditChange();
+	Save(Globals);
+}
+
+// One master material: a single Custom node that calls an entry point of Shaders/TOMain.ush.
+struct FMaster
+{
+	UMaterial* M;
+	UMaterialExpressionCustom* Node;
+	int32 Row;
+	FString Arguments;
+
+	explicit FMaster(const TCHAR* Name)
+		: Row(0)
+	{
+		M = NewAsset<UMaterial>(Folder, Name);
+		M->PreEditChange(nullptr);
+		M->bTangentSpaceNormal = false;
+		M->bUsedWithStaticLighting = false;
+		Node = Add<UMaterialExpressionCustom>(-200, 0);
+		Node->Inputs.Empty();
+		Node->OutputType = CMOT_Float3;
+		Node->IncludeFilePaths.Add(TEXT("/TheObject/TOMain.ush"));
+	}
+	template <class T> T* Add(int32 X, int32 Y)
+	{
+		T* Expression = NewObject<T>(M);
+		Expression->Material = M;
+		Expression->MaterialExpressionEditorX = X;
+		Expression->MaterialExpressionEditorY = Y;
+		M->Expressions.Add(Expression);
+		return Expression;
+	}
+	void Input(const TCHAR* Name, UMaterialExpression* From, int32 Output = 0)
+	{
+		FCustomInput Item;
+		Item.InputName = Name;
+		Item.Input.Connect(Output, From);
+		Node->Inputs.Add(Item);
+	}
+	// Interpolated data of the section: four coordinate pairs and the stored light.
+	void Section()
+	{
+		for (int32 i = 0; i < 4; ++i)
+		{
+			UMaterialExpressionTextureCoordinate* Uv = Add<UMaterialExpressionTextureCoordinate>(-900, 80 * i);
+			Uv->CoordinateIndex = i;
+			Input(*FString::Printf(TEXT("UV%d"), i), Uv);
+		}
+		UMaterialExpressionVertexColor* Color = Add<UMaterialExpressionVertexColor>(-900, 340);
+		Input(TEXT("LightColor"), Color, 0);
+		Input(TEXT("LightScale"), Color, 4);
+	}
+	void Global(const TCHAR* Name)
+	{
+		UMaterialExpressionCollectionParameter* P = Add<UMaterialExpressionCollectionParameter>(-900, 480 + 60 * Row++);
+		P->Collection = Globals;
+		P->ParameterName = Name;
+		P->ParameterId = Globals->GetParameterId(Name);
+		Input(Name, P);
+	}
+	// rgb and alpha arrive as separate inputs because a vector parameter is cut to three components
+	void Vector(const TCHAR* Name, const FLinearColor& Default)
+	{
+		UMaterialExpressionVectorParameter* P = Add<UMaterialExpressionVectorParameter>(-600, 60 * Row++);
+		P->ParameterName = Name;
+		P->DefaultValue = Default;
+		P->ExpressionGUID = FGuid::NewGuid();
+		Input(Name, P, 0);
+		Input(*(FString(Name) + TEXT("W")), P, 4);
+	}
+	void Texture(const TCHAR* Name, UTexture* Default)
+	{
+		UMaterialExpressionTextureObjectParameter* P = Add<UMaterialExpressionTextureObjectParameter>(-600, 60 * Row++);
+		P->ParameterName = Name;
+		P->Texture = Default;
+		P->ExpressionGUID = FGuid::NewGuid();
+		P->AutoSetSampleType();
+		Input(Name, P);
+	}
+	void Output(const TCHAR* Name, ECustomMaterialOutputType Type)
+	{
+		FCustomOutput Item;
+		Item.OutputName = Name;
+		Item.OutputType = Type;
+		Node->AdditionalOutputs.Add(Item);
+	}
+	void Finish(const FString& Code)
+	{
+		Node->Code = Code;
+		FProperty* Changed = UMaterialExpressionCustom::StaticClass()->FindPropertyByName(GET_MEMBER_NAME_CHECKED(UMaterialExpressionCustom, AdditionalOutputs));
+		FPropertyChangedEvent Event(Changed);
+		Node->PostEditChangeProperty(Event); // rebuilds the list of outputs
+		M->PostEditChange();
+		Save(M);
+	}
+	void Lit(const FString& Code)
+	{
+		Output(TEXT("Base"), CMOT_Float3);
+		Output(TEXT("Normal"), CMOT_Float3);
+		Output(TEXT("Rough"), CMOT_Float1);
+		Output(TEXT("Metal"), CMOT_Float1);
+		Output(TEXT("Occlusion"), CMOT_Float1);
+		M->EmissiveColor.Connect(0, Node);
+		M->BaseColor.Connect(1, Node);
+		M->Normal.Connect(2, Node);
+		M->Roughness.Connect(3, Node);
+		M->Metallic.Connect(4, Node);
+		M->AmbientOcclusion.Connect(5, Node);
+		Finish(TEXT("float3 Rma = float3(0, 0, 0);\nBase = float3(0, 0, 0);\nNormal = float3(0, 0, 1);\nconst float3 Result = ") + Code + TEXT(";\nRough = Rma.x;\nMetal = Rma.y;\nOcclusion = Rma.z;\nreturn Result;"));
+	}
+};
+
+const TCHAR* Common = TEXT("Parameters.WorldPosition_CamRelative, Parameters.TangentToWorld[2], UV0, UV1, UV2, UV3, float4(LightColor, LightScale)");
+const TCHAR* Tail = TEXT("Fog, Exposure, Base, Normal, Rma)");
+const TCHAR* Wrap = TEXT("View.MaterialTextureBilinearWrapedSampler");
+
+void BuildMasters()
+{
+	{
+		FMaster A(TEXT("M_Surface"));
+		A.Section();
+		A.Texture(TEXT("Color"), Sheet(TEXT("ConcreteLight_BC")));
+		A.Texture(TEXT("Relief"), Sheet(TEXT("ConcreteLight_N")));
+		A.Texture(TEXT("Matter"), Sheet(TEXT("ConcreteLight_ORM")));
+		A.Vector(TEXT("Tint"), FLinearColor(1, 1, 1, 1));
+		A.Vector(TEXT("Props"), FLinearColor(2, .7f, 0, 1));
+		A.Global(TEXT("Fog"));
+		A.Global(TEXT("Exposure"));
+		A.Lit(FString::Printf(TEXT("TOMainSurface(%s, Color, Relief, Matter, %s, float4(Tint, TintW), float4(Props, PropsW), %s"), Common, Wrap, Tail));
+	}
+	{
+		FMaster A(TEXT("M_SurfaceOverlay"));
+		A.Section();
+		A.Texture(TEXT("Color"), Sheet(TEXT("ConcreteWall_BC")));
+		A.Texture(TEXT("Relief"), Sheet(TEXT("ConcreteWall_N")));
+		A.Texture(TEXT("Matter"), Sheet(TEXT("ConcreteWall_ORM")));
+		A.Texture(TEXT("MarkColor"), Sheet(TEXT("Formwork_BC")));
+		A.Texture(TEXT("MarkRelief"), Sheet(TEXT("Formwork_N")));
+		A.Texture(TEXT("MarkMatter"), Sheet(TEXT("Formwork_ORM")));
+		A.Vector(TEXT("Tint"), FLinearColor(1, 1, 1, 1));
+		A.Vector(TEXT("Props"), FLinearColor(2, .7f, 0, 1));
+		A.Global(TEXT("Fog"));
+		A.Global(TEXT("Exposure"));
+		A.Lit(FString::Printf(TEXT("TOMainOverlay(%s, Color, Relief, Matter, MarkColor, MarkRelief, MarkMatter, %s, float4(Tint, TintW), float4(Props, PropsW), %s"), Common, Wrap, Tail));
+	}
+	{
+		FMaster A(TEXT("M_Tile"));
+		A.Section();
+		A.Vector(TEXT("Glaze"), FLinearColor(.5f, .5f, .5f, .05f));
+		A.Vector(TEXT("Joint"), FLinearColor(.1f, .1f, .1f, .005f));
+		A.Vector(TEXT("Props"), FLinearColor(.125f, .3f, .6f, 1));
+		A.Global(TEXT("Fog"));
+		A.Global(TEXT("Exposure"));
+		A.Lit(FString::Printf(TEXT("TOMainTile(%s, float4(Glaze, GlazeW), float4(Joint, JointW), float4(Props, PropsW), %s"), Common, Tail));
+	}
+	{
+		FMaster A(TEXT("M_Water"));
+		A.Section();
+		A.Vector(TEXT("Floor"), FLinearColor(.26f, .48f, .5f, 2.f));
+		A.Vector(TEXT("Deep"), FLinearColor(.01f, .08f, .09f, .06f));
+		A.Vector(TEXT("Absorb"), FLinearColor(1, .3f, .3f, .4f));
+		A.Global(TEXT("Clock"));
+		A.Global(TEXT("Fog"));
+		A.Global(TEXT("Exposure"));
+		A.Lit(FString::Printf(TEXT("TOMainWater(%s, float4(Floor, FloorW), float4(Deep, DeepW), float4(Absorb, AbsorbW), Fog, Exposure, Clock, Base, Normal, Rma)"), Common));
+	}
+	{
+		FMaster A(TEXT("M_Mirror"));
+		A.Section();
+		A.Texture(TEXT("Surroundings"), LoadObject<UTexture>(nullptr, TEXT("/Engine/EngineResources/DefaultTextureCube.DefaultTextureCube")));
+		A.Vector(TEXT("Glaze"), FLinearColor(.7f, .7f, .7f, 1));
+		A.Vector(TEXT("Props"), FLinearColor(.05f, 1, 0, 0));
+		A.Global(TEXT("Fog"));
+		A.Global(TEXT("Exposure"));
+		A.Lit(FString::Printf(TEXT("TOMainMirror(%s, Surroundings, SurroundingsSampler, float4(Glaze, GlazeW), float4(Props, PropsW), Fog, Exposure, Parameters.SvPosition.xy, Base, Normal, Rma)"), Common));
+	}
+	{
+		FMaster A(TEXT("M_Emissive"));
+		A.M->SetShadingModel(MSM_Unlit);
+		A.Vector(TEXT("Glow"), FLinearColor(1, 1, 1, 1));
+		A.Global(TEXT("Fog"));
+		A.Global(TEXT("Exposure"));
+		A.M->EmissiveColor.Connect(0, A.Node);
+		A.Finish(TEXT("return TOMainEmissive(Parameters.WorldPosition_CamRelative, Glow, Fog, Exposure);"));
+	}
+	{
+		FMaster A(TEXT("M_Glass"));
+		A.M->SetShadingModel(MSM_Unlit);
+		A.M->BlendMode = BLEND_Translucent;
+		A.Section();
+		A.Vector(TEXT("Glaze"), FLinearColor(.016f, .02f, .02f, .08f));
+		A.Global(TEXT("Fog"));
+		A.Global(TEXT("Exposure"));
+		A.Output(TEXT("Cover"), CMOT_Float1);
+		A.M->EmissiveColor.Connect(0, A.Node);
+		A.M->Opacity.Connect(1, A.Node);
+		A.Finish(FString::Printf(TEXT("Cover = 0;\nreturn TOMainGlass(%s, float4(Glaze, GlazeW), Fog, Exposure, Cover);"), Common));
+	}
+}
+
+FLinearColor ReadColor(const TSharedPtr<FJsonObject>& J, const TCHAR* Name, const FLinearColor& Default, float W)
+{
+	const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
+	if (!J->TryGetArrayField(Name, A) || A->Num() < 3)
+	{
+		return FLinearColor(Default.R, Default.G, Default.B, W);
+	}
+	return FLinearColor((float)(*A)[0]->AsNumber(), (float)(*A)[1]->AsNumber(), (float)(*A)[2]->AsNumber(), W);
+}
+
+float Number(const TSharedPtr<FJsonObject>& J, const TCHAR* Name, float Default)
+{
+	double V = 0;
+	return J->TryGetNumberField(Name, V) ? (float)V : Default;
+}
+
+UMaterial* Master(const TCHAR* Name)
+{
+	UMaterial* M = LoadObject<UMaterial>(nullptr, *FString::Printf(TEXT("%s/%s.%s"), Folder, Name, Name));
+	check(M);
+	return M;
+}
+
+void BuildInstances()
+{
+	FString Text;
+	TSharedPtr<FJsonObject> Root;
+	if (!FFileHelper::LoadFileToString(Text, *(SourceDir() / TEXT("materials.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root.IsValid())
+	{
+		UE_LOG(LogTOContent, Error, TEXT("materials.json cannot be read"));
+		++Errors;
+		return;
+	}
+	for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : Root->GetObjectField(TEXT("materials"))->Values)
+	{
+		const TSharedPtr<FJsonObject> J = Pair.Value->AsObject();
+		const FString Kind = J->GetStringField(TEXT("kind"));
+		UMaterialInstanceConstant* I = NewAsset<UMaterialInstanceConstant>(Folder, TEXT("MI_") + Pair.Key);
+		const bool bMirror = J->HasField(TEXT("mirror")), bGloss = J->HasField(TEXT("gloss"));
+		const float Rough = Number(J, TEXT("rough"), .7f), Keep = bGloss ? .45f : 1.f;
+		auto Set = [I](const TCHAR* Name, const FLinearColor& V) { I->SetVectorParameterValueEditorOnly(FMaterialParameterInfo(Name), V); };
+		if (Kind == TEXT("emissive") || Kind == TEXT("void"))
+		{
+			I->SetParentEditorOnly(Master(TEXT("M_Emissive")));
+			Set(TEXT("Glow"), ReadColor(J, TEXT("emissive"), FLinearColor::Black, 1));
+		}
+		else if (Kind == TEXT("glass"))
+		{
+			I->SetParentEditorOnly(Master(TEXT("M_Glass")));
+			Set(TEXT("Glaze"), FLinearColor(.016f, .020f, .020f, Pair.Key == TEXT("GlassVeil") ? .02f : .08f));
+		}
+		else if (Kind == TEXT("water"))
+		{
+			I->SetParentEditorOnly(Master(TEXT("M_Water")));
+			const FString Floor = J->GetStringField(TEXT("floorTile"));
+			const FLinearColor C = Floor == TEXT("TileWhite") ? FLinearColor(.64f, .665f, .60f) : (Floor == TEXT("TileTeal") ? FLinearColor(.075f, .205f, .225f) : FLinearColor(.262f, .48f, .497f));
+			Set(TEXT("Floor"), FLinearColor(C.R, C.G, C.B, Number(J, TEXT("depth"), 2)));
+			Set(TEXT("Deep"), ReadColor(J, TEXT("deep"), FLinearColor::Black, Rough));
+			Set(TEXT("Absorb"), ReadColor(J, TEXT("absorb"), FLinearColor::White, .40f));
+		}
+		else if (Kind == TEXT("tile"))
+		{
+			I->SetParentEditorOnly(Master(TEXT("M_Tile")));
+			Set(TEXT("Glaze"), ReadColor(J, TEXT("albedo"), FLinearColor::White, Number(J, TEXT("var"), .05f)));
+			Set(TEXT("Joint"), ReadColor(J, TEXT("groutColor"), FLinearColor::Black, Number(J, TEXT("grout"), .005f)));
+			Set(TEXT("Props"), FLinearColor(Number(J, TEXT("tile"), .125f), Rough, Number(J, TEXT("groutRough"), .6f), .9f));
+		}
+		else if (bMirror)
+		{
+			I->SetParentEditorOnly(Master(TEXT("M_Mirror")));
+			Set(TEXT("Glaze"), ReadColor(J, TEXT("albedo"), FLinearColor::White, 1));
+			Set(TEXT("Props"), FLinearColor(Rough, Number(J, TEXT("metal"), 0), 0, 0));
+		}
+		else
+		{
+			const bool bOverlay = J->HasField(TEXT("overlay"));
+			const FString Tex = J->GetStringField(TEXT("tex"));
+			I->SetParentEditorOnly(Master(bOverlay ? TEXT("M_SurfaceOverlay") : TEXT("M_Surface")));
+			Set(TEXT("Tint"), ReadColor(J, TEXT("tint"), FLinearColor::White, Number(J, TEXT("normal"), 1)));
+			Set(TEXT("Props"), FLinearColor(Number(J, TEXT("tile"), 1), Rough, Number(J, TEXT("metal"), 0), Keep));
+			I->SetTextureParameterValueEditorOnly(FMaterialParameterInfo(TEXT("Color")), Sheet(Tex + TEXT("_BC")));
+			I->SetTextureParameterValueEditorOnly(FMaterialParameterInfo(TEXT("Relief")), Sheet(Tex + TEXT("_N")));
+			I->SetTextureParameterValueEditorOnly(FMaterialParameterInfo(TEXT("Matter")), Sheet(Tex + TEXT("_ORM")));
+		}
+		I->PostEditChange();
+		Save(I);
+	}
+}
+
+} // namespace
+
+void TOContent::BuildMaterials()
+{
+	BuildGlobals();
+	BuildMasters();
+	BuildInstances();
+}

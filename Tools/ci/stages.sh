@@ -1,0 +1,17 @@
+#!/bin/bash
+# stages.sh STAGE... : editor | content | game | cook | play | views
+set -uo pipefail
+R=/home/ue4/results; mkdir -p $R
+T0=$(date +%s)
+say() { echo "=== [$(( $(date +%s) - T0 )) s] $*"; }
+run_ubt() { "$UE/Engine/Build/BatchFiles/Linux/Build.sh" "$@" -project="$PROJECT" -progress 2>&1 | tee -a $R/build.log | grep -vE '^@progress|^\[[0-9]+/[0-9]+\] (Compile|Link)' ; return ${PIPESTATUS[0]}; }
+run_cmd() { GLIBC_TUNABLES=glibc.rtld.dynamic_sort=2 "$UE/Engine/Binaries/Linux/UE4Editor-Cmd" "$PROJECT" "$@" -unattended -nopause -nosplash -stdout -FullStdOutLogOutput -NoLogTimes 2>&1; }
+for s in "$@"; do
+  say "$s"
+  case $s in
+    editor) run_ubt TheObjectEditor Linux Development || { say "editor build failed"; exit 1; } ;;
+    content) run_cmd -run=TOContent -nullrhi > $R/content.log; code=$?; grep -E 'LogTOContent|Error|error|Fatal|Assertion|Warning: Failed' $R/content.log | head -120; [ $code = 0 ] || { tail -60 $R/content.log; say "content failed $code"; exit 1; } ;;
+    *) echo "unknown stage $s"; exit 2;;
+  esac
+done
+say "all stages finished"

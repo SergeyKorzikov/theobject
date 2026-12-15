@@ -1,0 +1,660 @@
+{
+  "revision": "0.5",
+  "coordinate_order": [
+    "X",
+    "Y",
+    "Z",
+    "W"
+  ],
+  "note": "Orientation fixtures and gate cuts on legacy graph only; production CSG and insertion sweeps NOT RUN. F03 transition cut is not a fixture edge.",
+  "keys": {
+    "A": {
+      "level": "L05",
+      "node": "K",
+      "cut_edge": [
+        "K",
+        "G"
+      ],
+      "half": [
+        1.05,
+        0.3,
+        0.3,
+        0.3
+      ],
+      "normals": [
+        [
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "socket_half": [
+        0.48,
+        0.48,
+        0.48,
+        1.22
+      ],
+      "insertion_axis": "Z",
+      "witness": [
+        [
+          "XW",
+          90
+        ]
+      ],
+      "long_axis": "X"
+    },
+    "B": {
+      "level": "L09",
+      "node": "K",
+      "cut_edge": [
+        "K",
+        "G"
+      ],
+      "half": [
+        0.95,
+        0.72,
+        0.28,
+        0.25
+      ],
+      "normals": [
+        [
+          0.7071067811865476,
+          0,
+          0,
+          0.7071067811865476
+        ],
+        [
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          -0.7071067811865476,
+          0,
+          0,
+          0.7071067811865476
+        ],
+        [
+          0,
+          0,
+          1,
+          0
+        ]
+      ],
+      "socket_half": [
+        0.46,
+        0.43,
+        1.12,
+        0.75
+      ],
+      "insertion_axis": "Z",
+      "witness": [
+        [
+          "XW",
+          135
+        ],
+        [
+          "YZ",
+          90
+        ]
+      ],
+      "long_axis": "X"
+    },
+    "C": {
+      "level": "L08",
+      "node": "D",
+      "cut_edge": [
+        "D",
+        "E"
+      ],
+      "half": [
+        0.3,
+        0.3,
+        1.05,
+        0.3
+      ],
+      "normals": [
+        [
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "socket_half": [
+        0.48,
+        0.48,
+        0.48,
+        1.22
+      ],
+      "insertion_axis": "X",
+      "witness": [
+        [
+          "ZW",
+          90
+        ]
+      ],
+      "long_axis": "Z"
+    },
+    "D": {
+      "level": "L12",
+      "node": "E",
+      "cut_edge": [
+        "E",
+        "F"
+      ],
+      "half": [
+        0.3,
+        1.05,
+        0.3,
+        0.3
+      ],
+      "normals": [
+        [
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "socket_half": [
+        0.48,
+        0.48,
+        0.48,
+        1.22
+      ],
+      "insertion_axis": "X",
+      "witness": [
+        [
+          "YW",
+          90
+        ]
+      ],
+      "long_axis": "Y"
+    }
+  },
+  "key_clearance_m": 0.02,
+  "frames": [
+    {
+      "id": "F03",
+      "level": "L03",
+      "node": "F",
+      "cut_edge": null,
+      "cut_transition": "level_exit",
+      "witness_local_rotations_deg": [
+        [
+          "fn",
+          45
+        ]
+      ],
+      "rail_half_length_m": 1.5,
+      "rail_endpoint_tolerance_m": 0.16,
+      "dock_radius_m": 0.05,
+      "forward_tolerance_deg": 8,
+      "up_tolerance_deg": null
+    },
+    {
+      "id": "F04",
+      "level": "L04",
+      "node": "E",
+      "cut_edge": [
+        "E",
+        "F"
+      ],
+      "cut_transition": null,
+      "witness_local_rotations_deg": [
+        [
+          "fn",
+          40
+        ],
+        [
+          "rn",
+          -35
+        ]
+      ],
+      "rail_half_length_m": 1.5,
+      "rail_endpoint_tolerance_m": 0.16,
+      "dock_radius_m": 0.05,
+      "forward_tolerance_deg": 8,
+      "up_tolerance_deg": null
+    },
+    {
+      "id": "F06",
+      "level": "L06",
+      "node": "C",
+      "cut_edge": [
+        "C",
+        "D"
+      ],
+      "cut_transition": null,
+      "witness_local_rotations_deg": [
+        [
+          "fn",
+          -35
+        ],
+        [
+          "rn",
+          40
+        ]
+      ],
+      "rail_half_length_m": 1.5,
+      "rail_endpoint_tolerance_m": 0.16,
+      "dock_radius_m": 0.05,
+      "forward_tolerance_deg": 8,
+      "up_tolerance_deg": null
+    },
+    {
+      "id": "F11",
+      "level": "L11",
+      "node": "F",
+      "cut_edge": [
+        "F",
+        "G"
+      ],
+      "cut_transition": null,
+      "witness_local_rotations_deg": [
+        [
+          "rn",
+          -40
+        ],
+        [
+          "fn",
+          30
+        ]
+      ],
+      "rail_half_length_m": 1.5,
+      "rail_endpoint_tolerance_m": 0.16,
+      "dock_radius_m": 0.05,
+      "forward_tolerance_deg": 8,
+      "up_tolerance_deg": null
+    },
+    {
+      "id": "F12A",
+      "level": "L12",
+      "node": "B",
+      "cut_edge": [
+        "B",
+        "C"
+      ],
+      "cut_transition": null,
+      "witness_local_rotations_deg": [
+        [
+          "un",
+          55
+        ]
+      ],
+      "rail_half_length_m": 1.5,
+      "rail_endpoint_tolerance_m": 0.16,
+      "dock_radius_m": 0.05,
+      "forward_tolerance_deg": 8,
+      "up_tolerance_deg": 8
+    },
+    {
+      "id": "F12B",
+      "level": "L12",
+      "node": "F",
+      "cut_edge": [
+        "F",
+        "G"
+      ],
+      "cut_transition": null,
+      "witness_local_rotations_deg": [
+        [
+          "fn",
+          35
+        ],
+        [
+          "rn",
+          -30
+        ],
+        [
+          "un",
+          45
+        ]
+      ],
+      "rail_half_length_m": 1.5,
+      "rail_endpoint_tolerance_m": 0.16,
+      "dock_radius_m": 0.05,
+      "forward_tolerance_deg": 8,
+      "up_tolerance_deg": 8
+    }
+  ],
+  "levels": [
+    {
+      "id": "L00",
+      "name": "Покой",
+      "baseline_route": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "new_frames": [],
+      "new_or_revised_keys": [],
+      "compass": null,
+      "status": "production_not_built",
+      "unlocks": [
+        "walk",
+        "yaw",
+        "visual_pitch"
+      ]
+    },
+    {
+      "id": "L01",
+      "name": "Сдвиг",
+      "baseline_route": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "new_frames": [],
+      "new_or_revised_keys": [],
+      "compass": null,
+      "status": "production_not_built",
+      "unlocks": [
+        "move_n"
+      ]
+    },
+    {
+      "id": "L02",
+      "name": "Объём",
+      "baseline_route": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "new_frames": [],
+      "new_or_revised_keys": [],
+      "compass": null,
+      "status": "production_not_built",
+      "unlocks": []
+    },
+    {
+      "id": "L03",
+      "name": "След",
+      "baseline_route": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F"
+      ],
+      "new_frames": [
+        "F03"
+      ],
+      "new_or_revised_keys": [],
+      "compass": {
+        "origin_node": "F",
+        "targets": [
+          "A"
+        ],
+        "tolerance_deg": 20
+      },
+      "status": "production_not_built",
+      "unlocks": [
+        "rotate_fn"
+      ]
+    },
+    {
+      "id": "L04",
+      "name": "Две плоскости",
+      "baseline_route": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F"
+      ],
+      "new_frames": [
+        "F04"
+      ],
+      "new_or_revised_keys": [],
+      "compass": null,
+      "status": "production_not_built",
+      "unlocks": [
+        "rotate_rn"
+      ]
+    },
+    {
+      "id": "L05",
+      "name": "Форма",
+      "baseline_route": [
+        "A",
+        "B",
+        "K",
+        "G"
+      ],
+      "new_frames": [],
+      "new_or_revised_keys": [
+        "A"
+      ],
+      "compass": null,
+      "status": "production_not_built",
+      "unlocks": [
+        "object"
+      ]
+    },
+    {
+      "id": "L06",
+      "name": "Диагональ",
+      "baseline_route": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "new_frames": [
+        "F06"
+      ],
+      "new_or_revised_keys": [],
+      "compass": null,
+      "status": "production_not_built",
+      "unlocks": []
+    },
+    {
+      "id": "L07",
+      "name": "Зеркало",
+      "baseline_route": [
+        "A",
+        "B",
+        "C",
+        "E",
+        "F"
+      ],
+      "new_frames": [],
+      "new_or_revised_keys": [],
+      "compass": {
+        "origin_node": "F",
+        "targets": [
+          "A"
+        ],
+        "tolerance_deg": 15
+      },
+      "status": "production_not_built",
+      "unlocks": []
+    },
+    {
+      "id": "L08",
+      "name": "Арка",
+      "baseline_route": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "new_frames": [],
+      "new_or_revised_keys": [
+        "C"
+      ],
+      "compass": null,
+      "status": "production_not_built",
+      "unlocks": []
+    },
+    {
+      "id": "L09",
+      "name": "Сочленение",
+      "baseline_route": [
+        "A",
+        "B",
+        "C",
+        "K",
+        "G"
+      ],
+      "new_frames": [],
+      "new_or_revised_keys": [
+        "B"
+      ],
+      "compass": null,
+      "status": "production_not_built",
+      "unlocks": []
+    },
+    {
+      "id": "L10",
+      "name": "Память",
+      "baseline_route": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G"
+      ],
+      "new_frames": [],
+      "new_or_revised_keys": [],
+      "compass": {
+        "origin_node": "G",
+        "targets": [
+          "A"
+        ],
+        "tolerance_deg": 12
+      },
+      "status": "production_not_built",
+      "unlocks": []
+    },
+    {
+      "id": "L11",
+      "name": "Сечение",
+      "baseline_route": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G"
+      ],
+      "new_frames": [
+        "F11"
+      ],
+      "new_or_revised_keys": [],
+      "compass": {
+        "origin_node": "G",
+        "targets": [
+          "C",
+          "A"
+        ],
+        "tolerance_deg": 12
+      },
+      "status": "production_not_built",
+      "unlocks": []
+    },
+    {
+      "id": "L12",
+      "name": "Гиперпространство",
+      "baseline_route": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G"
+      ],
+      "new_frames": [
+        "F12A",
+        "F12B"
+      ],
+      "new_or_revised_keys": [
+        "D"
+      ],
+      "compass": {
+        "origin_node": "G",
+        "targets": [
+          "A"
+        ],
+        "tolerance_deg": 15
+      },
+      "status": "production_not_built",
+      "unlocks": [
+        "move_u",
+        "rotate_un",
+        "rotate_ru",
+        "pitch_basis",
+        "object_YW"
+      ]
+    }
+  ]
+}

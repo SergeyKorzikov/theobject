@@ -1,0 +1,43 @@
+name: Linux editor
+# The official prebuilt Linux editor of UE 4.27.2 compiles the project, builds its content and tests it.
+# Runs only when Tools/ci/run.txt changes: the file lists the wanted stages.
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths: ['Tools/ci/run.txt']
+permissions:
+  contents: read
+concurrency:
+  group: linux-editor
+  cancel-in-progress: true
+jobs:
+  editor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      UE: /home/ue4/UnrealEngine
+      PROJECT: /home/ue4/TheObject/TheObject.uproject
+    steps:
+      - uses: actions/checkout@v4
+      - name: Engine
+        env:
+          GH_TOKEN: ${{ secrets.UE_REPO_TOKEN }}
+        run: |
+          df -h / | tail -1
+          which pigz >/dev/null || sudo apt-get install -y -q pigz
+          time Tools/ci/fetch_engine.sh "$UE" --exclude='Engine/Plugins/*/*/Binaries' --exclude='Engine/Plugins/*/*/*/Binaries' --exclude='Engine/Plugins/*/*/Intermediate' --exclude='Engine/Plugins/*/*/*/Intermediate' --exclude='Engine/Plugins/*/*/Content' --exclude='Engine/Documentation' --exclude='*-DebugGame*'
+          df -h / | tail -1
+      - name: Project
+        run: |
+          mkdir -p /home/ue4/TheObject && rsync -a --exclude .git --exclude .github ./ /home/ue4/TheObject/
+      - name: Stages
+        run: bash /home/ue4/TheObject/Tools/ci/stages.sh $(grep -v '^#' Tools/ci/run.txt)
+      - name: Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results
+          path: /home/ue4/results
+          if-no-files-found: ignore
+          retention-days: 2

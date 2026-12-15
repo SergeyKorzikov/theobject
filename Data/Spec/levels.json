@@ -1,0 +1,1715 @@
+{
+  "schema_version": 1,
+  "coordinate_order": [
+    "x",
+    "z",
+    "w"
+  ],
+  "cell_m": 8,
+  "room_half_m": 2,
+  "corridor_half_m": 1.25,
+  "floor_y": 0,
+  "ceiling_y": 3.6,
+  "radius_m": 0.3,
+  "levels": [
+    {
+      "id": "L00",
+      "name": "Покой",
+      "theme": "бетон и тёплый свет",
+      "nodes": [
+        {
+          "id": "A",
+          "grid": [
+            0,
+            0,
+            0
+          ],
+          "kind": "start"
+        },
+        {
+          "id": "B",
+          "grid": [
+            0,
+            1,
+            0
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "C",
+          "grid": [
+            1,
+            1,
+            0
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "D",
+          "grid": [
+            1,
+            2,
+            0
+          ],
+          "kind": "goal"
+        }
+      ],
+      "edges": [
+        {
+          "a": "A",
+          "b": "B",
+          "kind": "axis"
+        },
+        {
+          "a": "B",
+          "b": "C",
+          "kind": "axis"
+        },
+        {
+          "a": "C",
+          "b": "D",
+          "kind": "axis"
+        }
+      ],
+      "start": "A",
+      "goal": "D",
+      "start_basis": "identity",
+      "abilities": [
+        "yaw",
+        "walk"
+      ],
+      "checkpoints": [
+        "A"
+      ],
+      "fixture_route": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ]
+    },
+    {
+      "id": "L01",
+      "name": "Сдвиг",
+      "theme": "белый бетон и световое окно",
+      "nodes": [
+        {
+          "id": "A",
+          "grid": [
+            0,
+            0,
+            0
+          ],
+          "kind": "start"
+        },
+        {
+          "id": "B",
+          "grid": [
+            0,
+            1,
+            0
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "C",
+          "grid": [
+            0,
+            1,
+            1
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "D",
+          "grid": [
+            0,
+            2,
+            1
+          ],
+          "kind": "goal"
+        }
+      ],
+      "edges": [
+        {
+          "a": "A",
+          "b": "B",
+          "kind": "axis"
+        },
+        {
+          "a": "B",
+          "b": "C",
+          "kind": "axis"
+        },
+        {
+          "a": "C",
+          "b": "D",
+          "kind": "axis"
+        }
+      ],
+      "start": "A",
+      "goal": "D",
+      "start_basis": "identity",
+      "abilities": [
+        "yaw",
+        "walk",
+        "rotate_fn",
+        "rotate_rn"
+      ],
+      "checkpoints": [
+        "A"
+      ],
+      "fixture_route": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ]
+    },
+    {
+      "id": "L02",
+      "name": "Объём",
+      "theme": "бетон, тёмная рамка",
+      "nodes": [
+        {
+          "id": "A",
+          "grid": [
+            0,
+            0,
+            0
+          ],
+          "kind": "start"
+        },
+        {
+          "id": "B",
+          "grid": [
+            0,
+            0,
+            1
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "C",
+          "grid": [
+            1,
+            0,
+            1
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "D",
+          "grid": [
+            2,
+            0,
+            1
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "E",
+          "grid": [
+            2,
+            0,
+            0
+          ],
+          "kind": "goal"
+        },
+        {
+          "id": "F",
+          "grid": [
+            1,
+            0,
+            0
+          ],
+          "kind": "room"
+        }
+      ],
+      "edges": [
+        {
+          "a": "A",
+          "b": "B",
+          "kind": "axis"
+        },
+        {
+          "a": "B",
+          "b": "C",
+          "kind": "axis"
+        },
+        {
+          "a": "C",
+          "b": "D",
+          "kind": "axis"
+        },
+        {
+          "a": "D",
+          "b": "E",
+          "kind": "axis"
+        },
+        {
+          "a": "A",
+          "b": "F",
+          "kind": "axis"
+        }
+      ],
+      "start": "A",
+      "goal": "E",
+      "start_basis": "identity",
+      "abilities": [
+        "yaw",
+        "walk",
+        "rotate_fn",
+        "rotate_rn"
+      ],
+      "checkpoints": [
+        "A",
+        "C"
+      ],
+      "fixture_route": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ]
+    },
+    {
+      "id": "L03",
+      "name": "След",
+      "theme": "решётки и чередование холодного/тёплого",
+      "nodes": [
+        {
+          "id": "A",
+          "grid": [
+            0,
+            0,
+            0
+          ],
+          "kind": "start"
+        },
+        {
+          "id": "B",
+          "grid": [
+            0,
+            1,
+            0
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "C",
+          "grid": [
+            0,
+            1,
+            1
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "D",
+          "grid": [
+            1,
+            1,
+            1
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "E",
+          "grid": [
+            1,
+            2,
+            1
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "F",
+          "grid": [
+            1,
+            2,
+            2
+          ],
+          "kind": "goal"
+        },
+        {
+          "id": "G",
+          "grid": [
+            0,
+            2,
+            0
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "H",
+          "grid": [
+            1,
+            1,
+            0
+          ],
+          "kind": "room"
+        }
+      ],
+      "edges": [
+        {
+          "a": "A",
+          "b": "B",
+          "kind": "axis"
+        },
+        {
+          "a": "B",
+          "b": "C",
+          "kind": "axis"
+        },
+        {
+          "a": "C",
+          "b": "D",
+          "kind": "axis"
+        },
+        {
+          "a": "D",
+          "b": "E",
+          "kind": "axis"
+        },
+        {
+          "a": "E",
+          "b": "F",
+          "kind": "axis"
+        },
+        {
+          "a": "B",
+          "b": "G",
+          "kind": "axis"
+        },
+        {
+          "a": "D",
+          "b": "H",
+          "kind": "axis"
+        }
+      ],
+      "start": "A",
+      "goal": "F",
+      "start_basis": "identity",
+      "abilities": [
+        "yaw",
+        "walk",
+        "rotate_fn",
+        "rotate_rn"
+      ],
+      "checkpoints": [
+        "A",
+        "D"
+      ],
+      "fixture_route": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F"
+      ],
+      "compass": {
+        "origin_node": "F",
+        "targets": [
+          "A"
+        ],
+        "tolerance_deg": 20
+      }
+    },
+    {
+      "id": "L04",
+      "name": "Две плоскости",
+      "theme": "тёмные геометрические панели",
+      "nodes": [
+        {
+          "id": "A",
+          "grid": [
+            0,
+            0,
+            0
+          ],
+          "kind": "start"
+        },
+        {
+          "id": "B",
+          "grid": [
+            0,
+            1,
+            0
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "C",
+          "grid": [
+            1,
+            1,
+            0
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "D",
+          "grid": [
+            1,
+            1,
+            1
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "E",
+          "grid": [
+            1,
+            2,
+            1
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "F",
+          "grid": [
+            0,
+            2,
+            1
+          ],
+          "kind": "goal"
+        },
+        {
+          "id": "G",
+          "grid": [
+            1,
+            2,
+            0
+          ],
+          "kind": "room"
+        }
+      ],
+      "edges": [
+        {
+          "a": "A",
+          "b": "B",
+          "kind": "axis"
+        },
+        {
+          "a": "B",
+          "b": "C",
+          "kind": "axis"
+        },
+        {
+          "a": "C",
+          "b": "D",
+          "kind": "axis"
+        },
+        {
+          "a": "D",
+          "b": "E",
+          "kind": "axis"
+        },
+        {
+          "a": "E",
+          "b": "F",
+          "kind": "axis"
+        },
+        {
+          "a": "C",
+          "b": "G",
+          "kind": "axis"
+        }
+      ],
+      "start": "A",
+      "goal": "F",
+      "start_basis": "identity",
+      "abilities": [
+        "yaw",
+        "walk",
+        "rotate_fn",
+        "rotate_rn"
+      ],
+      "checkpoints": [
+        "A",
+        "C"
+      ],
+      "fixture_route": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F"
+      ]
+    },
+    {
+      "id": "L05",
+      "name": "Форма",
+      "theme": "квадратные панели и отражающий металл",
+      "nodes": [
+        {
+          "id": "A",
+          "grid": [
+            0,
+            0,
+            0
+          ],
+          "kind": "start"
+        },
+        {
+          "id": "B",
+          "grid": [
+            0,
+            0,
+            1
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "K",
+          "grid": [
+            0,
+            1,
+            1
+          ],
+          "kind": "key"
+        },
+        {
+          "id": "G",
+          "grid": [
+            0,
+            2,
+            1
+          ],
+          "kind": "goal"
+        }
+      ],
+      "edges": [
+        {
+          "a": "A",
+          "b": "B",
+          "kind": "axis"
+        },
+        {
+          "a": "B",
+          "b": "K",
+          "kind": "axis"
+        },
+        {
+          "a": "K",
+          "b": "G",
+          "kind": "axis",
+          "gate": "A"
+        }
+      ],
+      "start": "A",
+      "goal": "G",
+      "start_basis": "identity",
+      "abilities": [
+        "yaw",
+        "walk",
+        "rotate_fn",
+        "rotate_rn",
+        "rotate_object"
+      ],
+      "checkpoints": [
+        "A",
+        "K"
+      ],
+      "fixture_route": [
+        "A",
+        "B",
+        "K",
+        "G"
+      ],
+      "gate": {
+        "id": "A",
+        "key_node": "K",
+        "edge": [
+          "K",
+          "G"
+        ],
+        "closed_gap_m": 0.75
+      }
+    },
+    {
+      "id": "L06",
+      "name": "Диагональ",
+      "theme": "наклонные световые щели",
+      "nodes": [
+        {
+          "id": "A",
+          "grid": [
+            0,
+            0,
+            0
+          ],
+          "kind": "start"
+        },
+        {
+          "id": "B",
+          "grid": [
+            0,
+            1,
+            0
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "C",
+          "grid": [
+            1,
+            1,
+            1
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "D",
+          "grid": [
+            1,
+            2,
+            1
+          ],
+          "kind": "goal"
+        },
+        {
+          "id": "E",
+          "grid": [
+            -1,
+            1,
+            0
+          ],
+          "kind": "room"
+        }
+      ],
+      "edges": [
+        {
+          "a": "A",
+          "b": "B",
+          "kind": "axis"
+        },
+        {
+          "a": "B",
+          "b": "C",
+          "kind": "diagonal"
+        },
+        {
+          "a": "C",
+          "b": "D",
+          "kind": "axis"
+        },
+        {
+          "a": "B",
+          "b": "E",
+          "kind": "axis"
+        }
+      ],
+      "start": "A",
+      "goal": "D",
+      "start_basis": "identity",
+      "abilities": [
+        "yaw",
+        "walk",
+        "rotate_fn",
+        "rotate_rn"
+      ],
+      "checkpoints": [
+        "A",
+        "B"
+      ],
+      "fixture_route": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ]
+    },
+    {
+      "id": "L07",
+      "name": "Зеркало",
+      "theme": "серо-голубой камень, вода за стеклом",
+      "nodes": [
+        {
+          "id": "A",
+          "grid": [
+            0,
+            0,
+            0
+          ],
+          "kind": "start"
+        },
+        {
+          "id": "B",
+          "grid": [
+            0,
+            0,
+            1
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "C",
+          "grid": [
+            1,
+            0,
+            1
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "D",
+          "grid": [
+            1,
+            0,
+            0
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "E",
+          "grid": [
+            1,
+            1,
+            1
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "F",
+          "grid": [
+            1,
+            1,
+            2
+          ],
+          "kind": "goal"
+        },
+        {
+          "id": "G",
+          "grid": [
+            1,
+            1,
+            0
+          ],
+          "kind": "room"
+        }
+      ],
+      "edges": [
+        {
+          "a": "A",
+          "b": "B",
+          "kind": "axis"
+        },
+        {
+          "a": "B",
+          "b": "C",
+          "kind": "axis"
+        },
+        {
+          "a": "C",
+          "b": "D",
+          "kind": "axis"
+        },
+        {
+          "a": "D",
+          "b": "A",
+          "kind": "axis"
+        },
+        {
+          "a": "C",
+          "b": "E",
+          "kind": "axis"
+        },
+        {
+          "a": "E",
+          "b": "F",
+          "kind": "axis"
+        },
+        {
+          "a": "D",
+          "b": "G",
+          "kind": "axis"
+        }
+      ],
+      "start": "A",
+      "goal": "F",
+      "start_basis": "identity",
+      "abilities": [
+        "yaw",
+        "walk",
+        "rotate_fn",
+        "rotate_rn"
+      ],
+      "checkpoints": [
+        "A",
+        "C"
+      ],
+      "fixture_route": [
+        "A",
+        "B",
+        "C",
+        "E",
+        "F"
+      ],
+      "compass": {
+        "origin_node": "F",
+        "targets": [
+          "A"
+        ],
+        "tolerance_deg": 15
+      }
+    },
+    {
+      "id": "L08",
+      "name": "Арка",
+      "theme": "голубые бассейны и арки",
+      "nodes": [
+        {
+          "id": "A",
+          "grid": [
+            0,
+            0,
+            0
+          ],
+          "kind": "start"
+        },
+        {
+          "id": "B",
+          "grid": [
+            0,
+            0,
+            1
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "C",
+          "grid": [
+            0,
+            1,
+            2
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "D",
+          "grid": [
+            1,
+            1,
+            2
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "E",
+          "grid": [
+            1,
+            2,
+            1
+          ],
+          "kind": "goal"
+        },
+        {
+          "id": "F",
+          "grid": [
+            -1,
+            1,
+            2
+          ],
+          "kind": "room"
+        }
+      ],
+      "edges": [
+        {
+          "a": "A",
+          "b": "B",
+          "kind": "axis"
+        },
+        {
+          "a": "B",
+          "b": "C",
+          "kind": "diagonal"
+        },
+        {
+          "a": "C",
+          "b": "D",
+          "kind": "axis"
+        },
+        {
+          "a": "D",
+          "b": "E",
+          "kind": "diagonal"
+        },
+        {
+          "a": "C",
+          "b": "F",
+          "kind": "axis"
+        }
+      ],
+      "start": "A",
+      "goal": "E",
+      "start_basis": "identity",
+      "abilities": [
+        "yaw",
+        "walk",
+        "rotate_fn",
+        "rotate_rn"
+      ],
+      "checkpoints": [
+        "A",
+        "C"
+      ],
+      "fixture_route": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ]
+    },
+    {
+      "id": "L09",
+      "name": "Сочленение",
+      "theme": "гладкий бетон, холодные арки",
+      "nodes": [
+        {
+          "id": "A",
+          "grid": [
+            0,
+            0,
+            0
+          ],
+          "kind": "start"
+        },
+        {
+          "id": "B",
+          "grid": [
+            0,
+            1,
+            0
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "C",
+          "grid": [
+            0,
+            1,
+            -1
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "K",
+          "grid": [
+            1,
+            1,
+            -1
+          ],
+          "kind": "key"
+        },
+        {
+          "id": "G",
+          "grid": [
+            2,
+            1,
+            -1
+          ],
+          "kind": "goal"
+        },
+        {
+          "id": "E",
+          "grid": [
+            1,
+            1,
+            0
+          ],
+          "kind": "room"
+        }
+      ],
+      "edges": [
+        {
+          "a": "A",
+          "b": "B",
+          "kind": "axis"
+        },
+        {
+          "a": "B",
+          "b": "C",
+          "kind": "axis"
+        },
+        {
+          "a": "C",
+          "b": "K",
+          "kind": "axis"
+        },
+        {
+          "a": "K",
+          "b": "G",
+          "kind": "axis",
+          "gate": "B"
+        },
+        {
+          "a": "B",
+          "b": "E",
+          "kind": "axis"
+        }
+      ],
+      "start": "A",
+      "goal": "G",
+      "start_basis": "identity",
+      "abilities": [
+        "yaw",
+        "walk",
+        "rotate_fn",
+        "rotate_rn",
+        "rotate_object"
+      ],
+      "checkpoints": [
+        "A",
+        "K"
+      ],
+      "fixture_route": [
+        "A",
+        "B",
+        "C",
+        "K",
+        "G"
+      ],
+      "gate": {
+        "id": "B",
+        "key_node": "K",
+        "edge": [
+          "K",
+          "G"
+        ],
+        "closed_gap_m": 0.75
+      }
+    },
+    {
+      "id": "L10",
+      "name": "Память",
+      "theme": "приглушённые просторные залы",
+      "nodes": [
+        {
+          "id": "A",
+          "grid": [
+            0,
+            0,
+            0
+          ],
+          "kind": "start"
+        },
+        {
+          "id": "B",
+          "grid": [
+            1,
+            0,
+            0
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "C",
+          "grid": [
+            1,
+            0,
+            -1
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "D",
+          "grid": [
+            1,
+            1,
+            -1
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "E",
+          "grid": [
+            0,
+            1,
+            -1
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "F",
+          "grid": [
+            0,
+            1,
+            -2
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "G",
+          "grid": [
+            0,
+            2,
+            -2
+          ],
+          "kind": "goal"
+        },
+        {
+          "id": "H",
+          "grid": [
+            1,
+            2,
+            -1
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "I",
+          "grid": [
+            -1,
+            1,
+            -1
+          ],
+          "kind": "room"
+        }
+      ],
+      "edges": [
+        {
+          "a": "A",
+          "b": "B",
+          "kind": "axis"
+        },
+        {
+          "a": "B",
+          "b": "C",
+          "kind": "axis"
+        },
+        {
+          "a": "C",
+          "b": "D",
+          "kind": "axis"
+        },
+        {
+          "a": "D",
+          "b": "E",
+          "kind": "axis"
+        },
+        {
+          "a": "E",
+          "b": "F",
+          "kind": "axis"
+        },
+        {
+          "a": "F",
+          "b": "G",
+          "kind": "axis"
+        },
+        {
+          "a": "D",
+          "b": "H",
+          "kind": "axis"
+        },
+        {
+          "a": "E",
+          "b": "I",
+          "kind": "axis"
+        }
+      ],
+      "start": "A",
+      "goal": "G",
+      "start_basis": "identity",
+      "abilities": [
+        "yaw",
+        "walk",
+        "rotate_fn",
+        "rotate_rn"
+      ],
+      "checkpoints": [
+        "A",
+        "D"
+      ],
+      "fixture_route": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G"
+      ],
+      "compass": {
+        "origin_node": "G",
+        "targets": [
+          "A"
+        ],
+        "tolerance_deg": 12
+      }
+    },
+    {
+      "id": "L11",
+      "name": "Сечение",
+      "theme": "почти белая геометрия",
+      "nodes": [
+        {
+          "id": "A",
+          "grid": [
+            0,
+            0,
+            0
+          ],
+          "kind": "start"
+        },
+        {
+          "id": "B",
+          "grid": [
+            0,
+            1,
+            0
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "C",
+          "grid": [
+            -1,
+            1,
+            1
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "D",
+          "grid": [
+            -1,
+            2,
+            1
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "E",
+          "grid": [
+            0,
+            3,
+            2
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "F",
+          "grid": [
+            1,
+            3,
+            2
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "G",
+          "grid": [
+            1,
+            3,
+            1
+          ],
+          "kind": "goal"
+        },
+        {
+          "id": "H",
+          "grid": [
+            1,
+            1,
+            0
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "I",
+          "grid": [
+            -2,
+            2,
+            1
+          ],
+          "kind": "room"
+        },
+        {
+          "id": "J",
+          "grid": [
+            0,
+            4,
+            2
+          ],
+          "kind": "room"
+        }
+      ],
+      "edges": [
+        {
+          "a": "A",
+          "b": "B",
+          "kind": "axis"
+        },
+        {
+          "a": "B",
+          "b": "C",
+          "kind": "diagonal"
+        },
+        {
+          "a": "C",
+          "b": "D",
+          "kind": "axis"
+        },
+        {
+          "a": "D",
+          "b": "E",
+          "kind": "diagonal"
+        },
+        {
+          "a": "E",
+          "b": "F",
+          "kind": "axis"
+        },
+        {
+          "a": "F",
+          "b": "G",
+          "kind": "axis"
+        },
+        {
+          "a": "B",
+          "b": "H",
+          "kind": "axis"
+        },
+        {
+          "a": "D",
+          "b": "I",
+          "kind": "axis"
+        },
+        {
+          "a": "E",
+          "b": "J",
+          "kind": "axis"
+        }
+      ],
+      "start": "A",
+      "goal": "G",
+      "start_basis": "identity",
+      "abilities": [
+        "yaw",
+        "walk",
+        "rotate_fn",
+        "rotate_rn"
+      ],
+      "checkpoints": [
+        "A",
+        "D"
+      ],
+      "fixture_route": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G"
+      ],
+      "compass": {
+        "origin_node": "G",
+        "targets": [
+          "C",
+          "A"
+        ],
+        "tolerance_deg": 12
+      }
+    }
+  ],
+  "keys": {
+    "A": {
+      "half": [
+        1.05,
+        0.3,
+        0.3,
+        0.3
+      ],
+      "insertion_axis": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "normals": [
+        [
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "aperture_half": [
+        0.48,
+        0.48,
+        1.22
+      ],
+      "solution_rotations_deg": [
+        [
+          "XW",
+          90
+        ]
+      ]
+    },
+    "B": {
+      "half": [
+        0.95,
+        0.72,
+        0.28,
+        0.25
+      ],
+      "insertion_axis": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "normals": [
+        [
+          0.7071067811865475,
+          0,
+          0,
+          0.7071067811865475
+        ],
+        [
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          -0.7071067811865475,
+          0,
+          0,
+          0.7071067811865475
+        ]
+      ],
+      "aperture_half": [
+        0.46,
+        0.43,
+        1.12
+      ],
+      "solution_rotations_deg": [
+        [
+          "XW",
+          135
+        ],
+        [
+          "YZ",
+          90
+        ]
+      ]
+    }
+  },
+  "full4_level": {
+    "id": "L12",
+    "name": "Гиперпространство",
+    "coordinate_order": [
+      "x",
+      "y",
+      "z",
+      "w"
+    ],
+    "locomotion": "free4",
+    "theme": "белый пространственный зал",
+    "nodes": [
+      {
+        "id": "A",
+        "grid": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "kind": "start"
+      },
+      {
+        "id": "B",
+        "grid": [
+          0,
+          1,
+          0,
+          0
+        ],
+        "kind": "room"
+      },
+      {
+        "id": "C",
+        "grid": [
+          0,
+          1,
+          0,
+          1
+        ],
+        "kind": "room"
+      },
+      {
+        "id": "D",
+        "grid": [
+          1,
+          1,
+          0,
+          1
+        ],
+        "kind": "room"
+      },
+      {
+        "id": "E",
+        "grid": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "kind": "room"
+      },
+      {
+        "id": "F",
+        "grid": [
+          1,
+          2,
+          1,
+          2
+        ],
+        "kind": "room"
+      },
+      {
+        "id": "G",
+        "grid": [
+          2,
+          2,
+          2,
+          3
+        ],
+        "kind": "goal"
+      },
+      {
+        "id": "H",
+        "grid": [
+          -1,
+          1,
+          0,
+          0
+        ],
+        "kind": "room"
+      },
+      {
+        "id": "I",
+        "grid": [
+          1,
+          0,
+          0,
+          1
+        ],
+        "kind": "room"
+      },
+      {
+        "id": "J",
+        "grid": [
+          1,
+          1,
+          2,
+          1
+        ],
+        "kind": "room"
+      }
+    ],
+    "edges": [
+      {
+        "a": "A",
+        "b": "B",
+        "kind": "axis"
+      },
+      {
+        "a": "B",
+        "b": "C",
+        "kind": "axis"
+      },
+      {
+        "a": "C",
+        "b": "D",
+        "kind": "axis"
+      },
+      {
+        "a": "D",
+        "b": "E",
+        "kind": "axis"
+      },
+      {
+        "a": "E",
+        "b": "F",
+        "kind": "diagonal"
+      },
+      {
+        "a": "F",
+        "b": "G",
+        "kind": "diagonal"
+      },
+      {
+        "a": "B",
+        "b": "H",
+        "kind": "axis"
+      },
+      {
+        "a": "D",
+        "b": "I",
+        "kind": "axis"
+      },
+      {
+        "a": "E",
+        "b": "J",
+        "kind": "axis"
+      }
+    ],
+    "start": "A",
+    "goal": "G",
+    "start_basis": "identity",
+    "abilities": [
+      "walk",
+      "translate_up_down",
+      "rotate_fn",
+      "rotate_rn",
+      "rotate_un",
+      "yaw",
+      "pitch_basis",
+      "roll"
+    ],
+    "checkpoints": [
+      "A",
+      "E"
+    ],
+    "fixture_route": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G"
+    ],
+    "compass": {
+      "origin_node": "G",
+      "targets": [
+        "A"
+      ],
+      "tolerance_deg": 15
+    },
+    "room_half_m": 2,
+    "corridor_half_m": 1.25,
+    "radius_m": 0.3
+  }
+}

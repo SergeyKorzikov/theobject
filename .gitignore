@@ -1,0 +1,12 @@
+/Binaries/
+/Intermediate/
+/Saved/
+/DerivedDataCache/
+/Build/
+*.o4w
+/Content/TheObject/Textures/
+/Content/TheObject/Materials/
+/Content/TheObject/Sounds/
+/Content/TheObject/Meshes/
+/Content/TheObject/Worlds/
+__pycache__/

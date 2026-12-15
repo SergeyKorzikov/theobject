@@ -1,0 +1,120 @@
+// Entry points called by the Custom nodes of the master materials (see TheObjectEditor/TOMaterialBuilder.cpp).
+#pragma once
+
+#include "/TheObject/TOSurface.ush"
+
+// Props: tile size, roughness, metalness, share of the stored highlight that is kept (the rest comes from screen reflections)
+// Tint:  colour multiplier, normal strength
+float3 TOMainSurface(float3 CamRel, float3 Nrm, float2 UV0, float2 UV1, float2 UV2, float2 UV3, float4 VC,
+	Texture2D BC, Texture2D NM, Texture2D OR, SamplerState Smp, float4 Tint, float4 Props, float4 Fog, float Exposure,
+	inout float3 Base, inout float3 Normal, inout float3 RoughMetalAo)
+{
+	const FTOFacet F = TOMakeFacet(CamRel, Nrm, UV0, UV1, UV3.y);
+	float3 Color = float3(0, 0, 0), Orm = float3(0, 0, 0), Slope = float3(0, 0, 0);
+	TOSheets(F, BC, NM, OR, Smp, Props.x, Tint.w, Color, Orm, Slope);
+	Base = saturate(Color * Tint.rgb);
+	Normal = normalize(F.N - Slope);
+	RoughMetalAo = float3(clamp(Props.y * Orm.y * 2.0f, 0.04f, 1.0f), Props.z, Orm.x);
+	return TOLight(F, VC, float3(UV2.x, UV2.y, UV3.x), Normal, Base, Props.z, RoughMetalAo.x, Orm.x, Props.w, Fog, Exposure);
+}
+
+// The same with a second sheet that carries large scale marks: formwork joints and tie holes every four metres.
+float3 TOMainOverlay(float3 CamRel, float3 Nrm, float2 UV0, float2 UV1, float2 UV2, float2 UV3, float4 VC,
+	Texture2D BC, Texture2D NM, Texture2D OR, Texture2D OBC, Texture2D ONM, Texture2D OOR, SamplerState Smp, float4 Tint, float4 Props, float4 Fog, float Exposure,
+	inout float3 Base, inout float3 Normal, inout float3 RoughMetalAo)
+{
+	const FTOFacet F = TOMakeFacet(CamRel, Nrm, UV0, UV1, UV3.y);
+	float3 Color = float3(0, 0, 0), Orm = float3(0, 0, 0), Slope = float3(0, 0, 0), Mark = float3(0, 0, 0), Orm2 = float3(0, 0, 0);
+	TOSheets(F, BC, NM, OR, Smp, Props.x, Tint.w, Color, Orm, Slope);
+	TOSheets(F, OBC, ONM, OOR, Smp, 4.0f, Tint.w, Mark, Orm2, Slope);
+	Base = saturate(Color * Tint.rgb * (Mark.x * 2.0f));
+	Normal = normalize(F.N - Slope);
+	RoughMetalAo = float3(clamp(Props.y * Orm.y * 2.0f * Orm2.y * 2.0f, 0.04f, 1.0f), Props.z, Orm.x * Orm2.x);
+	return TOLight(F, VC, float3(UV2.x, UV2.y, UV3.x), Normal, Base, Props.z, RoughMetalAo.x, RoughMetalAo.z, Props.w, Fog, Exposure);
+}
+
+// Props: tile size, roughness of the glaze, roughness of the joint, share of the stored highlight
+// Glaze: colour and variation, Joint: colour and width
+float3 TOMainTile(float3 CamRel, float3 Nrm, float2 UV0, float2 UV1, float2 UV2, float2 UV3, float4 VC,
+	float4 Glaze, float4 Joint, float4 Props, float4 Fog, float Exposure,
+	inout float3 Base, inout float3 Normal, inout float3 RoughMetalAo)
+{
+	const FTOFacet F = TOMakeFacet(CamRel, Nrm, UV0, UV1, UV3.y);
+	const float Foot = TOFootprint(F);
+	float3 Slope = float3(0, 0, 0);
+	const float Cover = TOJoints(F, F.U, Foot, Props.x, Joint.w, Slope, 1.0f);
+	const float3 Id = floor(F.U / Props.x);
+	float Var = F.W.x * (TOHash(Id.xy + float2(17, 5)) - 0.5f) + F.W.y * (TOHash(Id.yz + float2(17, 5)) - 0.5f) + F.W.z * (TOHash(Id.zx + float2(17, 5)) - 0.5f);
+	Var *= 1.0f - saturate(Foot / Props.x * 1.5f - 0.4f);
+	Base = lerp(Glaze.rgb * (1.0f + Var * 2.0f * Glaze.w), Joint.rgb, Cover);
+	Normal = normalize(F.N - Slope);
+	RoughMetalAo = float3(clamp(lerp(Props.y * (1.0f + Var * 0.35f), Props.z, Cover), 0.04f, 1.0f), 0.0f, 1.0f - 0.35f * Cover);
+	return TOLight(F, VC, float3(UV2.x, UV2.y, UV3.x), Normal, Base, 0.0f, RoughMetalAo.x, RoughMetalAo.z, Props.w, Fog, Exposure);
+}
+
+// Floor: colour of the tiles under water and depth of the basin. Deep: colour of the body of water, roughness. Absorb: 1/m and share of the stored highlight
+float3 TOMainWater(float3 CamRel, float3 Nrm, float2 UV0, float2 UV1, float2 UV2, float2 UV3, float4 VC,
+	float4 Floor, float4 Deep, float4 Absorb, float4 Fog, float Exposure, float Time,
+	inout float3 Base, inout float3 Normal, inout float3 RoughMetalAo)
+{
+	const FTOFacet F = TOMakeFacet(CamRel, Nrm, UV0, UV1, UV3.y);
+	const float3 H = TOWaves(F.U, Time) / (1.0f + F.Dist * 0.03f);
+	Normal = normalize(F.N - (F.G[0] * H.x + F.G[1] * H.y + F.G[2] * H.z));
+	const float Eta = 1.0f / 1.33f, C = dot(F.V, Normal);
+	const float K = max(0.0f, 1.0f - Eta * Eta * (1.0f - C * C));
+	const float3 R = normalize(F.V * -Eta + Normal * (Eta * C - sqrt(K)));
+	const float Down = max(0.15f, -dot(R, F.N));
+	const float Path = Floor.w / Down;
+	const float3 Off = R * Path;
+	const float3 U = F.U + float3(dot(F.G[0], Off), dot(F.G[1], Off), dot(F.G[2], Off));
+	const float PixelAngle = 2.0f * View.ClipToView[1][1] * View.ViewSizeAndInvSize.w;
+	float3 Unused = float3(0, 0, 0);
+	const float Cover = TOJoints(F, U, (F.Dist + Path) * PixelAngle / Down, 0.2f, 0.010f, Unused, 0.0f);
+	const float3 Tr = exp(-Absorb.rgb * ((Path + Floor.w) * 0.5f));
+	Base = Floor.rgb * (1.0f - 0.72f * Cover) * Tr + Deep.rgb * (1.0f - Tr);
+	RoughMetalAo = float3(Deep.w, 0.0f, 1.0f);
+	return TOLight(F, VC, float3(UV2.x, UV2.y, UV3.x), Normal, Base, 0.0f, Deep.w, 1.0f, Absorb.w, Fog, Exposure);
+}
+
+float3 TOMainEmissive(float3 CamRel, float3 Color, float4 Fog, float Exposure)
+{
+	return TOFog(Color, Fog, length(CamRel) * 0.01f) * Exposure;
+}
+
+float3 TOMainGlass(float3 CamRel, float3 Nrm, float2 UV0, float2 UV1, float2 UV2, float2 UV3, float4 VC, float4 Tint, float4 Fog, float Exposure, inout float Opacity)
+{
+	const FTOFacet F = TOMakeFacet(CamRel, Nrm, UV0, UV1, UV3.y);
+	const float C = abs(dot(F.V, F.N));
+	const float Fr = 0.04f + 0.96f * TOPow5(1.0f - C);
+	const float3 E = TODecodeLight(VC);
+	const float3 Env = E * (0.6f * Fr) + TOBakedSpecular(E, float3(UV2.x, UV2.y, UV3.x), F.N, F.N, F.V, 0.2f, float3(Fr, Fr, Fr), C);
+	Opacity = 1.0f - (1.0f - Fr) * (1.0f - Tint.w);
+	return TOFog(E * Tint.rgb + Env, Fog, F.Dist) * Exposure;
+}
+
+// Polished bodies: the surrounding section is captured into a cube around the body.
+float3 TOMainMirror(float3 CamRel, float3 Nrm, float2 UV0, float2 UV1, float2 UV2, float2 UV3, float4 VC,
+	TextureCube Env, SamplerState EnvSmp, float4 Albedo, float4 Props, float4 Fog, float Exposure, float2 Screen,
+	inout float3 Base, inout float3 Normal, inout float3 RoughMetalAo)
+{
+	const FTOFacet F = TOMakeFacet(CamRel, Nrm, UV0, UV1, UV3.y);
+	Base = Albedo.rgb;
+	Normal = F.N;
+	RoughMetalAo = float3(Props.x, Props.y, 1.0f);
+	const float NoV = saturate(dot(F.N, F.V));
+	const float3 F0 = lerp(float3(0.04f, 0.04f, 0.04f), Base, Props.y);
+	const float3 Fr = TOFresnel(F0, Props.x, NoV);
+	const float3 R = 2.0f * dot(F.N, F.V) * F.N - F.V;
+	const float3 T1 = normalize(cross(R, abs(R.z) < 0.9f ? float3(0, 0, 1) : float3(1, 0, 0))), T2 = cross(R, T1);
+	const float Spread = Props.x * Props.x * 1.6f;
+	const float Turn = 6.28318f * frac(52.9829189f * frac(dot(Screen, float2(0.06711056f, 0.00583715f))));
+	float3 Sum = float3(0, 0, 0);
+	for (int I = 0; I < 8; ++I)
+	{
+		const float Rad = sqrt((I + 0.5f) / 8.0f) * Spread, An = Turn + 2.3999632f * I;
+		Sum += min(Env.SampleLevel(EnvSmp, R + (T1 * cos(An) + T2 * sin(An)) * Rad, 0).rgb, float3(24, 24, 24));
+	}
+	const float3 E = TODecodeLight(VC);
+	const float3 Diffuse = TOFog(Base * (1.0f - Props.y) * E, Fog, F.Dist) * Exposure;
+	return Diffuse + Sum * 0.125f * Fr;
+}

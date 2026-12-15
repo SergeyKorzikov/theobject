@@ -1,0 +1,130 @@
+#include "TOHost.h"
+
+#include "TheObject.h"
+#include "TOConvert.h"
+#include "TOOverlay.h"
+
+#include "Engine/Engine.h"
+#include "GameFramework/GameUserSettings.h"
+#include "HAL/FileManager.h"
+#include "HAL/IConsoleManager.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+
+FTOHost::FTOHost()
+	: bQuit(false)
+{
+	Folder = FPaths::ProjectSavedDir() / TEXT("TheObject");
+}
+
+bool FTOHost::ReadUser(const std::string& Name, std::string& Out)
+{
+	TArray<uint8> Bytes;
+	if (!FFileHelper::LoadFileToArray(Bytes, *(Folder / TOConvert::Text(Name)), FILEREAD_Silent))
+	{
+		return false;
+	}
+	Out.assign((const char*)Bytes.GetData(), (size_t)Bytes.Num());
+	return true;
+}
+
+bool FTOHost::WriteUser(const std::string& Name, const std::string& Data)
+{
+	const FString Path = Folder / TOConvert::Text(Name);
+	const FString Temporary = Path + TEXT(".tmp");
+	IFileManager& Files = IFileManager::Get();
+	Files.MakeDirectory(*Folder, true);
+	if (!FFileHelper::SaveArrayToFile(TArrayView<const uint8>((const uint8*)Data.data(), (int32)Data.size()), *Temporary))
+	{
+		UE_LOG(LogTheObject, Warning, TEXT("cannot write %s"), *Temporary);
+		return false;
+	}
+	// the old file stays valid until the new one is complete
+	return Files.Move(*Path, *Temporary, true, true, false, true);
+}
+
+static void SetCVar(const TCHAR* Name, float Value)
+{
+	if (IConsoleVariable* Variable = IConsoleManager::Get().FindConsoleVariable(Name))
+	{
+		Variable->Set(Value, ECVF_SetByGameSetting);
+	}
+}
+
+void FTOHost::ApplyDisplay(const to4::DisplaySettings& Display)
+{
+	// Low keeps every mechanic and only removes expensive screen effects.
+	static const struct { const TCHAR* Name; float Value[3]; } Table[] =
+	{
+		{ TEXT("r.SSR.Quality"), { 0.f, 1.f, 3.f } },
+		{ TEXT("r.SSR.HalfResSceneColor"), { 1.f, 1.f, 0.f } },
+		{ TEXT("r.AmbientOcclusionLevels"), { 0.f, 1.f, 2.f } },
+		{ TEXT("r.AmbientOcclusionMaxQuality"), { 0.f, 40.f, 80.f } },
+		{ TEXT("r.PostProcessAAQuality"), { 3.f, 4.f, 6.f } },
+		{ TEXT("r.BloomQuality"), { 3.f, 4.f, 5.f } },
+		{ TEXT("r.Tonemapper.Quality"), { 2.f, 5.f, 5.f } },
+		{ TEXT("r.MaxAnisotropy"), { 2.f, 4.f, 8.f } },
+		{ TEXT("r.Shadow.MaxResolution"), { 512.f, 1024.f, 2048.f } },
+		{ TEXT("r.ShadowQuality"), { 2.f, 3.f, 5.f } },
+		{ TEXT("r.LightShaftQuality"), { 0.f, 0.f, 0.f } },
+		{ TEXT("r.RefractionQuality"), { 0.f, 1.f, 2.f } },
+	};
+	const int32 Quality = FMath::Clamp(Display.quality, 0, 2);
+	for (const auto& Row : Table)
+	{
+		SetCVar(Row.Name, Row.Value[Quality]);
+	}
+	SetCVar(TEXT("r.ScreenPercentage"), (float)FMath::Clamp(Display.resScale, 50, 100));
+
+	UGameUserSettings* User = GEngine ? GEngine->GetGameUserSettings() : nullptr;
+	if (!User)
+	{
+		return;
+	}
+	User->SetVSyncEnabled(Display.vsync);
+	User->SetFrameRateLimit(Display.fpsLimit > 0 ? (float)Display.fpsLimit : 0.f);
+	FString Unused;
+	if (!FParse::Param(FCommandLine::Get(), TEXT("TOKeepWindow")) && !GIsEditor)
+	{
+		const EWindowMode::Type Modes[3] = { EWindowMode::Fullscreen, EWindowMode::WindowedFullscreen, EWindowMode::Windowed };
+		User->SetFullscreenMode(Modes[FMath::Clamp(Display.window, 0, 2)]);
+		User->SetScreenResolution(FIntPoint(Display.res.w, Display.res.h));
+		User->ApplyResolutionSettings(false);
+	}
+	User->ApplyNonResolutionSettings();
+}
+
+std::vector<to4::Resolution> FTOHost::Resolutions()
+{
+	std::vector<to4::Resolution> Result;
+	TArray<FIntPoint> List;
+	if (UKismetSystemLibrary::GetSupportedFullscreenResolutions(List))
+	{
+		for (const FIntPoint& P : List)
+		{
+			if (P.X >= 960 && P.Y >= 540)
+			{
+				Result.push_back(to4::Resolution(P.X, P.Y));
+			}
+		}
+	}
+	if (Result.empty())
+	{
+		Result.push_back(to4::Resolution(1280, 720));
+		Result.push_back(to4::Resolution(1920, 1080));
+	}
+	return Result;
+}
+
+void FTOHost::Quit()
+{
+	bQuit = true;
+}
+
+double FTOHost::TextWidth(const std::string& Text, double Size, int Weight)
+{
+	return FTOFonts::Get().Width(TOConvert::Text(Text), Size, Weight);
+}

@@ -1,0 +1,322 @@
+{
+  "revision": "0.5",
+  "product": "The Object",
+  "engine": "4.27.2",
+  "sim_hz": 60,
+  "coordinates": [
+    "x",
+    "y",
+    "z",
+    "w"
+  ],
+  "body": {
+    "height_m": 1.78,
+    "radius_m": 0.3,
+    "eye_m": 1.62,
+    "p_gravity": "feet",
+    "p_free4": "sphere_center"
+  },
+  "map": {
+    "gravity": [
+      "XZ",
+      "XW"
+    ],
+    "free4": [
+      "XZ",
+      "XW",
+      "XY"
+    ],
+    "size_1080": [
+      230,
+      190
+    ],
+    "free4_size_1080": [
+      300,
+      220
+    ],
+    "min_size_px": [
+      180,
+      150
+    ],
+    "margin_1080": 24,
+    "world_up": true,
+    "common_scale": true,
+    "freeze_overlay": true,
+    "expanded": [
+      "XY",
+      "XZ",
+      "XW",
+      "YZ",
+      "YW",
+      "ZW"
+    ],
+    "active_plane_feedback": "project sampled local basis axes; choose inset by max projected bivector",
+    "slice_line": "coordinate plane intersection through p, not projection"
+  },
+  "ui": {
+    "text_color": "#E9ECE8",
+    "secondary": "#A9B3B1",
+    "background": "#121B1D",
+    "scale_range": [
+      0.75,
+      1.5
+    ],
+    "labels_default": false,
+    "motion_blur": false,
+    "head_bob": false
+  },
+  "controls": {
+    "gravity": {
+      "move_f": [
+        "W",
+        "S"
+      ],
+      "move_r": [
+        "D",
+        "A"
+      ],
+      "move_n": [
+        "E",
+        "Q"
+      ],
+      "rotate_fn": [
+        "R",
+        "F"
+      ],
+      "rotate_rn": [
+        "Z",
+        "X"
+      ],
+      "slow": [
+        "LeftControl"
+      ],
+      "fine": [
+        "LeftAlt"
+      ],
+      "interact": [
+        "LeftMouseButton"
+      ]
+    },
+    "free4": {
+      "move_f": [
+        "W",
+        "S"
+      ],
+      "move_r": [
+        "D",
+        "A"
+      ],
+      "move_n": [
+        "E",
+        "Q"
+      ],
+      "move_u": [
+        "SpaceBar",
+        "LeftShift"
+      ],
+      "rotate_fn": [
+        "R",
+        "F"
+      ],
+      "rotate_rn": [
+        "Z",
+        "X"
+      ],
+      "rotate_un": [
+        "T",
+        "G"
+      ],
+      "rotate_ru": [
+        "C",
+        "V"
+      ],
+      "slow": [
+        "LeftControl"
+      ],
+      "fine": [
+        "LeftAlt"
+      ],
+      "interact": [
+        "LeftMouseButton"
+      ]
+    },
+    "object": {
+      "rotate_ZW": [
+        "R",
+        "F"
+      ],
+      "rotate_XW": [
+        "Z",
+        "X"
+      ],
+      "rotate_YW": [
+        "T",
+        "G"
+      ],
+      "rotate_XY": [
+        "C",
+        "V"
+      ],
+      "fine": [
+        "LeftAlt"
+      ],
+      "confirm": [
+        "LeftMouseButton"
+      ],
+      "cancel": [
+        "RightMouseButton"
+      ]
+    },
+    "compass_gravity": {
+      "rotate_fn": [
+        "R",
+        "F"
+      ],
+      "rotate_rn": [
+        "Z",
+        "X"
+      ],
+      "fine": [
+        "LeftAlt"
+      ],
+      "confirm": [
+        "LeftMouseButton"
+      ],
+      "cancel": [
+        "RightMouseButton"
+      ]
+    },
+    "compass_free4": {
+      "rotate_fn": [
+        "R",
+        "F"
+      ],
+      "rotate_rn": [
+        "Z",
+        "X"
+      ],
+      "rotate_un": [
+        "T",
+        "G"
+      ],
+      "rotate_ru": [
+        "C",
+        "V"
+      ],
+      "fine": [
+        "LeftAlt"
+      ],
+      "confirm": [
+        "LeftMouseButton"
+      ],
+      "cancel": [
+        "RightMouseButton"
+      ]
+    },
+    "global": {
+      "pause": [
+        "Escape"
+      ],
+      "map": [
+        "Tab"
+      ],
+      "reset": [
+        "BackSpace"
+      ]
+    }
+  },
+  "plane_order": [
+    "XY",
+    "XZ",
+    "XW",
+    "YZ",
+    "YW",
+    "ZW"
+  ],
+  "speed": {
+    "walk_mps": 2.4,
+    "slow_mps": 1.2,
+    "rotation_deg_s": 55,
+    "object_deg_s": 45,
+    "comfort_deg_s": 25,
+    "fine_deg_s": 20,
+    "hfov_16_9_deg": 90
+  },
+  "save_schema": 3,
+  "reset_hold_s": 1.0,
+  "compass_threshold_deg": {
+    "L03": 20,
+    "L07": 15,
+    "L10": 12,
+    "L11": 12,
+    "L12": 15
+  },
+  "pair_order": "positive, negative",
+  "mouse_axes": {
+    "gravity": [
+      "yaw_rf",
+      "visual_pitch"
+    ],
+    "free4": [
+      "yaw_rf",
+      "pitch_uf"
+    ],
+    "object": [
+      "world_XZ",
+      "world_YZ"
+    ],
+    "compass_gravity": [
+      "yaw_rf",
+      "visual_pitch"
+    ],
+    "compass_free4": [
+      "yaw_rf",
+      "pitch_uf"
+    ]
+  },
+  "navigation_rotation_order": [
+    "yaw_rf",
+    "pitch_uf",
+    "fn",
+    "rn",
+    "un",
+    "ru"
+  ],
+  "object_rotation_order": [
+    "XZ",
+    "YZ",
+    "ZW",
+    "XW",
+    "YW",
+    "XY"
+  ],
+  "unlocks": {
+    "L00": [
+      "walk",
+      "yaw",
+      "visual_pitch"
+    ],
+    "L01": [
+      "move_n"
+    ],
+    "L03": [
+      "rotate_fn"
+    ],
+    "L04": [
+      "rotate_rn"
+    ],
+    "L05": [
+      "object"
+    ],
+    "L12": [
+      "move_u",
+      "rotate_un",
+      "rotate_ru",
+      "pitch_basis",
+      "object_YW"
+    ]
+  },
+  "object_XY_available_from": "L05",
+  "frame_context": "same input as compass",
+  "wheel": "zoom expanded map only"
+}

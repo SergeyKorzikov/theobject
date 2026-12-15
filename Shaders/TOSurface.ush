@@ -1,0 +1,164 @@
+// Shading of a three dimensional section through the four dimensional building.
+//
+// The light was integrated on the sphere S3 around every point of the boundary and is stored per vertex:
+// rgb = sqrt(irradiance / a^2 / 16) with a shared factor a, plus the tangential flow of the light inside the section.
+// The same closed forms are used by the offline preview (Tools/native/render.cpp).
+#pragma once
+
+#define TO_LIGHT_SCALE 16.0f
+
+struct FTOFacet
+{
+	float3 P;        // metres, relative to the camera
+	float3 N;        // interpolated unit normal
+	float3 U;        // coordinates in the hyperface
+	float3 Ux, Uy;   // screen derivatives of U
+	float3 G[3];     // surface gradients of U
+	float3 W;        // weights of the coordinate pairs (0,1) (1,2) (2,0), sharpened
+	float3 S;        // per axis: sine between the axis direction and the section normal
+	float Dist;      // metres to the eye
+	float3 V;        // towards the eye
+};
+
+float TOSquare(float X) { return X * X; }
+float TOPow5(float X) { float X2 = X * X; return X2 * X2 * X; }
+float TOHash(float2 P) { return frac(sin(dot(P, float2(127.1f, 311.7f))) * 43758.5453f); }
+
+float3 TODecodeLight(float4 C)
+{
+	return C.rgb * C.rgb * (C.a * C.a * TO_LIGHT_SCALE);
+}
+
+FTOFacet TOMakeFacet(float3 CamRelativeCm, float3 Normal, float2 UV0, float2 UV1, float W2)
+{
+	FTOFacet F;
+	F.P = CamRelativeCm * 0.01f;
+	F.N = normalize(Normal);
+	F.U = float3(UV0.x, UV0.y, UV1.x);
+	F.Ux = ddx(F.U);
+	F.Uy = ddy(F.U);
+	F.Dist = max(length(F.P), 1e-3f);
+	F.V = -F.P / F.Dist;
+	const float3 Px = ddx(F.P), Py = ddy(F.P);
+	const float3 R1 = cross(Py, F.N), R2 = cross(F.N, Px);
+	const float Det = dot(Px, R1);
+	const float Inv = abs(Det) > 1e-18f ? 1.0f / Det : 0.0f;
+	F.G[0] = (R1 * F.Ux.x + R2 * F.Uy.x) * Inv;
+	F.G[1] = (R1 * F.Ux.y + R2 * F.Uy.y) * Inv;
+	F.G[2] = (R1 * F.Ux.z + R2 * F.Uy.z) * Inv;
+	float3 W = float3(UV1.y, W2, max(0.0f, 1.0f - UV1.y - W2));
+	F.S = sqrt(saturate(1.0f - float3(W.y, W.z, W.x)));
+	W = W * W * W;
+	F.W = W / max(W.x + W.y + W.z, 1e-6f);
+	return F;
+}
+
+// Glossy response to the stored light: one spherical Gaussian around the dominant direction.
+float3 TOBakedSpecular(float3 E, float3 Flow, float3 Ng, float3 N, float3 V, float Rough, float3 Fr, float NoV)
+{
+	const float3 Gt = (Flow - Ng * dot(Flow, Ng)) * 2.5f;
+	const float G2 = dot(Gt, Gt);
+	const float3 Wd = normalize(Ng + Gt);
+	const float L0 = 0.02f + 7.0f * G2 / (1.0f + G2);
+	const float A = max(0.05f, Rough * Rough);
+	const float Lr = 0.5f / (A * A * max(0.12f, NoV));
+	const float L = L0 * Lr / (L0 + Lr);
+	const float Ct = lerp(0.25f, dot(Wd, Ng), L0 / (1.0f + L0));
+	const float Am = L0 / (6.28318f * (1.0f - exp(-2.0f * L0)) * Ct) * Lr / (L0 + Lr);
+	const float3 R = 2.0f * dot(N, V) * N - V;
+	const float Horizon = saturate(1.0f + 1.6f * dot(R, Ng));
+	return E * Fr * (Am * exp(L * (dot(R, Wd) - 1.0f)) * Horizon * Horizon);
+}
+
+float3 TOFresnel(float3 F0, float Rough, float NoV)
+{
+	const float Gl = 1.0f - Rough;
+	return F0 + (max(float3(Gl, Gl, Gl), F0) - F0) * TOPow5(1.0f - NoV);
+}
+
+float3 TOFog(float3 Color, float4 Fog, float Dist)
+{
+	return lerp(Color, Fog.rgb, 1.0f - exp(-Fog.a * Dist));
+}
+
+// Final radiance of a lit opaque point without the dynamic lamps.
+float3 TOLight(FTOFacet F, float4 VC, float3 Flow, float3 N, float3 Base, float Metal, float Rough, float Ao, float SpecKeep, float4 Fog, float Exposure)
+{
+	const float3 E = TODecodeLight(VC);
+	const float3 F0 = lerp(float3(0.04f, 0.04f, 0.04f), Base, Metal);
+	const float NoNg = dot(N, F.N);
+	const float Dir = clamp(1.0f + 2.5f * dot(N - F.N * NoNg, Flow) + (NoNg - 1.0f), 0.15f, 2.2f);
+	const float NoV = saturate(dot(N, F.V));
+	float3 C = Base * (1.0f - Metal) * E * (Dir * Ao);
+	C += TOBakedSpecular(E, Flow, F.N, N, F.V, Rough, TOFresnel(F0, Rough, NoV), NoV) * (Ao * SpecKeep);
+	return TOFog(C, Fog, F.Dist) * Exposure;
+}
+
+// ---------------------------------------------------------------------------------------------------- textured matter
+
+void TOPair(Texture2D BC, Texture2D NM, Texture2D OR, SamplerState Smp, float Tile, float A, float B, float2 DA, float2 DB, float3 Ga, float3 Gb, float W, float Strength,
+	inout float3 Color, inout float3 Orm, inout float3 Slope)
+{
+	const float K = 1.0f / Tile;
+	const float2 UV = float2(A, -B) * K;
+	const float2 Dx = float2(DA.x, -DB.x) * K, Dy = float2(DA.y, -DB.y) * K;
+	Color += BC.SampleGrad(Smp, UV, Dx, Dy).rgb * W;
+	Orm += OR.SampleGrad(Smp, UV, Dx, Dy).rgb * W;
+	const float2 T = NM.SampleGrad(Smp, UV, Dx, Dy).rg * 2.0f - 1.0f;
+	const float Z = sqrt(max(0.05f, 1.0f - dot(T, T)));
+	// green points down the sheet, the second coordinate points up
+	Slope += (Ga * (-T.x / Z) + Gb * (T.y / Z)) * (W * Strength);
+}
+
+void TOSheets(FTOFacet F, Texture2D BC, Texture2D NM, Texture2D OR, SamplerState Smp, float Tile, float Strength, inout float3 Color, inout float3 Orm, inout float3 Slope)
+{
+	BRANCH if (F.W.x > 0.02f) TOPair(BC, NM, OR, Smp, Tile, F.U.x, F.U.y, float2(F.Ux.x, F.Uy.x), float2(F.Ux.y, F.Uy.y), F.G[0], F.G[1], F.W.x, Strength, Color, Orm, Slope);
+	BRANCH if (F.W.y > 0.02f) TOPair(BC, NM, OR, Smp, Tile, F.U.z, F.U.y, float2(F.Ux.z, F.Uy.z), float2(F.Ux.y, F.Uy.y), F.G[2], F.G[1], F.W.y, Strength, Color, Orm, Slope);
+	BRANCH if (F.W.z > 0.02f) TOPair(BC, NM, OR, Smp, Tile, F.U.z, F.U.x, float2(F.Ux.z, F.Uy.z), float2(F.Ux.x, F.Uy.x), F.G[2], F.G[0], F.W.z, Strength, Color, Orm, Slope);
+}
+
+// ---------------------------------------------------------------------------------------------------- ceramic tiles
+
+// Three families of joints: the lattice of cubic tiles cut by the section.  A family fades out where it runs parallel to the surface.
+float TOJoints(FTOFacet F, float3 U, float Foot, float Tile, float Grout, inout float3 Slope, float Bevel)
+{
+	float Cover = 0.0f;
+	for (int K = 0; K < 3; ++K)
+	{
+		const float Sn = F.S[K];
+		const float Vis = smoothstep(0.25f, 0.6f, Sn);
+		const float Fr = frac(U[K] / Tile);
+		const float Dl = min(Fr, 1.0f - Fr) * Tile;
+		const float Fw = max(Foot * Sn * 0.7f, 1e-5f);
+		float Cv = saturate((Grout * 0.5f + 0.5f * Fw - Dl) / Fw) * min(1.0f, Grout / Fw + (Fw < Grout ? 1.0f : 0.0f));
+		Cv = lerp(Cv, Grout / Tile, saturate(Fw / Tile * 2.0f - 0.5f));
+		Cover = 1.0f - (1.0f - Cover) * (1.0f - Cv * Vis);
+		const float B = saturate(1.0f - (Dl - Grout * 0.5f) / 0.0028f) * (Dl > Grout * 0.5f ? 1.0f : 0.0f) * saturate(1.0f - Fw / 0.004f);
+		Slope += F.G[K] * ((Fr < 0.5f ? 1.0f : -1.0f) * 0.55f * B * Vis * Bevel);
+	}
+	return Cover;
+}
+
+float TOFootprint(FTOFacet F)
+{
+	// projected size of one pixel on the surface, metres
+	const float PixelAngle = 2.0f * View.ClipToView[1][1] * View.ViewSizeAndInvSize.w;
+	return F.Dist * PixelAngle / max(0.08f, abs(dot(F.V, F.N)));
+}
+
+// ---------------------------------------------------------------------------------------------------- water
+
+// Travelling waves written in the coordinates of the hyperface: integer cycles per four metres, so patches join without seams.
+float3 TOWaves(float3 U, float Time)
+{
+	const float K = 6.28318f / 4.0f;
+	const float4 W[6] = { float4(5, 1, 2, 1.1f), float4(-2, 4, 1, 0.9f), float4(3, -4, -2, 1.3f), float4(12, 5, 3, 1.9f), float4(-6, 12, 4, 1.7f), float4(9, -10, -5, 2.2f) };
+	const float A[6] = { 0.020f, 0.018f, 0.014f, 0.010f, 0.010f, 0.008f };
+	float3 D = float3(0, 0, 0);
+	for (int I = 0; I < 6; ++I)
+	{
+		const float Ph = dot(W[I].xyz, U) * K + W[I].w * Time + 1.7f * I;
+		D += W[I].xyz * (K * 0.35f * A[I] * cos(Ph));
+	}
+	return D;
+}
