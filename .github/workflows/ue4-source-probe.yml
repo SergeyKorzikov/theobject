@@ -64,6 +64,9 @@ jobs:
         run: |
           set -euo pipefail
           cd "$UE_DIR"
+          # Fresh hosted Macs may not have the per-user Services directory.
+          mkdir -p "$HOME/Library/Services"
+          test -w "$HOME/Library/Services"
           # Keep desktop and shared dependencies; omit optional non-Mac targets.
           bash ./Setup.command --exclude=Android --exclude=Linux --exclude=Linux32 --exclude=Linux64 --exclude=IOS --exclude=TVOS < /dev/null
           du -sh .
