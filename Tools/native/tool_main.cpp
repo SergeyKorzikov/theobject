@@ -199,6 +199,10 @@ int main(int argc, char** argv)
 			std::printf("%s open route to exit: %s; unreachable cells: %d; exit reachable at fixed W: %s\n", m.id.c_str(), c.openReaches ? "yes" : "NO", c.unreached, c.fixedWReaches ? "yes" : "no");
 			for (size_t i = 0; i < c.gateCuts.size(); ++i) std::printf("   gate %s closed separates start from exit: %s\n", c.gateCuts[i].first.c_str(), c.gateCuts[i].second ? "PROVED" : "BYPASS");
 			for (size_t i = 0; i < c.overlaps.size(); ++i) std::printf("   unexpected contact %s\n", c.overlaps[i].c_str());
+			const WanderResult f = Wander(w, std::atof(Opt(argc, argv, "--wander", "40").c_str()), 7);
+			std::printf("%s wandering %.0f min: outside=%d falls=%d\n", m.id.c_str(), f.minutes, f.outside, (int)f.falls.size());
+			for (size_t i = 0; i < f.falls.size() && i < 12; ++i)
+				std::printf("   fall %.2f m from (%.2f %.2f %.2f %.2f) to (%.2f %.2f %.2f %.2f)\n", f.falls[i].height, f.falls[i].from.v[0], f.falls[i].from.v[1], f.falls[i].from.v[2], f.falls[i].from.v[3], f.falls[i].to.v[0], f.falls[i].to.v[1], f.falls[i].to.v[2], f.falls[i].to.v[3]);
 		}
 		return r.ok ? 0 : 1;
 	}

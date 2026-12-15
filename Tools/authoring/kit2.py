@@ -49,7 +49,12 @@ def hip(shape, slopes, along=EW, center=0.0, flat=0.0):
 
 def meet(*shapes):
     """Intersection of convex shapes, for example a curved plan under a curved section."""
-    return Shape([p for s in shapes for p in s.pl])
+    r = []
+    for s in shapes:
+        for p in s.pl:
+            if not any(np.allclose(p['a'], q['a'], atol=1e-9) and abs(p['b'] - q['b']) < 1e-7 for q in r):
+                r.append(p)
+    return Shape(r)
 
 
 def plan4(prof, o, e0, e1, e3, y, hid):

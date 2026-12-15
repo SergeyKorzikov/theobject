@@ -204,3 +204,78 @@ CutResult ProveCuts(const World& w)
 		}
 	return r;
 }
+
+WanderResult Wander(const World& w, double minutes, uint32_t seed)
+{
+	WanderResult r;
+	if (w.m.free4) return r;
+	// states along the authored route
+	std::vector<SimState> seeds;
+	{
+		Sim sim;
+		sim.Enter(&w, AbilityMask(w.m.abilities));
+		Autopilot ap(w);
+		for (int t = 0; t < 60 * 900; ++t)
+		{
+			const InputFrame in = ap.Next(sim);
+			if (ap.Done() || ap.Failed()) break;
+			sim.Step(in);
+			if (t % 240 == 60 && sim.s.mode == ModeNavigation) seeds.push_back(sim.s);
+			if (sim.s.finished) break;
+		}
+	}
+	if (seeds.empty()) return r;
+	uint32_t x = seed * 2654435761u + 12345u;
+	auto Rnd = [&x]() { x ^= x << 13; x ^= x >> 17; x ^= x << 5; return (x >> 8) * (1.0 / 16777216.0); };
+	Sim sim;
+	const int total = (int)(minutes * 3600), leg = 60 * 40;
+	for (int done = 0; done < total; done += leg)
+	{
+		sim.Enter(&w, AbilityMask(w.m.abilities));
+		sim.s = seeds[(size_t)(Rnd() * seeds.size()) % seeds.size()];
+		uint32_t held = 0;
+		double turn = 0, pitch = 0;
+		int left = 0;
+		Vec4 ground = sim.s.p;
+		bool air = false;
+		for (int t = 0; t < leg && !sim.s.finished; ++t)
+		{
+			if (left-- <= 0)
+			{
+				left = 20 + (int)(Rnd() * 150);
+				held = 0;
+				turn = Rnd() < 0.5 ? (Rnd() - 0.5) * 22.0 : 0.0;
+				pitch = 0;
+				const double a = Rnd();
+				if (a < 0.62) held |= 1u << ActMoveFPos;
+				else if (a < 0.70) held |= 1u << ActMoveFNeg;
+				if (Rnd() < 0.22) held |= 1u << (Rnd() < 0.5 ? ActMoveRPos : ActMoveRNeg);
+				if (Rnd() < 0.42) held |= 1u << (Rnd() < 0.5 ? ActMoveNPos : ActMoveNNeg);
+				if (Rnd() < 0.14) held |= 1u << (Rnd() < 0.5 ? ActRotFnPos : ActRotFnNeg);
+				if (Rnd() < 0.10) held |= 1u << (Rnd() < 0.5 ? ActRotRnPos : ActRotRnNeg);
+			}
+			InputFrame in;
+			in.held = held;
+			in.mouseX = turn;
+			in.mouseY = pitch;
+			sim.Step(in);
+			if (!sim.Collision().Inside(sim.s.p, sim.GateOffsets(), 1e-4)) ++r.outside;
+			if (sim.s.grounded)
+			{
+				if (air && ground.v[1] - sim.s.p.v[1] > 0.45)
+				{
+					WanderResult::Fall f;
+					f.from = ground;
+					f.to = sim.s.p;
+					f.height = ground.v[1] - sim.s.p.v[1];
+					r.falls.push_back(f);
+				}
+				air = false;
+				ground = sim.s.p;
+			}
+			else air = true;
+		}
+	}
+	r.minutes = total / 3600.0;
+	return r;
+}

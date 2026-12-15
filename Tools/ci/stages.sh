@@ -1,11 +1,13 @@
 #!/bin/bash
-# stages.sh STAGE... : editor | content | game | cook | play | views
+# stages.sh STAGE... : editor | worlds | content | play | views[:levels] | pack
 set -uo pipefail
 R=/home/ue4/results; mkdir -p $R
+P=/home/ue4/TheObject
 T0=$(date +%s)
 say() { echo "=== [$(( $(date +%s) - T0 )) s] $*"; }
 run_ubt() { "$UE/Engine/Build/BatchFiles/Linux/Build.sh" "$@" -project="$PROJECT" -progress 2>&1 | tee -a $R/build.log | grep -vE '^@progress|^\[[0-9]+/[0-9]+\] (Compile|Link)' ; return ${PIPESTATUS[0]}; }
-run_cmd() { GLIBC_TUNABLES=glibc.rtld.dynamic_sort=2 "$UE/Engine/Binaries/Linux/UE4Editor-Cmd" "$PROJECT" "$@" -unattended -nopause -nosplash -stdout -FullStdOutLogOutput -NoLogTimes 2>&1 | awk '$0!=p{print} {p=$0}'; return ${PIPESTATUS[0]}; }
+# every log line is written twice by the engine, awk removes the echo
+run_editor() { GLIBC_TUNABLES=glibc.rtld.dynamic_sort=2 "$UE/Engine/Binaries/Linux/$1" "$PROJECT" "${@:2}" -unattended -nopause -nosplash -stdout -FullStdOutLogOutput -NoLogTimes 2>&1 | awk '$0!=p{print} {p=$0}'; return ${PIPESTATUS[0]}; }
 for s in "$@"; do
   say "$s"
   case $s in
@@ -13,7 +15,20 @@ for s in "$@"; do
       sed -i 's/\x1b\[[0-9;]*m//g' $R/build.log
       grep -E '(error|warning):|^Total|ERROR' $R/build.log | sort -u | head -${MAXERR:-90}
       [ $code = 0 ] || { say "editor build failed"; exit 1; } ;;
-    content) run_cmd -run=TOContent -nullrhi > $R/content.log; code=$?; grep -E 'LogTOContent|Error|error|Fatal|Assertion|Warning: Failed' $R/content.log | grep -vE 'saved /Game' | head -${MAXERR:-120}; grep -c 'saved /Game' $R/content.log; [ $code = 0 ] || { grep -vE 'Shutting down and abandoning' $R/content.log | tail -60; say "content failed $code"; exit 1; } ;;
+    worlds) mkdir -p $P/Content/TheObject/Worlds && tar -xJf /home/ue4/worlds.tar.xz -C $P/Content/TheObject/Worlds && ls $P/Content/TheObject/Worlds | wc -l ;;
+    content) run_editor UE4Editor-Cmd -run=TOContent -nullrhi > $R/content.log; code=$?
+      grep -E 'LogTOContent|Error|error|Fatal|Assertion|Warning: Failed' $R/content.log | grep -vE 'saved /Game' | head -${MAXERR:-120}; grep -c 'saved /Game' $R/content.log
+      [ $code = 0 ] || { tail -60 $R/content.log; say "content failed $code"; exit 1; } ;;
+    play) timeout 1500 "$UE/Engine/Binaries/Linux/UE4Editor" "$PROJECT" -game -nullrhi -nosound -TORun=play -TOSpeed=12 -unattended -nosplash -stdout -FullStdOutLogOutput -NoLogTimes 2>&1 | awk '$0!=p{print} {p=$0}' > $R/play.log; code=${PIPESTATUS[0]}
+      grep -E 'TORUN|LogTheObject|Error|Fatal|Assertion' $R/play.log | head -${MAXERR:-150}
+      [ $code = 0 ] || { tail -40 $R/play.log; say "play failed $code"; exit 1; } ;;
+    views*) levels=${s#views}; levels=${levels#:}
+      vulkaninfo --summary 2>/dev/null | grep -E 'deviceName|apiVersion|driverInfo' | head -4
+      mkdir -p $R/views
+      VK_ICD_FILENAMES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1) timeout ${VIEWS_LIMIT:-2400} "$UE/Engine/Binaries/Linux/UE4Editor" "$PROJECT" -game -vulkan -RenderOffscreen -nosound -ResX=1280 -ResY=720 -ForceRes -windowed -TOKeepWindow -TORun=views ${levels:+-TOLevels=$levels} -TOOut=$R/views -unattended -nosplash -stdout -FullStdOutLogOutput -NoLogTimes 2>&1 | awk '$0!=p{print} {p=$0}' > $R/views.log; code=${PIPESTATUS[0]}
+      grep -E 'TORUN|LogTheObject|Error|Fatal|Assertion|LogShaderCompilers|Failed' $R/views.log | cut -c1-400 | head -${MAXERR:-120}
+      ls $R/views | wc -l
+      [ $code = 0 ] || { tail -60 $R/views.log | cut -c1-300; say "views failed $code"; exit 1; } ;;
     *) echo "unknown stage $s"; exit 2;;
   esac
 done

@@ -33,7 +33,17 @@ jobs:
       - name: Project
         run: |
           mkdir -p /home/ue4/TheObject && rsync -a --exclude .git --exclude .github ./ /home/ue4/TheObject/
+          git fetch -q --depth=1 origin worlds && git show FETCH_HEAD:worlds.tar.xz > /home/ue4/worlds.tar.xz || true
+          grep -q '^views' Tools/ci/run.txt && sudo apt-get install -y -q mesa-vulkan-drivers vulkan-tools libvulkan1 >/dev/null || true
+      - name: Derived data
+        uses: actions/cache@v4
+        with:
+          path: /home/ue4/ddc
+          key: ddc-${{ github.run_id }}
+          restore-keys: ddc-
       - name: Stages
+        env:
+          UE-LocalDataCachePath: /home/ue4/ddc
         run: bash /home/ue4/TheObject/Tools/ci/stages.sh $(grep -v '^#' Tools/ci/run.txt)
       - name: Results
         if: always()
