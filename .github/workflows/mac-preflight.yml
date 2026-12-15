@@ -45,7 +45,9 @@ jobs:
           export GIT_TERMINAL_PROMPT=0
           export GIT_CONFIG_COUNT=1
           export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
-          export GIT_CONFIG_VALUE_0="AUTHORIZATION: bearer $UE_REPO_TOKEN"
+          auth="$(printf 'x-access-token:%s' "$UE_REPO_TOKEN" | base64 | tr -d '\n')"
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
           if git ls-remote --exit-code https://github.com/EpicGames/UnrealEngine.git refs/tags/4.27.2-release; then
             echo "Official UE4.27.2 tag accessible."
           else
