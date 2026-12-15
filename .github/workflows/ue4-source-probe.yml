@@ -13,12 +13,11 @@ jobs:
     defaults:
       run:
         shell: bash
-    env:
-      UE_DIR: ${{ runner.temp }}/UE4
     steps:
       - name: Check runner prerequisites
         run: |
           set -euo pipefail
+          echo "UE_DIR=$RUNNER_TEMP/UE4" >> "$GITHUB_ENV"
           sw_vers
           test "$(uname -m)" = x86_64
           xcodebuild -version
@@ -50,17 +49,17 @@ jobs:
           du -sh "$UE_DIR"
           df -h "$UE_DIR"
       - name: Download engine dependencies
-        working-directory: ${{ env.UE_DIR }}
         run: |
           set -euo pipefail
+          cd "$UE_DIR"
           # Keep desktop and shared dependencies; omit optional non-Mac targets.
           bash ./Setup.command --exclude=Android --exclude=Linux --exclude=Linux32 --exclude=Linux64 --exclude=IOS --exclude=TVOS < /dev/null
           du -sh .
           df -h .
       - name: Generate Mac project files
-        working-directory: ${{ env.UE_DIR }}
         run: |
           set -euo pipefail
+          cd "$UE_DIR"
           bash ./GenerateProjectFiles.command -CurrentPlatform < /dev/null
           df -h .
           echo "Source setup and project generation passed. Editor compilation, packaging and Metal runtime remain NOT RUN."
@@ -68,4 +67,4 @@ jobs:
         if: always()
         run: |
           df -h "$RUNNER_TEMP"
-          if [ -d "$UE_DIR" ]; then du -sh "$UE_DIR"; fi
+          if [ -d "${UE_DIR:-$RUNNER_TEMP/UE4}" ]; then du -sh "${UE_DIR:-$RUNNER_TEMP/UE4}"; fi
