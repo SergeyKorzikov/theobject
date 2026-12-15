@@ -1,0 +1,54 @@
+name: Mac Intel preflight
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: macos-15-intel
+    timeout-minutes: 5
+    steps:
+      - name: Inspect build environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "=== System ==="
+          sw_vers
+          uname -m
+          sysctl -n hw.ncpu
+          sysctl -n hw.memsize
+          echo "=== Disk ==="
+          df -h / "$RUNNER_TEMP" "$GITHUB_WORKSPACE"
+          echo "=== Xcode and SDK ==="
+          xcode-select -p
+          xcodebuild -version
+          xcrun --sdk macosx --show-sdk-version
+          ls -d /Applications/Xcode*.app || true
+          echo "=== Optional installed tools ==="
+          ls -ld /Applications/Unreal* /Users/Shared/Epic* 2>/dev/null || true
+          echo "=== Intel executable smoke test ==="
+          printf 'int main(void){return 0;}\n' > "$RUNNER_TEMP/probe.c"
+          xcrun clang -arch x86_64 -mmacosx-version-min=10.15 "$RUNNER_TEMP/probe.c" -o "$RUNNER_TEMP/probe"
+          file "$RUNNER_TEMP/probe"
+          "$RUNNER_TEMP/probe"
+          echo "Native Intel C compiler smoke test passed; Unreal not tested."
+      - name: Optional Epic source access test
+        shell: bash
+        env:
+          UE_REPO_TOKEN: ${{ secrets.UE_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$UE_REPO_TOKEN" ]; then
+            echo "Epic access NOT RUN: optional UE_REPO_TOKEN secret absent."
+            exit 0
+          fi
+          export GIT_TERMINAL_PROMPT=0
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: bearer $UE_REPO_TOKEN"
+          if git ls-remote --exit-code https://github.com/EpicGames/UnrealEngine.git refs/tags/4.27.2-release; then
+            echo "Official UE4.27.2 tag accessible."
+          else
+            echo "::error::Epic access or release tag unavailable."
+            exit 1
+          fi
