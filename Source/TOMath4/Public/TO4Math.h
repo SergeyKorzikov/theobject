@@ -11,6 +11,9 @@
 #include <string>
 #include <vector>
 
+#ifdef __UNREAL__
+#include "HAL/Platform.h" // meaning of the export macros inside the engine
+#endif
 #ifndef TOMATH4_API
 #define TOMATH4_API
 #endif

@@ -9,7 +9,10 @@ run_cmd() { GLIBC_TUNABLES=glibc.rtld.dynamic_sort=2 "$UE/Engine/Binaries/Linux/
 for s in "$@"; do
   say "$s"
   case $s in
-    editor) run_ubt TheObjectEditor Linux Development || { say "editor build failed"; exit 1; } ;;
+    editor) run_ubt TheObjectEditor Linux Development > $R/screen.log; code=$?
+      sed -i 's/\x1b\[[0-9;]*m//g' $R/build.log
+      grep -E '(error|warning):|^Total|ERROR' $R/build.log | sort -u | head -${MAXERR:-90}
+      [ $code = 0 ] || { say "editor build failed"; exit 1; } ;;
     content) run_cmd -run=TOContent -nullrhi > $R/content.log; code=$?; grep -E 'LogTOContent|Error|error|Fatal|Assertion|Warning: Failed' $R/content.log | head -120; [ $code = 0 ] || { tail -60 $R/content.log; say "content failed $code"; exit 1; } ;;
     *) echo "unknown stage $s"; exit 2;;
   esac
