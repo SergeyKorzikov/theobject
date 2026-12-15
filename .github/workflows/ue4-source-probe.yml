@@ -48,6 +48,18 @@ jobs:
           python3 -c 'import json; v=json.load(open("Engine/Build/Build.version")); print(v); assert (v["MajorVersion"], v["MinorVersion"], v["PatchVersion"]) == (4,27,2)'
           du -sh "$UE_DIR"
           df -h "$UE_DIR"
+      - name: Fetch Epic corrected dependency manifest
+        env:
+          GH_TOKEN: ${{ secrets.UE_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$GH_TOKEN"
+          manifest_dir="$(mktemp -d "$RUNNER_TEMP/ue4-manifest.XXXXXX")"
+          gh release download 4.27.2-release --repo EpicGames/UnrealEngine --pattern Commit.gitdeps.xml --dir "$manifest_dir"
+          python3 -c 'import sys, xml.etree.ElementTree as E; r=E.parse(sys.argv[1]).getroot(); assert r.tag == "DependencyManifest"; assert len(r) > 0; print("Valid dependency manifest:", r.tag)' "$manifest_dir/Commit.gitdeps.xml"
+          cp "$manifest_dir/Commit.gitdeps.xml" "$UE_DIR/Engine/Build/Commit.gitdeps.xml"
+          shasum -a 256 "$UE_DIR/Engine/Build/Commit.gitdeps.xml"
+          echo "Official replacement manifest installed."
       - name: Download engine dependencies
         run: |
           set -euo pipefail
