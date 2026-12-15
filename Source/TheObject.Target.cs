@@ -7,6 +7,6 @@ public class TheObjectTarget : TargetRules
 	{
 		Type = TargetType.Game;
 		DefaultBuildSettings = BuildSettingsVersion.V2;
-		ExtraModuleNames.AddRange(new string[] { "TheObject" });
+		ExtraModuleNames.AddRange(new string[] { "TOShaders", "TheObject" });
 	}
 }

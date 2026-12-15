@@ -7,6 +7,6 @@ public class TheObjectEditorTarget : TargetRules
 	{
 		Type = TargetType.Editor;
 		DefaultBuildSettings = BuildSettingsVersion.V2;
-		ExtraModuleNames.AddRange(new string[] { "TheObject", "TheObjectEditor" });
+		ExtraModuleNames.AddRange(new string[] { "TOShaders", "TheObject", "TheObjectEditor" });
 	}
 }

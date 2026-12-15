@@ -13,7 +13,7 @@ for s in "$@"; do
       sed -i 's/\x1b\[[0-9;]*m//g' $R/build.log
       grep -E '(error|warning):|^Total|ERROR' $R/build.log | sort -u | head -${MAXERR:-90}
       [ $code = 0 ] || { say "editor build failed"; exit 1; } ;;
-    content) run_cmd -run=TOContent -nullrhi > $R/content.log; code=$?; grep -E 'LogTOContent|Error|error|Fatal|Assertion|Warning: Failed' $R/content.log | head -120; [ $code = 0 ] || { tail -60 $R/content.log; say "content failed $code"; exit 1; } ;;
+    content) run_cmd -run=TOContent -nullrhi > $R/content.log; code=$?; grep -E 'LogTOContent|Error|error|Fatal|Assertion|Warning: Failed' $R/content.log | head -120; [ $code = 0 ] || { grep -vE 'Shutting down and abandoning' $R/content.log | tail -60; say "content failed $code"; exit 1; } ;;
     *) echo "unknown stage $s"; exit 2;;
   esac
 done
