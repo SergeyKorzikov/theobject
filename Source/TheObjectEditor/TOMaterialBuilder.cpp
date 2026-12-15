@@ -142,12 +142,16 @@ struct FMaster
 		Item.OutputType = Type;
 		Node->AdditionalOutputs.Add(Item);
 	}
+	// The node publishes its additional outputs only after a property change event.
+	void Rebuild()
+	{
+		FProperty* Changed = UMaterialExpressionCustom::StaticClass()->FindPropertyByName(GET_MEMBER_NAME_CHECKED(UMaterialExpressionCustom, AdditionalOutputs));
+		FPropertyChangedEvent Event(Changed);
+		Node->PostEditChangeProperty(Event);
+	}
 	void Finish(const FString& Code)
 	{
 		Node->Code = Code;
-		FProperty* Changed = UMaterialExpressionCustom::StaticClass()->FindPropertyByName(GET_MEMBER_NAME_CHECKED(UMaterialExpressionCustom, AdditionalOutputs));
-		FPropertyChangedEvent Event(Changed);
-		Node->PostEditChangeProperty(Event); // rebuilds the list of outputs
 		M->PostEditChange();
 		Save(M);
 	}
@@ -158,6 +162,7 @@ struct FMaster
 		Output(TEXT("Rough"), CMOT_Float1);
 		Output(TEXT("Metal"), CMOT_Float1);
 		Output(TEXT("Occlusion"), CMOT_Float1);
+		Rebuild();
 		M->EmissiveColor.Connect(0, Node);
 		M->BaseColor.Connect(1, Node);
 		M->Normal.Connect(2, Node);
@@ -250,6 +255,7 @@ void BuildMasters()
 		A.Global(TEXT("Fog"));
 		A.Global(TEXT("Exposure"));
 		A.Output(TEXT("Cover"), CMOT_Float1);
+		A.Rebuild();
 		A.M->EmissiveColor.Connect(0, A.Node);
 		A.M->Opacity.Connect(1, A.Node);
 		A.Finish(FString::Printf(TEXT("Cover = 0;\nreturn TOMainGlass(%s, float4(Glaze, GlazeW), Fog, Exposure, Cover);"), Common));

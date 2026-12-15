@@ -28,7 +28,7 @@ jobs:
           which pigz >/dev/null || sudo apt-get install -y -q pigz
           # unused toolchains of the runner make room in the background
           (sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/.ghcup >/dev/null 2>&1 &)
-          time Tools/ci/fetch_engine.sh "$UE" --exclude='Engine/Plugins/*/Content' --exclude='Engine/Documentation' --exclude='*DebugGame*' --exclude='*.debug'
+          time Tools/ci/fetch_engine.sh "$UE" --exclude='Engine/Plugins/*/Content' --exclude='Engine/Documentation' --exclude='*DebugGame*' --exclude='*.debug' --exclude='Engine/Binaries/Linux/CrashReportClient*'
           df -h / | tail -1
       - name: Project
         run: |
