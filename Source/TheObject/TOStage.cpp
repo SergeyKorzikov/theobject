@@ -281,7 +281,6 @@ void ATOStage::Attach(ATOPlayerController* InPlayer)
 			[
 				SAssignNew(D->Blur, SBackgroundBlur)
 				.BlurStrength(0.f)
-				.CornerRadius(FVector4(0, 0, 0, 0))
 			]
 			+ SOverlay::Slot()
 			[

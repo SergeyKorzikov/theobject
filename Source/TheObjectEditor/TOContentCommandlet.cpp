@@ -51,6 +51,7 @@ UTOContentCommandlet::UTOContentCommandlet()
 
 int32 UTOContentCommandlet::Main(const FString& Params)
 {
+	using namespace TOContent;
 	FString Only;
 	FParse::Value(*Params, TEXT("only="), Only, false);
 	auto Wanted = [&Only](const TCHAR* Part) { return Only.IsEmpty() || Only.Contains(Part); };

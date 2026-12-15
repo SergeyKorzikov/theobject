@@ -218,13 +218,13 @@ FTOMeshPtr UTOMeshComponent::Prepare(const std::vector<to4::MeshSection>& Sectio
 	{
 		return FTOMeshPtr();
 	}
-	FTOMeshPtr Result(new FTOMeshData(), [](FTOMeshData* Data) { DestroyMeshData(Data); });
-	FTOMeshData& Data = *Result;
-	Data.Vertices.PositionVertexBuffer.Init(NumVertices);
-	Data.Vertices.StaticMeshVertexBuffer.SetUseFullPrecisionUVs(true);
-	Data.Vertices.StaticMeshVertexBuffer.Init(NumVertices, 4);
-	Data.Vertices.ColorVertexBuffer.Init(NumVertices);
-	Data.Index.Indices.Reserve(NumIndices);
+	FTOMeshPtr Result(new FTOMeshData(), [](FTOMeshData* Unused) { DestroyMeshData(Unused); });
+	FTOMeshData& Out = *Result;
+	Out.Vertices.PositionVertexBuffer.Init(NumVertices);
+	Out.Vertices.StaticMeshVertexBuffer.SetUseFullPrecisionUVs(true);
+	Out.Vertices.StaticMeshVertexBuffer.Init(NumVertices, 4);
+	Out.Vertices.ColorVertexBuffer.Init(NumVertices);
+	Out.Index.Indices.Reserve(NumIndices);
 
 	uint32 Base = 0;
 	for (size_t s = 0; s < Sections.size(); ++s)
@@ -236,7 +236,7 @@ FTOMeshPtr UTOMeshComponent::Prepare(const std::vector<to4::MeshSection>& Sectio
 		}
 		FTOMeshPart Part;
 		Part.Material = Source.mat;
-		Part.First = Data.Index.Indices.Num();
+		Part.First = Out.Index.Indices.Num();
 		Part.Triangles = (uint32)Source.i.size() / 3;
 		Part.MinVertex = Base;
 		Part.MaxVertex = Base + (uint32)Source.v.size() - 1;
@@ -247,23 +247,23 @@ FTOMeshPtr UTOMeshComponent::Prepare(const std::vector<to4::MeshSection>& Sectio
 			const FVector Position(V.p[2] * 100.0f, V.p[0] * 100.0f, V.p[1] * 100.0f);
 			const FVector Normal(V.n[2], V.n[0], V.n[1]);
 			const FVector Side = FVector::CrossProduct(Normal, FMath::Abs(Normal.Z) < 0.9f ? FVector::UpVector : FVector::ForwardVector).GetSafeNormal();
-			Data.Box += Position;
-			Data.Vertices.PositionVertexBuffer.VertexPosition(Id) = Position;
-			Data.Vertices.StaticMeshVertexBuffer.SetVertexTangents(Id, Side, FVector::CrossProduct(Normal, Side), Normal);
-			Data.Vertices.StaticMeshVertexBuffer.SetVertexUV(Id, 0, FVector2D(V.uv[0], V.uv[1]));
-			Data.Vertices.StaticMeshVertexBuffer.SetVertexUV(Id, 1, FVector2D(V.uv[3], V.uv[6]));
-			Data.Vertices.StaticMeshVertexBuffer.SetVertexUV(Id, 2, FVector2D(V.t[2], V.t[0]));
-			Data.Vertices.StaticMeshVertexBuffer.SetVertexUV(Id, 3, FVector2D(V.t[1], V.uv[7]));
-			Data.Vertices.ColorVertexBuffer.VertexColor(Id) = FColor(V.c[0], V.c[1], V.c[2], V.c[3]);
+			Out.Box += Position;
+			Out.Vertices.PositionVertexBuffer.VertexPosition(Id) = Position;
+			Out.Vertices.StaticMeshVertexBuffer.SetVertexTangents(Id, Side, FVector::CrossProduct(Normal, Side), Normal);
+			Out.Vertices.StaticMeshVertexBuffer.SetVertexUV(Id, 0, FVector2D(V.uv[0], V.uv[1]));
+			Out.Vertices.StaticMeshVertexBuffer.SetVertexUV(Id, 1, FVector2D(V.uv[3], V.uv[6]));
+			Out.Vertices.StaticMeshVertexBuffer.SetVertexUV(Id, 2, FVector2D(V.t[2], V.t[0]));
+			Out.Vertices.StaticMeshVertexBuffer.SetVertexUV(Id, 3, FVector2D(V.t[1], V.uv[7]));
+			Out.Vertices.ColorVertexBuffer.VertexColor(Id) = FColor(V.c[0], V.c[1], V.c[2], V.c[3]);
 		}
 		// Unreal sees the front of a triangle in the opposite order
 		for (size_t k = 0; k + 2 < Source.i.size(); k += 3)
 		{
-			Data.Index.Indices.Add(Base + Source.i[k]);
-			Data.Index.Indices.Add(Base + Source.i[k + 2]);
-			Data.Index.Indices.Add(Base + Source.i[k + 1]);
+			Out.Index.Indices.Add(Base + Source.i[k]);
+			Out.Index.Indices.Add(Base + Source.i[k + 2]);
+			Out.Index.Indices.Add(Base + Source.i[k + 1]);
 		}
-		Data.Parts.Add(Part);
+		Out.Parts.Add(Part);
 		Base += (uint32)Source.v.size();
 	}
 	return Result;
