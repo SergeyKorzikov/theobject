@@ -59,6 +59,8 @@ def meet(*shapes):
 
 def plan4(prof, o, e0, e1, e3, y, hid):
     """Profile in the horizontal plane (e0, e1) of R4, vertical range y, range hid along the remaining axis e3."""
+    o = np.array(o, float)
+    o[1] = 0.0                  # y is always absolute
     s = prism(o, [e0, e1, EY, e3], prof, y, hid)
     ren = {'end-': 'floor', 'end+': 'ceil', 'hid-': 'side', 'hid+': 'side'}
     for p in s.pl:
@@ -174,7 +176,7 @@ def ring_light(lv, c, e0, e1, e3, r, a0, a1, y, hid, depth=0.25, light='LightLin
         p = []
         for t in (t0, t1):
             u = np.array([math.cos(math.radians(t)), math.sin(math.radians(t))])
-            p.append((u * (r - 0.03), u * (r + depth)) if outer else (u * (r - depth), u * (r + 0.03)))
+            p.append((u * (r - 0.14), u * (r + depth)) if outer else (u * (r - depth), u * (r + 0.14)))
         pr = poly([tuple(p[0][0]), tuple(p[0][1]), tuple(p[1][1]), tuple(p[1][0])])
         s = plan4(pr, c, np.asarray(e0, float), np.asarray(e1, float), np.asarray(e3, float), y, hid)
         far = np.asarray(e0, float) * math.cos(math.radians((t0 + t1) / 2)) + np.asarray(e1, float) * math.sin(math.radians((t0 + t1) / 2))
@@ -367,3 +369,35 @@ def terrace(lv, axis, start, step, n, rise, y0, rest, base, mats='ConcreteLight'
         rng[AX[axis]] = (min(a, b), max(a, b))
         rng[1] = (base, y0 + rise * (i + 1))
         lv.solid(box(*rng), mats, None if name is None else '%s.%d' % (name, i), **k)
+
+
+def ribs(lv, c, e0, e1, e3, r, angles, y, hid, half=0.06, depth=0.3, light='LightAmber', mats='ConcreteLight', outer=True, **k):
+    """Narrow luminous slots in a curved wall of radius r at the given angles."""
+    c = np.array(c, float)
+    c[1] = 0.0
+    e0, e1, e3 = (np.asarray(e, float) for e in (e0, e1, e3))
+    for a in angles:
+        t = math.radians(a)
+        u = e0 * math.cos(t) + e1 * math.sin(t)
+        v = -e0 * math.sin(t) + e1 * math.cos(t)
+        rr = (r - 0.14, r + depth) if outer else (-r - 0.14, -r + depth)   # the wall is a polygon, reach behind its chords
+        s = prism(c, [u if outer else -u, v, EY, e3], rect(rr[0], rr[1], -half, half), y, hid, align=False)
+        for q in s.pl:
+            q['frame'] = None
+            al = float(q['a'] @ (u if outer else -u))
+            q['tag'] = 'lum' if al > 0.99 else normal_tag(q['a'])
+        lv.free(s, {'*': mats, 'wall': mats, 'floor': mats, 'ceil': mats, 'lum': light}, map=False, **k)
+
+
+def wind(lv, cx, cz, ri, ro, y0, y1, a0, turn, w, mats='ConcreteLight', rail='outer', h=0.95, th=0.12, rise=0.155, name=None, soffit=0.3, **k):
+    """Stairs around a round body in the plan (x, z) with a solid balustrade that climbs with them."""
+    n = max(2, int(round((y1 - y0) / rise)))
+    rr, da = (y1 - y0) / n, turn / n
+    helix(lv, (cx, 0, cz, 0), EX, EZ, EW, ri, ro, y0, n, w, a0, da, rr, soffit, mats, name=name, **k)
+    step = 3
+    for i in range(0, n, step):
+        j = min(n, i + step)
+        yb, yt = y0 + rr * i, y0 + rr * j
+        for side in (('outer',) if rail == 'outer' else ('inner',) if rail == 'inner' else ('outer', 'inner')):
+            r0, r1 = (ro - th, ro) if side == 'outer' else (ri, ri + th)
+            arc_slab(lv, (cx, 0, cz, 0), r0, r1, a0 + da * i, a0 + da * j, (yb - soffit + rr, yt + h), w, mats, seg=1, name=None if name is None else name + '.rail', **k)

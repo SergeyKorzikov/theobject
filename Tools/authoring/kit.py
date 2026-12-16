@@ -591,7 +591,8 @@ def blind_arch(lv, wall, plane, c, a, s, y0, w, depth=1.6, mats=None, seg=14, ba
     """Dark arched niche: wall as in recess(), c: centre along the wall."""
     ax, sg = WALLS[wall]
     pr = arch(a, s, a, seg, c, y0)
-    r = (plane - 0.02, plane + depth) if sg > 0 else (plane - depth, plane + 0.02)
+    into = 0.8 if depth > 0.7 else 0.02         # deep niches can be entered
+    r = (plane - into, plane + depth) if sg > 0 else (plane - depth, plane + into)
     sh = elevation(pr, 'z' if ax == 2 else 'x', r, w)
     m = dict(mats) if isinstance(mats, dict) else ({'*': mats, 'floor': mats, 'ceil': mats, 'wall': mats, 'vault': mats} if mats else {})
     if back:

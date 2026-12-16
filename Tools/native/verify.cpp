@@ -170,7 +170,7 @@ CutResult ProveCuts(const World& w)
 	std::vector<Node> all = Nodes(w, none, nullptr);
 	std::vector<uint8_t> seen = Reach(all, w.m.start + Vec4(0, 0.9, 0, 0) * (w.m.free4 ? 0.0 : 1.0));
 	r.openReaches = ReachesExit(w, all, seen);
-	for (size_t i = 0; i < all.size(); ++i) if (!seen[i]) ++r.unreached;
+	for (size_t i = 0; i < all.size(); ++i) if (!seen[i]) { ++r.unreached; r.sealed.push_back(w.m.freeCells[all[i].cell].name); }
 	for (size_t g = 0; g < w.m.gates.size(); ++g)
 	{
 		std::set<int> c;

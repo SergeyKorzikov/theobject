@@ -17,6 +17,7 @@ struct CutResult
 {
 	bool openReaches, fixedWReaches;
 	int unreached;
+	std::vector<std::string> sealed;   // rooms that look open but can not be entered
 	std::vector<std::pair<std::string, bool>> gateCuts;
 	std::vector<std::string> overlaps;
 	CutResult() : openReaches(false), fixedWReaches(false), unreached(0) {}

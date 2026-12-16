@@ -34,7 +34,7 @@ jobs:
         run: |
           mkdir -p /home/ue4/TheObject && rsync -a --exclude .git --exclude .github ./ /home/ue4/TheObject/
           git fetch -q --depth=1 origin worlds && git show FETCH_HEAD:worlds.tar.xz > /home/ue4/worlds.tar.xz || true
-          grep -q '^views' Tools/ci/run.txt && sudo apt-get install -y -q mesa-vulkan-drivers vulkan-tools libvulkan1 >/dev/null || true
+          if grep -q '^views' Tools/ci/run.txt; then (sudo apt-get update -q && sudo apt-get install -y -q mesa-vulkan-drivers vulkan-tools libvulkan1) 2>&1 | tail -2; ls /usr/share/vulkan/icd.d; fi
       - name: Derived data
         uses: actions/cache@v4
         with:

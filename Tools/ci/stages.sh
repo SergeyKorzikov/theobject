@@ -25,7 +25,8 @@ for s in "$@"; do
     views*) levels=${s#views}; levels=${levels#:}
       vulkaninfo --summary 2>/dev/null | grep -E 'deviceName|apiVersion|driverInfo' | head -4
       mkdir -p $R/views
-      VK_ICD_FILENAMES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1) timeout ${VIEWS_LIMIT:-2400} "$UE/Engine/Binaries/Linux/UE4Editor" "$PROJECT" -game -vulkan -RenderOffscreen -nosound -ResX=1280 -ResY=720 -ForceRes -windowed -TOKeepWindow -TORun=views ${levels:+-TOLevels=$levels} -TOOut=$R/views -unattended -nosplash -stdout -FullStdOutLogOutput -NoLogTimes 2>&1 | awk '$0!=p{print} {p=$0}' > $R/views.log; code=${PIPESTATUS[0]}
+      export VK_ICD_FILENAMES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1); export VK_DRIVER_FILES=$VK_ICD_FILENAMES
+      timeout ${VIEWS_LIMIT:-2400} "$UE/Engine/Binaries/Linux/UE4Editor" "$PROJECT" -game -vulkan -RenderOffscreen -nosound -ResX=1280 -ResY=720 -ForceRes -windowed -TOKeepWindow -TORun=views ${levels:+-TOLevels=$levels} -TOOut=$R/views -unattended -nosplash -stdout -FullStdOutLogOutput -NoLogTimes 2>&1 | awk '$0!=p{print} {p=$0}' > $R/views.log; code=${PIPESTATUS[0]}
       grep -E 'TORUN|LogTheObject|Error|Fatal|Assertion|LogShaderCompilers|Failed' $R/views.log | cut -c1-400 | head -${MAXERR:-120}
       ls $R/views | wc -l
       [ $code = 0 ] || { tail -60 $R/views.log | cut -c1-300; say "views failed $code"; exit 1; } ;;
