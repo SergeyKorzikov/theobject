@@ -624,6 +624,30 @@
    "surface": 3,
    "period": 4.0
   },
+  "WaterFilm": {
+   "kind": "water",
+   "albedo": [
+    0.04,
+    0.12,
+    0.115
+   ],
+   "rough": 0.05,
+   "water": true,
+   "depth": 0.14,
+   "deep": [
+    0.02,
+    0.1,
+    0.095
+   ],
+   "absorb": [
+    0.5,
+    0.1,
+    0.12
+   ],
+   "floorTile": "TileTeal",
+   "surface": 3,
+   "period": 4.0
+  },
   "WaterDark": {
    "kind": "water",
    "albedo": [

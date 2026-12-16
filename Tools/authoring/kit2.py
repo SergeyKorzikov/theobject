@@ -438,3 +438,57 @@ def rib_arch(lv, o, e0, e2, a, h, rise, th, depth, hid, base=0.0, seg=6, crown=1
                 q['tag'] = normal_tag(q['a'])
                 q['frame'] = None
         lv.solid(sh, mats, None if name is None else '%s.%d' % (name, i), **k)
+
+
+# ------------------------------------------------------------------------------------------------ reflections
+def flip(shape, ym):
+    """Mirror image of a body in the horizontal plane y = ym."""
+    M = np.array([1.0, -1.0, 1.0, 1.0])
+    r = []
+    for p in shape.pl:
+        q = dict(p)
+        q['a'], q['b'] = p['a'] * M, p['b'] - 2 * ym * p['a'][1]
+        q['tag'] = {'floor': 'ceil', 'ceil': 'floor'}.get(p['tag'], p['tag'])
+        if p['frame'] is not None:
+            o, t = p['frame']
+            q['frame'] = (np.asarray(o, float) * M + EY * 2 * ym, [np.asarray(e, float) * M for e in t])
+        if p['smooth'] is not None:
+            s = dict(p['smooth'])
+            s['c'] = np.asarray(s['c'], float) * M + EY * 2 * ym
+            s['a'] = [np.asarray(e, float) * M for e in s['a']]
+            q['smooth'] = s
+        r.append(q)
+    return Shape(r)
+
+
+class Twin:
+    """Everything placed through this proxy appears a second time, upside down above the plane y = ym."""
+
+    def __init__(self, lv, ym):
+        self.lv, self.ym = lv, ym
+
+    def __getattr__(self, n):
+        return getattr(self.lv, n)
+
+    def _m(self, mats):
+        if not isinstance(mats, dict):
+            return mats
+        m = dict(mats)
+        a, b = mats.get('floor'), mats.get('ceil')
+        for key, v in (('floor', b), ('ceil', a)):
+            if v is None:
+                m.pop(key, None)
+            else:
+                m[key] = v
+        return m
+
+    def solid(self, shape, mats=None, name=None, **k):
+        d = self.lv.solid(shape, mats, name, **k)
+        k['map'] = False
+        self.lv.solid(flip(shape, self.ym), self._m(mats), None if name is None else name + '.twin', **k)
+        return d
+
+    def free(self, shape, mats=None, name=None, map=True, **k):
+        d = self.lv.free(shape, mats, name, map=map, **k)
+        self.lv.free(flip(shape, self.ym), self._m(mats), None if name is None else name + '.twin', map=False, **k)
+        return d
