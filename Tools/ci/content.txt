@@ -1,0 +1,7 @@
+editor
+worlds
+music
+content
+cook
+pak
+# 1

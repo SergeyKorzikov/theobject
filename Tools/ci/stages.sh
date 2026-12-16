@@ -29,6 +29,23 @@ for s in "$@"; do
       grep -E 'LogCook|LogTargetPlatformManager|LogMetal|LogShaderCompilers|Error|error|Fatal|Assertion' $R/cook.log | grep -vE 'Cooked packages [0-9]+ Packages' | cut -c1-300 | head -${MAXERR:-120}
       [ $code = 0 ] || { tail -60 $R/cook.log | cut -c1-300; say "cook failed $code"; exit 1; }
       (cd $P/Saved/Cooked/MacNoEditor && du -sh . && find . -type f | sed 's/.*\.//' | sort | uniq -c | sort -rn | head -20 && find . -type f -size +2M -exec ls -la {} + | awk '{print $5,$9}' | sort -rn | head -20) ;;
+    linuxgame) # complete packaged game for Linux made by AutomationTool; the reference for the Mac package
+      "$UE/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$PROJECT" -noP4 -platform=Linux -clientconfig=Development -build -cook -stage -pak -archive -archivedirectory=/home/ue4/linuxgame -unattended -utf8output -nodebuginfo -AdditionalCookerOptions="-nullrhi $SHADERS" > $R/uat.log 2>&1; code=$?
+      grep -E 'error|Error|ERROR|WARNING|AutomationTool exiting|LogCook: Display: (Cook|Finish)' $R/uat.log | cut -c1-260 | sort -u | head -${MAXERR:-80}
+      [ $code = 0 ] || { tail -50 $R/uat.log | cut -c1-260; say "linux game failed $code"; exit 1; }
+      find "$UE/Engine/Programs/AutomationTool/Saved" "$HOME" -name 'PakList*.txt' 2>/dev/null | head; find /home/ue4/linuxgame -size +1M -exec ls -la {} + | awk '{print $5,$9}' | head -20 ;;
+    playgame) # the autopilot walks through the packaged Linux game
+      E=$(find /home/ue4/linuxgame -name 'TheObject' -type f -path '*Binaries/Linux*' | head -1); echo "$E"
+      timeout 1500 "$E" TheObject -nullrhi -nosound -TORun=play -TOSpeed=12 -unattended -stdout -FullStdOutLogOutput -NoLogTimes 2>&1 | awk '$0!=p{print} {p=$0}' > $R/playgame.log; code=${PIPESTATUS[0]}
+      grep -E 'TORUN|LogTheObject|Error|Fatal|Assertion' $R/playgame.log | cut -c1-300 | head -${MAXERR:-120}
+      [ $code = 0 ] || { tail -40 $R/playgame.log | cut -c1-300; say "packaged game failed $code"; exit 1; } ;;
+    pak) # content of the Mac game as one file
+      REF=$(find "$UE/Engine/Programs/AutomationTool/Saved" "$HOME/Library" "$HOME/.config/Epic" -name 'PakList*.txt' 2>/dev/null | head -1)
+      python3 $P/Tools/ci/pack.py "$UE" "$P" MacNoEditor Mac /home/ue4/mac.txt $REF || exit 1
+      mkdir -p /home/ue4/to-content && rm -f /home/ue4/to-content/*
+      "$UE/Engine/Binaries/Linux/UnrealPak" /home/ue4/to-content/TheObject-MacNoEditor.pak -create=/home/ue4/mac.txt -platform=Mac -compressionformats=Zlib -compressed -multiprocess > $R/pak.log 2>&1; code=$?
+      grep -E 'Error|error|LogPakFile: Display: (Added|Compression|Encryption|Unreal pak|Writer|Total)' $R/pak.log | cut -c1-200 | head -20; ls -la /home/ue4/to-content
+      [ $code = 0 ] || { tail -30 $R/pak.log; say "pak failed $code"; exit 1; } ;;
     play) timeout 1500 "$UE/Engine/Binaries/Linux/UE4Editor" "$PROJECT" -game -nullrhi -nosound -TORun=play -TOSpeed=12 -unattended -nosplash -stdout -FullStdOutLogOutput -NoLogTimes 2>&1 | awk '$0!=p{print} {p=$0}' > $R/play.log; code=${PIPESTATUS[0]}
       grep -E 'TORUN|LogTheObject|Error|Fatal|Assertion' $R/play.log | head -${MAXERR:-150}
       [ $code = 0 ] || { tail -40 $R/play.log; say "play failed $code"; exit 1; } ;;
