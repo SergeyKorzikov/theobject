@@ -139,6 +139,9 @@ struct ATOStage::FImpl
 	int32 MirrorIndex;
 	bool bEpilogue;
 	FVector2D Viewport;
+	// Frame times of the last half minute, written to the local log only.
+	TArray<float> FrameTimes;
+	float FrameSum = 0.f;
 
 	// statistics for automatic runs
 	int32 Slices;
@@ -697,6 +700,22 @@ void ATOStage::Tick(float DeltaSeconds)
 	{
 		GEngine->GameViewport->GetViewportSize(D->Viewport);
 		if (D->Viewport.X < 16 || D->Viewport.Y < 16) D->Viewport = FVector2D(1280, 720);
+	}
+	D->Host.FitPicture(D->Core.Config().display, D->Viewport);
+	if (D->Core.Screen() == ScrPlay || D->Core.Screen() == ScrEpilogue)
+	{
+		D->FrameTimes.Add(DeltaSeconds);
+		D->FrameSum += DeltaSeconds;
+		if (D->FrameSum >= 30.f)
+		{
+			D->FrameTimes.Sort();
+			const int32 N = D->FrameTimes.Num();
+			UE_LOG(LogTheObject, Display, TEXT("speed %s: mean %.1f ms, 95%% below %.1f ms, longest %.0f ms, window %.0fx%.0f, picture %.0fx%.0f, quality %d"),
+				D->Core.Screen() == ScrEpilogue ? TEXT("epilogue") : *TOConvert::Text(ChapterId(FMath::Max(0, D->Core.Chapter()))), 1000.f * D->FrameSum / N, 1000.f * D->FrameTimes[N * 95 / 100], 1000.f * D->FrameTimes.Last(),
+				D->Viewport.X, D->Viewport.Y, D->Viewport.X * D->Host.Share() / 100.f, D->Viewport.Y * D->Host.Share() / 100.f, D->Core.Config().display.quality);
+			D->FrameTimes.Reset();
+			D->FrameSum = 0.f;
+		}
 	}
 	const bool bCursor = D->Core.WantsCursor() && D->Script.IsEmpty();
 	if (Player)

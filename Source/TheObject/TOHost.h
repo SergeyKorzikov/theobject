@@ -15,7 +15,15 @@ public:
 	virtual void Quit() override;
 	virtual double TextWidth(const std::string& Text, double Size, int Weight) override;
 
+	// Keeps the rendered picture at the chosen resolution; called every frame with the size of the viewport.
+	void FitPicture(const to4::DisplaySettings& Display, const FVector2D& Viewport);
+
+	float Share() const { return PictureShare; }
+
 	bool bQuit;
 	// Separate folder for automatic runs, so that they never touch the save of the player.
 	FString Folder;
+
+private:
+	float PictureShare;
 };

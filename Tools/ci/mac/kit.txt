@@ -1,2 +1,2 @@
 # change this file to prepare a new kit for the Mac job
-# 1797410015 virtual graphics card, click with Control
+# 1797411154 size of the picture, frame times

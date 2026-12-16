@@ -16,6 +16,7 @@
 
 FTOHost::FTOHost()
 	: bQuit(false)
+	, PictureShare(0.f)
 {
 	Folder = FPaths::ProjectSavedDir() / TEXT("TheObject");
 }
@@ -54,6 +55,23 @@ static void SetCVar(const TCHAR* Name, float Value)
 	}
 }
 
+// A borderless window always covers the desktop: the chosen resolution is then the one of the picture inside it,
+// the interface stays sharp. In the other modes the window itself has the chosen size.
+void FTOHost::FitPicture(const to4::DisplaySettings& Display, const FVector2D& Viewport)
+{
+	double Share = FMath::Clamp(Display.resScale, 50, 100) / 100.0;
+	if (Display.window == 1 && Viewport.X > 0 && Viewport.Y > 0)
+	{
+		Share *= FMath::Min(1.0, FMath::Sqrt(double(Display.res.w) * Display.res.h / (double(Viewport.X) * Viewport.Y)));
+	}
+	const float Wanted = FMath::RoundToFloat(float(FMath::Clamp(Share, 0.35, 1.0) * 200.0)) / 2.f;
+	if (Wanted != PictureShare)
+	{
+		PictureShare = Wanted;
+		SetCVar(TEXT("r.ScreenPercentage"), Wanted);
+	}
+}
+
 void FTOHost::ApplyDisplay(const to4::DisplaySettings& Display)
 {
 	// Low keeps every mechanic and only removes expensive screen effects.
@@ -77,7 +95,6 @@ void FTOHost::ApplyDisplay(const to4::DisplaySettings& Display)
 	{
 		SetCVar(Row.Name, Row.Value[Quality]);
 	}
-	SetCVar(TEXT("r.ScreenPercentage"), (float)FMath::Clamp(Display.resScale, 50, 100));
 
 	UGameUserSettings* User = GEngine ? GEngine->GetGameUserSettings() : nullptr;
 	if (!User)
