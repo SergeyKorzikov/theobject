@@ -1,7 +1,7 @@
-"""L12 Hyperspace - no floor.  Cell about 30 m.  All four coordinates are equal, the basis is a full SO(4) rotation."""
-from kit import *
+"""L12 Hyperspace - no floor.  Cell about 30 m.  All four coordinates are equal, the basis is a full SO(4) rotation.
+Stairs and doors of six gravities, a lattice whose cells stretch with every turn, and the section of a hypercube around the last key."""
+from kit2 import *
 from spec import *
-from to4author import *
 
 
 def lines(lv, x, y, z, w, pick, light='LightLine', t=0.07, d=0.22):
@@ -25,13 +25,15 @@ def lines(lv, x, y, z, w, pick, light='LightLine', t=0.07, d=0.22):
 def build():
     lv = Level('L12', 'Hyperspace', 30, free4=True)
     lv.abilities = ['walk', 'yaw', 'move_n', 'move_u', 'rotate_fn', 'rotate_rn', 'rotate_un', 'rotate_ru', 'pitch_basis', 'object', 'object_YW']
-    lv.mood('shaft', key=.15, fogColor=[.11, .115, .12], fogDensity=.0035, bloom=.95)
-    lv.mood('white', key=.17, fogColor=[.19, .20, .205], fogDensity=.0026, bloom=.9)
-    lv.mood('deep', key=.13, fogColor=[.085, .095, .105], fogDensity=.0030)
+    lv.mood('shaft', key=.20, fogColor=[.11, .115, .12], fogDensity=.0035, bloom=.95)
+    lv.mood('white', key=.25, fogColor=[.27, .28, .285], fogDensity=.0024, bloom=.9)
+    lv.mood('deep', key=.16, fogColor=[.10, .112, .122], fogDensity=.0030)
     lv.mood('last', key=.24, fogColor=[.33, .34, .345], fogDensity=.0030, bloom=1.0)
     M = {'*': 'WhiteMatte', 'wall': 'WhiteMatte', 'floor': 'WhiteMatte', 'ceil': 'WhiteMatte'}
     G = {'*': 'ConcreteLight', 'wall': 'ConcreteLight', 'floor': 'ConcreteLight', 'ceil': 'ConcreteLight'}
     K = {'*': 'ConcretePanel', 'wall': 'ConcretePanel', 'floor': 'ConcretePanel', 'ceil': 'ConcretePanel'}
+    DK = {'*': 'ConcreteDark', 'wall': 'ConcreteDark', 'floor': 'ConcreteDark', 'ceil': 'ConcreteDark', 'vault': 'ConcreteDark'}
+    LT = {'*': 'WhiteMatte', 'wall': 'WhiteMatte', 'floor': 'WhiteMatte', 'ceil': 'WhiteMatte', 'vault': 'WhiteMatte'}
     h = 1.4
     tube = rect(-h, h, -h, h)
 
@@ -50,6 +52,8 @@ def build():
     lines(lv, *A, [('x-', 'z', '-', 0.0), ('z+', 'x', '+', 0.0)])
     slab(lv, (-2.5, -0.6), (1.6, 2.1), (-3.5, 3.5), A[3], 'ConcreteLight')
     slab(lv, (0.4, 2.5), (4.6, 5.1), (-3.5, 1.0), A[3], 'ConcreteLight')
+    steps4(lv, (-2.5, -3.9, 2.4, 0), EY, EX, EZ, 18, 0.5, 0.07, 0.7, 2.6, 'ConcreteLight', base=True, name='A.wall')
+    door4(lv, (2.5, 3.0, 2.3, 0), EY, EX, EZ, 0.8, 1.2, 1.3, 2.4, DK, 'ConcreteDark')
     lv.checkpoint((0, -2.4, -1.2, 0))
     lv.landmark('A', (0, 0, 0, 0), 2)
     for c in (-0.14, 0.14):
@@ -68,7 +72,13 @@ def build():
     window(lv, 'x+', 6, dict(z=(-6.6, -4.6), y=(22.0, 38.0), w=(-4.8, 4.8)), 1.2, 'LightDay', 'WhiteMatte')
     slab(lv, (-6, -2.6), (33.4, 40), (-8, 2.0), B[3], 'ConcreteLight', map=True)
     slab(lv, (1.6, 6), (20, 24.2), (2.4, 8), B[3], 'ConcreteLight', map=True)
-    slab(lv, (-6, 6), (27.0, 27.4), (5.4, 6.4), B[3], 'WhiteMatte')
+    # three gravities share the room
+    steps4(lv, (4.6, 24.2, 7.7, 0), -EZ, EY, EX, 18, 0.5, 0.36, 0.9, 5.4, 'ConcreteLight', landing=6.8, name='B.up')
+    door4(lv, (4.6, 30.68, -8.0, 0), EY, -EZ, EX, 0.85, 1.5, 1.6, 5.0, DK, 'ConcreteDark')
+    steps4(lv, (-4.3, 33.4, -7.7, 0), EZ, -EY, EX, 15, 0.5, 0.3, 0.9, 5.4, 'ConcreteLight', name='B.down')
+    steps4(lv, (-0.9, 20.3, -8.0, 0), EY, EZ, EX, 15, 0.5, 0.2, 0.9, 5.4, 'ConcretePanel', base=True, name='B.wall')
+    door4(lv, (-6.0, 22.4, -3.0, 0), EY, -EX, EZ, 1.0, 1.7, 1.4, 5.0, LT, 'LightWarmSoft')
+    door4(lv, (2.4, 40.0, 8.0, 0), -EY, EZ, EX, 1.0, 1.7, 1.4, 5.0, DK, 'ConcreteDark')
     lv.checkpoint((0, 23.0, 0, 0), r=2.2)
     frame_station4(lv, 'F12A', (1.2, 30.4, 1.6, -1.6), EZ, FRAMES['F12A'], 'G.F12A')
     lv.hint('rotate_un')
@@ -91,7 +101,9 @@ def build():
     C = ((-4, 4), (24, 36), (-6, 4), (22.0, 34.0))
     lv.free(box(*C), G, 'C.room')
     lines(lv, *C, [('y+', 'x', '+', 0.0), ('z-', 'y', '-', 0.0)], light='LightLineCold')
-    slab(lv, (-4, -1.2), (32.6, 36), (-6, 4), C[3], 'ConcretePanel')
+    lattice(lv, (-3.2, -0.8, 1.6), (25.6, 28.6, 31.6, 34.6), (-4.4, -1.4, 1.6), C[0], C[1], C[2], C[3], 0.1, 'BlackMatte', 'C.lattice')
+    window(lv, 'z+', 4, dict(x=(-3.0, 3.0), y=(26.6, 33.6), w=(22.8, 33.2)), 1.0, 'LightWhiteSoft', 'WhiteMatte')
+    recess(lv, 'y-', 24, dict(x=(-3.6, 3.6), z=(-5.6, -5.2), w=(22.4, 33.6)), 0.3, 'WhiteMatte', 'LightLine')
     lv.checkpoint((0, 30, -1.0, 27.0), r=2.2)
 
     # ------------------------------------------------------------------ CD: +X
@@ -104,8 +116,16 @@ def build():
     lv.free(box(*D), M, 'D.hall', texel=0.8)
     lines(lv, *D, [('z-', 'y', '+', 2.0), ('x+', 'z', '+', 0.0), ('y-', 'x', '-', 1.0)])
     slab(lv, (29.0, 36), (19, 26.4), (-8, 0.5), D[3], 'ConcreteLight', map=True)
-    slab(lv, (18, 36), (35.2, 36.0), (-3.4, -1.6), D[3], 'WhiteMatte')
-    slab(lv, (21.0, 22.2), (19, 41), (3.6, 4.8), D[3], 'WhiteMatte', map=True)
+    cw, hw = 29.0, 7.4
+    steps4(lv, (33.4, 26.4, -1.6, cw), EZ, EY, EX, 17, 0.5, 0.34, 1.1, hw, 'ConcreteLight', landing=1.2, name='D.up')
+    door4(lv, (33.4, 32.18, 8.0, cw), EY, EZ, EX, 0.95, 1.7, 1.6, 6.8, DK, 'ConcreteDark')
+    steps4(lv, (19.0, 41.0, -6.6, cw), EX, -EY, EZ, 16, 0.5, 0.3, 1.1, hw, 'ConcreteLight', name='D.down')
+    door4(lv, (29.4, 36.2, -8.0, cw), -EY, -EZ, EX, 0.95, 1.7, 1.6, 6.8, LT, 'LightWarmSoft')
+    steps4(lv, (18.0, 19.6, 5.4, cw), EY, EX, EZ, 16, 0.5, 0.26, 1.1, hw, 'ConcretePanel', landing=1.6, name='D.left')
+    door4(lv, (22.16, 29.6, 8.0, cw), EX, EZ, EY, 0.95, 1.4, 1.6, 6.8, DK, 'ConcreteDark')
+    steps4(lv, (36.0, 40.6, -5.4, cw), -EY, -EX, EZ, 17, 0.5, 0.24, 1.1, hw, 'ConcretePanel', name='D.right')
+    door4(lv, (36.0, 41.0, -5.4, cw), -EX, EY, EZ, 0.95, 1.7, 1.6, 6.8, DK, 'ConcreteDark')
+    lv.sphere((25.4, 24.2, -3.6, 29.4), 1.7, 'Chrome')
     window(lv, 'y+', 41, dict(x=(24.0, 33.0), z=(2.0, 5.4), w=(22.4, 35.6)), 1.6, 'LightDay', 'WhiteMatte')
     lv.checkpoint((22.0, 30.4, 0.4, 28.6), r=2.4)
 
@@ -128,8 +148,12 @@ def build():
     lines(lv, *E, [('x-', 'z', '-', 0.0), ('y-', 'z', '+', 0.0), ('z+', 'y', '+', 3.0), ('y+', 'x', '-', 2.4)])
     slab(lv, (17, 24.0), (17, 25.0), (33.0, 41.4), E[3], 'ConcreteLight', map=True)
     slab(lv, (31.6, 37), (35.6, 43), (21.4, 30.0), E[3], 'ConcreteLight', map=True)
-    slab(lv, (17, 37), (24.2, 25.0), (28.0, 29.6), E[3], 'WhiteMatte')
-    slab(lv, (28.2, 29.4), (17, 43), (38.0, 39.2), E[3], 'WhiteMatte', map=True)
+    tesseract(lv, (27.0, 30.0, 31.4, 29.2), 5.2, 0.26, 'BlackMatte', 'E.tesseract')
+    steps4(lv, (18.7, 25.0, 40.9, 29.2), -EZ, EY, EX, 22, 0.5, 0.36, 1.1, 9.2, 'ConcreteLight', name='E.up')
+    steps4(lv, (34.8, 35.6, 22.0, 29.2), EZ, -EY, EX, 16, 0.5, 0.28, 1.1, 9.2, 'ConcreteLight', name='E.down')
+    steps4(lv, (34.2, 17.0, 41.4, 29.2), EY, -EZ, EX, 20, 0.5, 0.2, 1.1, 9.2, 'ConcretePanel', base=True, name='E.wall')
+    door4(lv, (18.7, 32.92, 21.4, 29.2), EY, -EZ, EX, 0.95, 1.7, 1.6, 8.6, DK, 'ConcreteDark')
+    door4(lv, (30.0, 43.0, 41.4, 29.2), -EY, EZ, EX, 1.0, 1.7, 1.6, 8.6, LT, 'LightWarmSoft')
     window(lv, 'x-', 17, dict(y=(27.0, 41.0), z=(30.2, 32.4), w=(21.0, 37.4)), 1.8, 'LightDay', 'WhiteMatte')
     lv.checkpoint((26.4, 30.2, 24.0, 29.4), r=2.4)
     home = V(31.0, 30.2, 33.4, 29.2)
@@ -194,6 +218,10 @@ def build():
     lv.view('station', (1.2, 30.4, -0.4, -1.6), 0, 0, eye=True)
     lv.view('big', (19.2, 22.0, -7.0, 28.6), 48, 16, eye=True)
     lv.view('big_tilt', (24.0, 30.0, -6.0, 28.6), 20, 0, eye=True, turns=[('ru', 35), ('fn', 30)])
+    lv.view('lattice', (-3.4, 26.6, -5.4, 28.0), 34, 14, eye=True)
+    lv.view('lattice2', (-2.0, 30.0, -5.2, 28.0), 10, 4, eye=True, turns=[('rn', 50), ('un', 20)])
+    lv.view('object', (20.2, 25.0, 22.6, 29.2), 40, 20, eye=True)
+    lv.view('object2', (24.6, 27.0, 23.0, 29.2), 14, 12, eye=True, turns=[('rn', 45), ('un', 35)])
     lv.view('key', (24.6, 29.0, 26.4, 29.2), 40, 4, eye=True)
     lv.view('diag', (22.6, 43.2, 26.6, 38.6), 0, 0, eye=True, turns=[('uf', 90), ('fn', -45)])
     lv.view('goal', (46.6, 56.0, 44.2, 74.2), -18, 6, eye=True)

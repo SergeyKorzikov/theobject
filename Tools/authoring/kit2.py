@@ -589,3 +589,69 @@ def iris(lv, c, nodes, y, seg, outer, mats, rail=0.95, th=0.14, cuts=(), name=No
             lv.solid(piece(y[0], y[1], 0, None), mats, None if name is None else '%s.%d' % (name, i), map=True, **k)
             if rail and max(ra, rb) > 0.5:
                 lv.solid(piece(y[1] - 0.02, y[1] + rail, 0, th), railmat or mats, None if name is None else '%s.rail%d' % (name, i), **k)
+
+
+# ------------------------------------------------------------------------------------------------ no floor: every direction may be "up"
+def _wallish(sh):
+    for q in sh.pl:
+        if q['tag'] not in ('arc', 'lum'):
+            q['tag'] = 'wall'
+        q['frame'] = None if q['tag'] != 'arc' else q['frame']
+    return sh
+
+
+def steps4(lv, o, run, up, side, n, tread, rise, half, hid, mats='ConcreteLight', soffit=0.32, landing=0.0, base=False, name=None, **k):
+    """Stairs whose gravity points along -up, any axis of R4.  base: solid down to the wall they stand on."""
+    run, up, side = (np.asarray(e, float) for e in (run, up, side))
+    e = complete(run, prefer=(up, side, EX, EY, EZ, EW))
+    E = [run, up, side, e[3]]
+    for i in range(n):
+        lo = 0.0 if base else max(0.0, rise * (i + 1) - rise - soffit)
+        b = tread * (i + 1) + (landing if i == n - 1 else 0.02)
+        lv.solid(_wallish(prism(o, E, rect(tread * i, b, lo, rise * (i + 1)), (-half, half), hid if isinstance(hid, tuple) else (-hid, hid), align=False)), mats,
+                 None if name is None else '%s.%d' % (name, i), map=(i % 4 == 0), **k)
+
+
+def door4(lv, o, up, out, side, a, s, depth, hid, mats, back=None, name=None, **k):
+    """Arched niche in a wall; out points into the wall, up is the direction of its crown."""
+    up, out, side = (np.asarray(e, float) for e in (up, out, side))
+    e = complete(up, prefer=(out, side, EX, EY, EZ, EW))
+    sh = prism(o, [side, up, out, e[3]], arch(a, s, a, 14), (-0.8 if depth > 0.9 else -0.02, depth), hid if isinstance(hid, tuple) else (-hid, hid), align=False)
+    for q in sh.pl:
+        if float(q['a'] @ out) > 0.99:
+            q['tag'] = 'back'
+        elif q['tag'] != 'arc':
+            q['tag'] = 'wall'
+    m = dict(mats)
+    if back:
+        m['back'] = back
+    return lv.free(sh, m, name, map=False, **k)
+
+
+def tesseract(lv, c, half, th, mats, name='tesseract', **k):
+    """The 24 square faces of a hypercube as thin plates: every section shows the edges of its sectional polyhedron."""
+    c = np.asarray(c, float)
+    for i in range(4):
+        for j in range(i + 1, 4):
+            oth = [q for q in range(4) if q not in (i, j)]
+            for s0 in (-1, 1):
+                for s1 in (-1, 1):
+                    r = [None] * 4
+                    for q in (i, j):
+                        r[q] = (c[q] - half - th / 2, c[q] + half + th / 2)
+                    for q, sg in zip(oth, (s0, s1)):
+                        r[q] = (c[q] + sg * half - th / 2, c[q] + sg * half + th / 2)
+                    lv.solid(_wallish(box(*r)), mats, name, map=True, **k)
+
+
+def lattice(lv, xs, ys, zs, x, y, z, w, th, mats, name='lattice', **k):
+    """Cubic lattice of lines multiplied by W: its lines survive every rotation, only its cells stretch."""
+    h = th / 2
+    for b in ys:
+        for c in zs:
+            lv.solid(_wallish(box(x, (b - h, b + h), (c - h, c + h), w)), mats, name + '.x', map=True, **k)
+    for a in xs:
+        for c in zs:
+            lv.solid(_wallish(box((a - h, a + h), y, (c - h, c + h), w)), mats, name + '.y', map=True, **k)
+        for b in ys:
+            lv.solid(_wallish(box((a - h, a + h), (b - h, b + h), z, w)), mats, name + '.z', map=True, **k)
