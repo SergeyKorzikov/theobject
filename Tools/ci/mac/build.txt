@@ -1,4 +1,5 @@
 # what to compile: "match:REGEX" a part, "all" everything; "test ..." starts the application; "ship TAG" makes a release
 all
-test views:0,5,13
-# 1797410167
+test views:8,11,12,13
+ship v0.9.0
+# 1797410865
