@@ -29,7 +29,7 @@ SiteGravel,brown_mud_rocks_01,Poly Haven,https://polyhaven.com/a/brown_mud_rocks
 "SiteRock, rocks of the epilogue",boulder_01,Poly Haven,https://polyhaven.com/a/boulder_01,CC0 1.0,7f5b06503d62bd95bfe9c6b8a354a5cc8ff04a4d271a8cf87a3e3125db4232d7,"SourceAssets/epilogue.tom, T_SiteRock_BC.jpg"
 trees of the epilogue,fir_tree_01,Poly Haven,https://polyhaven.com/a/fir_tree_01,CC0 1.0,153d20aae6d7c63a4c52689d91e8bead78f6d17a70e11ef4d03d19953383de00,SourceAssets/Textures/T_SiteTrees_BCA.png
 trees of the epilogue,tree_small_02,Poly Haven,https://polyhaven.com/a/tree_small_02,CC0 1.0,af3fef6da3eb97057d9d4d3c4281c5944696b8d518715deddd8500482d30b1bd,SourceAssets/Textures/T_SiteTrees_BCA.png
-trees of the epilogue,island_tree_01,Poly Haven,https://polyhaven.com/a/island_tree_01,CC0 1.0,127d2b17778e0dd28508195e9095fe6e78cbcb6c6adb02faf3034506e29c9cd3,SourceAssets/Textures/T_SiteTrees_BCA.png
+trees of the epilogue; leaves and bark of the forest belt,island_tree_01,Poly Haven,https://polyhaven.com/a/island_tree_01,CC0 1.0,127d2b17778e0dd28508195e9095fe6e78cbcb6c6adb02faf3034506e29c9cd3,"SourceAssets/Textures/T_SiteTrees_BCA.png, T_SiteLeaves_BCA.png, T_SiteBark_BC.jpg"
 interface font,Jost*,"The Jost* Project Authors (Owen Earl, indestructible type*)",https://github.com/indestructible-type/Jost,SIL Open Font License 1.1,6343b70971000b04c5d401c96ae08ce371086135e999d5e1e1413039c0213076,Content/TheObject/Fonts (license text: OFL.txt)
 concrete_slow,concrete_slow,supplied by the owner of the project,specification archive 0.6,release clearance pending,8a09442be5935bb48727873c47a92135a312f231b75f6358795b57898148c2d5,SourceAssets/Music/concrete_slow.mp3
 arches_slow,arches_slow,supplied by the owner of the project,specification archive 0.6,release clearance pending,222d181323e0c59d680d1acc7d253ed3879b1f9a5073a071d66c4701b51199ac,SourceAssets/Music/arches_slow.mp3
@@ -50,4 +50,5 @@ Socket_Accept,Socket_Accept,generated for the project,"specification archive 0.6
 UI_Back,UI_Back,generated for the project,"specification archive 0.6, tools/generate_signals.py",own work,c949b97cf3cf5f79880c9a66d00f4c2b77cfe88ce802d3a7bae2e6069033eb2b,SourceAssets/Sounds/UI_Back.wav
 UI_Confirm,UI_Confirm,generated for the project,"specification archive 0.6, tools/generate_signals.py",own work,2ce3d9c14936dc884331a78acba63dd1cc763d9ae7e92f90fe1c032a0d07b0a8,SourceAssets/Sounds/UI_Confirm.wav
 UI_Focus,UI_Focus,generated for the project,"specification archive 0.6, tools/generate_signals.py",own work,06ebc4404d3d845f07f1a08063c9b5d5d53f1d341479069c6da83c7d68794299,SourceAssets/Sounds/UI_Focus.wav
+SiteBirch,,made for the project,Tools/epilogue/belt.py,own work,,SourceAssets/Textures/T_SiteBirch_BC.jpg
 "Formwork, Flat, RubberPanel, RubberSquare, tiles, water, glass, chrome",,made for the project,"Tools/prepare_textures.py, Shaders",own work,,

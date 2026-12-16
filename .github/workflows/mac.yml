@@ -7,7 +7,7 @@ on:
     branches: [dev]
     paths: ['Tools/ci/mac/build.txt']
 permissions:
-  contents: read
+  contents: write   # the finished game goes into the releases
 concurrency:
   group: mac-game
   cancel-in-progress: false
@@ -18,7 +18,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: Tools/ci
+          sparse-checkout: |
+            Tools/ci
+            Build/Mac
       - name: Kit
         uses: actions/cache/restore@v4
         with:
@@ -77,6 +79,12 @@ jobs:
         run: |
           T=$(grep '^test ' Tools/ci/mac/build.txt | cut -c6-); [ -n "$T" ] && [ -d "/Users/Shared/to-out/The Object.app" ] || { echo "no test"; exit 0; }
           bash Tools/ci/mac/run.sh $T
+      - name: Ship
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(grep '^ship ' Tools/ci/mac/build.txt | cut -c6-); [ -n "$V" ] && [ -d "/Users/Shared/to-out/The Object.app" ] || { echo "nothing to ship"; exit 0; }
+          bash Tools/ci/mac/ship.sh $V
       - name: Keep objects
         if: always()
         uses: actions/cache/save@v4
@@ -91,5 +99,6 @@ jobs:
           path: |
             /Users/Shared/to-out
             !/Users/Shared/to-out/The Object.app
+            !/Users/Shared/to-out/*.dmg
           if-no-files-found: ignore
           retention-days: 2
