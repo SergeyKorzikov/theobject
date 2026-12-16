@@ -309,7 +309,7 @@ void Sim::MoveGravity(const InputFrame& in)
 	{
 		s.stride += hv.Len();
 		if (hv.Len() < 0.2 * kTick) s.stride = MinT(s.stride, 0.45);
-		const double len = in.Held(ActSlow) ? 0.62 : 0.74;
+		const double len = in.Held(ActSlow) ? 0.68 : 0.84;
 		if (s.stride >= len) { s.stride -= len; events.push_back(SimEvent(EvFootstep, surface, in.Held(ActSlow) ? 0.6 : 1.0, p)); }
 	}
 	else s.stride = 0.0;

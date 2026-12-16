@@ -345,9 +345,9 @@ void App::StepEpilogue(double dt)
 		epi.p.y = Ease(epi.p.y, y, h, 0.06);
 		epi.stride += moved;
 		if (moved < 0.2 * h) epi.stride = MinT(epi.stride, 0.45);
-		if (epi.stride > 0.74)
+		if (epi.stride > 0.80)
 		{
-			epi.stride -= 0.74;
+			epi.stride -= 0.80;
 			static const char* banks[6] = {"foot_concrete", "foot_tile", "foot_metal", "foot_wet", "foot_rubber", "foot_soil"};
 			AudioShot s;
 			s.sound = Variant(banks[ClampT(surf, 0, 5)], (int)(d->Random() % 8u));

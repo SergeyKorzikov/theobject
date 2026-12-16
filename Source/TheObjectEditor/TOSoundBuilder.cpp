@@ -5,6 +5,8 @@
 #include "Misc/Paths.h"
 #include "Sound/SoundWave.h"
 
+using namespace TOContent;
+
 namespace
 {
 
