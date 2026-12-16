@@ -113,6 +113,12 @@ void App::JumpTo(int index)
 	d->Cover(1, 0.05, kBlack);
 }
 
+void App::JumpOutside()
+{
+	d->pending = PendEpilogue;
+	d->Cover(1, 0.05, Color4(1, 1, 1, 1));
+}
+
 static int AxisOf(char c) { return c == 'r' ? BR : (c == 'u' ? BU : (c == 'f' ? BF : BN)); }
 
 Mat4 ViewFrame(const ViewDef& v)
@@ -691,7 +697,9 @@ void App::UpdateScene(double dt)
 	scene.epilogue = screen == ScrEpilogue || screen == ScrEnd;
 	scene.fade = d->cover;
 	scene.fadeColor = d->coverColor;
-	const double vf = std::atan(std::tan(settings.display.hfov * 0.5 * kDeg) / (16.0 / 9.0));
+	// the ordinary world is seen through a calmer lens
+	const double lens = scene.epilogue ? MinT(settings.display.hfov, 76.0) : settings.display.hfov;
+	const double vf = std::atan(std::tan(lens * 0.5 * kDeg) / (16.0 / 9.0));
 	scene.hfov = ClampT(2.0 * std::atan(std::tan(vf) * aspect) / kDeg, 60.0, 130.0);
 	if (scene.epilogue)
 	{

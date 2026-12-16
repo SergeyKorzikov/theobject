@@ -39,7 +39,3 @@ void TOContent::BuildSounds()
 		Save(Wave);
 	}
 }
-
-void TOContent::BuildMeshes()
-{
-}

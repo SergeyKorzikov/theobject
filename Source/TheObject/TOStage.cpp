@@ -29,6 +29,7 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "UnrealClient.h"
+#include "UObject/UObjectIterator.h"
 #include "Widgets/Layout/SBackgroundBlur.h"
 #include "Widgets/SOverlay.h"
 
@@ -237,6 +238,16 @@ void ATOStage::BeginPlay()
 	Mirror->ShowFlags.SetBloom(false);
 	Mirror->ShowFlags.SetTemporalAA(false);
 
+	if (!D->Script.IsEmpty())
+	{
+		for (TObjectIterator<UPrimitiveComponent> It; It; ++It)
+		{
+			if (It->GetWorld() == GetWorld() && It->IsRegistered() && It->GetOwner() != this)
+			{
+				UE_LOG(LogTheObject, Display, TEXT("TORUN foreign component %s at %s, size %s, visible %d"), *It->GetPathName(), *It->Bounds.Origin.ToString(), *It->Bounds.BoxExtent.ToString(), It->IsVisible() ? 1 : 0);
+			}
+		}
+	}
 	D->Core.Start();
 	if (D->Script == TEXT("play"))
 	{
@@ -636,11 +647,11 @@ void ATOStage::ShowLook()
 	P.ScreenSpaceReflectionQuality = 60.f;
 	P.ScreenSpaceReflectionMaxRoughness = 0.5f;
 	P.bOverride_AmbientOcclusionIntensity = P.bOverride_AmbientOcclusionRadius = P.bOverride_AmbientOcclusionStaticFraction = P.bOverride_AmbientOcclusionRadiusInWS = P.bOverride_AmbientOcclusionPower = P.bOverride_AmbientOcclusionBias = true;
-	P.AmbientOcclusionIntensity = 0.75f;
-	P.AmbientOcclusionRadius = 70.f;
+	P.AmbientOcclusionIntensity = 0.32f;
+	P.AmbientOcclusionRadius = 55.f;
 	P.AmbientOcclusionRadiusInWS = 1;
 	P.AmbientOcclusionStaticFraction = 1.f;
-	P.AmbientOcclusionPower = 1.6f;
+	P.AmbientOcclusionPower = 1.2f;
 	P.AmbientOcclusionBias = 3.f;
 
 	if (D->Overlay.IsValid())
@@ -765,6 +776,51 @@ void ATOStage::RunScript(float DeltaSeconds)
 		return;
 	}
 	const int32 Level = D->Levels[D->Step];
+	if (Level >= kChapters)
+	{
+		// the exterior: four directions from the place of arrival
+		static const TCHAR* Names[4] = { TEXT("tower"), TEXT("left"), TEXT("right"), TEXT("back") };
+		static const double Turns[4] = { 0.0, -68.0, 150.0, 118.0 };
+		if (D->Core.Screen() != ScrEpilogue)
+		{
+			if (D->Wait == 0)
+			{
+				D->Core.JumpOutside();
+				D->Wait = 1;
+				D->View = 0;
+			}
+			else if (D->View > 0)
+			{
+				D->View = D->Wait = 0;
+				++D->Step;
+			}
+			return;
+		}
+		if (D->Core.Scene().fade > 0.002)
+		{
+			return;
+		}
+		++D->Wait;
+		if (D->View < 4 && D->Wait == 24)
+		{
+			FScreenshotRequest::RequestScreenshot(D->OutDir / FString::Printf(TEXT("EPILOGUE_%s.png"), Names[D->View]), false, false);
+		}
+		if (D->Wait > 28)
+		{
+			D->Wait = 2;
+			++D->View;
+			if (D->View < 4)
+			{
+				D->Core.OnMouse(Turns[D->View] / FMath::Max(1e-6, D->Core.Config().sim.mouseSensitivity), 0);
+			}
+			else
+			{
+				D->View = D->Wait = 0;
+				++D->Step;
+			}
+		}
+		return;
+	}
 	if (D->Core.Chapter() != Level || D->Core.Screen() != ScrPlay)
 	{
 		if (D->Wait == 0)

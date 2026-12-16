@@ -7,6 +7,7 @@
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionCollectionParameter.h"
 #include "Materials/MaterialExpressionCustom.h"
+#include "Materials/MaterialExpressionPerInstanceRandom.h"
 #include "Materials/MaterialExpressionScalarParameter.h"
 #include "Materials/MaterialExpressionTextureCoordinate.h"
 #include "Materials/MaterialExpressionTextureObjectParameter.h"
@@ -148,6 +149,27 @@ struct FMaster
 		FProperty* Changed = UMaterialExpressionCustom::StaticClass()->FindPropertyByName(GET_MEMBER_NAME_CHECKED(UMaterialExpressionCustom, AdditionalOutputs));
 		FPropertyChangedEvent Event(Changed);
 		Node->PostEditChangeProperty(Event);
+	}
+	// Slow movement in the wind; the weight is the alpha of the vertex colour.
+	void Sway(float Reach, float Power)
+	{
+		UMaterialExpressionCustom* Wind = Add<UMaterialExpressionCustom>(-200, 400);
+		Wind->Inputs.Empty();
+		Wind->OutputType = CMOT_Float3;
+		FCustomInput Weight, Clock;
+		Weight.InputName = TEXT("Weight");
+		Weight.Input.Connect(4, Add<UMaterialExpressionVertexColor>(-500, 400));
+		Wind->Inputs.Add(Weight);
+		UMaterialExpressionCollectionParameter* P = Add<UMaterialExpressionCollectionParameter>(-500, 480);
+		P->Collection = Globals;
+		P->ParameterName = TEXT("Clock");
+		P->ParameterId = Globals->GetParameterId(TEXT("Clock"));
+		Clock.InputName = TEXT("Clock");
+		Clock.Input.Connect(0, P);
+		Wind->Inputs.Add(Clock);
+		Wind->Code = FString::Printf(TEXT("const float2 At = GetWorldPosition(Parameters).xy * 0.01f;\nconst float A = Clock * 1.3f + dot(At, float2(0.31f, 0.17f)), B = Clock * 2.7f + dot(At, float2(0.9f, 1.7f));\n")
+			TEXT("return float3(sin(A) * 0.8f + sin(B) * 0.35f, cos(A * 0.83f) * 0.7f + sin(B * 1.1f) * 0.3f, 0.0f) * (pow(saturate(Weight), %f) * %f);"), Power, Reach);
+		M->WorldPositionOffset.Connect(0, Wind);
 	}
 	void Finish(const FString& Code)
 	{
@@ -351,6 +373,135 @@ void BuildInstances()
 	}
 }
 
+// ------------------------------------------------------------------------------------------------ exterior of the epilogue
+
+FString Triple(const TArray<TSharedPtr<FJsonValue>>& A)
+{
+	return FString::Printf(TEXT("float3(%f, %f, %f)"), A[0]->AsNumber(), A[1]->AsNumber(), A[2]->AsNumber());
+}
+
+void Unlit(FMaster& A)
+{
+	A.M->SetShadingModel(MSM_Unlit);
+	A.M->TwoSided = true;
+	A.M->bUsedWithInstancedStaticMeshes = true;
+	A.Node->IncludeFilePaths.Add(TEXT("/TheObject/TOSite.ush"));
+}
+
+void BuildSite()
+{
+	FString Text;
+	TSharedPtr<FJsonObject> Root;
+	if (!FFileHelper::LoadFileToString(Text, *(SourceDir() / TEXT("epilogue.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root.IsValid())
+	{
+		UE_LOG(LogTOContent, Error, TEXT("epilogue.json cannot be read"));
+		++Errors;
+		return;
+	}
+	const float LightMax = Number(Root, TEXT("lightMax"), 1.8f);
+	const TArray<TSharedPtr<FJsonValue>>& Ground2 = Root->GetArrayField(TEXT("ground2"));
+	auto Uv = [](FMaster& A)
+	{
+		UMaterialExpressionTextureCoordinate* Coordinate = A.Add<UMaterialExpressionTextureCoordinate>(-900, 0);
+		A.Input(TEXT("UV0"), Coordinate);
+	};
+	auto Light = [](FMaster& A)
+	{
+		UMaterialExpressionVertexColor* Color = A.Add<UMaterialExpressionVertexColor>(-900, 340);
+		A.Input(TEXT("LightColor"), Color, 0);
+		A.Input(TEXT("Weight"), Color, 4);
+	};
+	{
+		FMaster A(TEXT("M_Site"));
+		Unlit(A);
+		Uv(A);
+		Light(A);
+		A.Texture(TEXT("Color"), Sheet(TEXT("ConcreteLight_BC")));
+		A.Vector(TEXT("Tint"), FLinearColor(1, 1, 1, .4f));
+		A.Vector(TEXT("Props"), FLinearColor(1, LightMax, 0, 0));
+		A.Global(TEXT("Exposure"));
+		A.M->EmissiveColor.Connect(0, A.Node);
+		A.Finish(TEXT("return TOMainSite(Parameters.WorldPosition_CamRelative, UV0, LightColor, Color, ColorSampler, float4(Tint, TintW), Props.x, Props.y, Exposure);"));
+	}
+	{
+		FMaster A(TEXT("M_SiteGround"));
+		Unlit(A);
+		Uv(A);
+		Light(A);
+		A.Texture(TEXT("Color"), Sheet(TEXT("SiteSoil_BC")));
+		A.Texture(TEXT("Second"), Sheet(Ground2[0]->AsString() + TEXT("_BC")));
+		A.Vector(TEXT("Props"), FLinearColor(1.f / 2.6f, 1.f / (float)Ground2[1]->AsNumber(), LightMax, 0));
+		A.Global(TEXT("Exposure"));
+		A.M->EmissiveColor.Connect(0, A.Node);
+		A.Finish(TEXT("return TOMainGround(Parameters.WorldPosition_CamRelative, UV0, LightColor, Weight, Color, ColorSampler, Second, SecondSampler, Props.xy, Props.z, Exposure);"));
+	}
+	{
+		const TArray<TSharedPtr<FJsonValue>>& Blade = Root->GetArrayField(TEXT("grass"));
+		FMaster A(TEXT("M_SiteGrass"));
+		Unlit(A);
+		Light(A);
+		A.Input(TEXT("Random"), A.Add<UMaterialExpressionPerInstanceRandom>(-900, 200));
+		A.Global(TEXT("Exposure"));
+		A.M->EmissiveColor.Connect(0, A.Node);
+		A.Sway(3.f, 1.6f);
+		A.Finish(FString::Printf(TEXT("return TOMainBlade(Parameters.WorldPosition_CamRelative, LightColor, Weight, %s, %s, Random, %f, Exposure);"), *Triple(Blade[0]->AsArray()), *Triple(Blade[1]->AsArray()), LightMax));
+	}
+	{
+		FMaster A(TEXT("M_SiteTrees"));
+		Unlit(A);
+		A.M->BlendMode = BLEND_Masked;
+		A.M->OpacityMaskClipValue = 0.0001f;
+		Uv(A);
+		A.Texture(TEXT("Color"), Sheet(TEXT("SiteTrees_BCA")));
+		A.Global(TEXT("Exposure"));
+		A.Output(TEXT("Cover"), CMOT_Float1);
+		A.Rebuild();
+		A.M->EmissiveColor.Connect(0, A.Node);
+		A.M->OpacityMask.Connect(1, A.Node);
+		A.Sway(7.f, 1.f);
+		A.Finish(FString::Printf(TEXT("Cover = 0;\nreturn TOMainTree(Parameters.WorldPosition_CamRelative, UV0, Color, ColorSampler, Parameters.SvPosition, View.StateFrameIndexMod8, %f, Exposure, Cover);"), Number(Root, TEXT("treeGain"), 1)));
+	}
+	{
+		// the sky depends only on the direction
+		const TArray<TSharedPtr<FJsonValue>>& Nodes = Root->GetArrayField(TEXT("sky"));
+		FString Code = TEXT("const float E = saturate(normalize(Parameters.WorldPosition_CamRelative).z);\nfloat3 Sky = ") + Triple(Nodes[0]->AsArray()[1]->AsArray()) + TEXT(";\n");
+		for (int32 i = 1; i < Nodes.Num(); ++i)
+		{
+			const double E0 = Nodes[i - 1]->AsArray()[0]->AsNumber(), E1 = Nodes[i]->AsArray()[0]->AsNumber();
+			Code += FString::Printf(TEXT("Sky = lerp(Sky, %s, saturate((E - %f) / %f));\n"), *Triple(Nodes[i]->AsArray()[1]->AsArray()), E0, E1 - E0);
+		}
+		FMaster A(TEXT("M_SiteSky"));
+		Unlit(A);
+		A.Global(TEXT("Exposure"));
+		A.M->EmissiveColor.Connect(0, A.Node);
+		A.Finish(Code + TEXT("return Sky * Exposure;"));
+	}
+	for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : Root->GetObjectField(TEXT("materials"))->Values)
+	{
+		const TSharedPtr<FJsonObject> J = Pair.Value->AsObject();
+		UMaterialInstanceConstant* I = NewAsset<UMaterialInstanceConstant>(Folder, TEXT("MI_Site_") + Pair.Key);
+		const FString Parent = Pair.Key == TEXT("SiteGround") ? TEXT("M_SiteGround") : (Pair.Key == TEXT("GrassBlade") ? TEXT("M_SiteGrass") : (Pair.Key == TEXT("Trees") ? TEXT("M_SiteTrees") : TEXT("M_Site")));
+		I->SetParentEditorOnly(Master(*Parent));
+		if (Parent == TEXT("M_Site"))
+		{
+			FString Tex;
+			const bool bSheet = J->TryGetStringField(TEXT("tex"), Tex) && !Tex.IsEmpty();
+			I->SetVectorParameterValueEditorOnly(FMaterialParameterInfo(TEXT("Tint")), ReadColor(J, TEXT("tint"), FLinearColor::White, 1.f / Number(J, TEXT("period"), 1)));
+			I->SetVectorParameterValueEditorOnly(FMaterialParameterInfo(TEXT("Props")), FLinearColor(bSheet ? 1.f : 0.f, LightMax, 0, 0));
+			if (bSheet)
+			{
+				I->SetTextureParameterValueEditorOnly(FMaterialParameterInfo(TEXT("Color")), Sheet(Tex + TEXT("_BC")));
+			}
+		}
+		I->PostEditChange();
+		Save(I);
+	}
+	UMaterialInstanceConstant* Sky = NewAsset<UMaterialInstanceConstant>(Folder, TEXT("MI_Site_Sky"));
+	Sky->SetParentEditorOnly(Master(TEXT("M_SiteSky")));
+	Sky->PostEditChange();
+	Save(Sky);
+}
+
 } // namespace
 
 void TOContent::BuildMaterials()
@@ -358,4 +509,5 @@ void TOContent::BuildMaterials()
 	BuildGlobals();
 	BuildMasters();
 	BuildInstances();
+	BuildSite();
 }

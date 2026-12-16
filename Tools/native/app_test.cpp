@@ -379,3 +379,22 @@ int RunFilm(const std::string& root, const std::string& out, int level, double f
 	std::printf("%d frames\n", n);
 	return 0;
 }
+
+// The same sequence as the automatic picture run of the engine: jump, freeze every authored view, draw the presented frame.
+int RunReview(const std::string& root, const std::string& out, int level, int count, int w, int h, int spp)
+{
+	if (!LoadMaterialLibrary(root)) return 1;
+	Driver d(root);
+	d.pw = w; d.ph = h;
+	for (int i = 0; i < 400 && !d.app.Simulation().world; ++i) d.Frame(1.0 / 60.0, false);
+	d.app.JumpTo(level);
+	for (int i = 0; i < 600 && !(d.app.Chapter() == level && d.app.Screen() == ScrPlay); ++i) d.Frame(1.0 / 60.0, false);
+	for (int v = 0; v < count; ++v)
+	{
+		if (!d.app.Review(v)) break;
+		for (int i = 0; i < 24; ++i) d.Frame(1.0 / 60.0, false);
+		const std::string f = out + "/L" + std::string(level < 10 ? "0" : "") + std::to_string(level) + "_" + d.app.Simulation().world->m.views[v].id + ".jpg";
+		std::printf("%s %s\n", f.c_str(), Picture(d, f, w, h, spp) ? "ok" : "no section");
+	}
+	return 0;
+}

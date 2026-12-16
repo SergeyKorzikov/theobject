@@ -323,6 +323,7 @@ public:
 	void SetAutopilot(bool on) { autopilot = on; }
 	// Development and tests.
 	void JumpTo(int index);
+	void JumpOutside();
 	void OpenScreen(int s) { screen = s; focus = 0; }
 	// Shows an authored view of the current chapter; the simulation and the interface stand still. -1 leaves the mode.
 	bool Review(int view);

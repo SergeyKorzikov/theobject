@@ -59,6 +59,7 @@ int32 UTOContentCommandlet::Main(const FString& Params)
 	if (Wanted(TEXT("materials"))) TOContent::BuildMaterials();
 	if (Wanted(TEXT("sounds"))) TOContent::BuildSounds();
 	if (Wanted(TEXT("meshes"))) TOContent::BuildMeshes();
+	if (Wanted(TEXT("map"))) TOContent::BuildMap();
 	UE_LOG(LogTOContent, Display, TEXT("content finished, errors: %d"), TOContent::Errors);
 	return TOContent::Errors ? 1 : 0;
 }

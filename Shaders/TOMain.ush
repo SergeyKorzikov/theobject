@@ -14,7 +14,8 @@ float3 TOMainSurface(float3 CamRel, float3 Nrm, float2 UV0, float2 UV1, float2 U
 	TOSheets(F, BC, NM, OR, Smp, Props.x, Tint.w, Color, Orm, Slope);
 	Base = saturate(Color * Tint.rgb);
 	Normal = normalize(F.N - Slope);
-	RoughMetalAo = float3(clamp(Props.y * Orm.y * 2.0f, 0.04f, 1.0f), Props.z, Orm.x);
+	// polished floors keep an even gloss, otherwise bright reflections break into islands
+	RoughMetalAo = float3(clamp(Props.y * lerp(1.0f, Orm.y * 2.0f, saturate(Props.y * 3.0f - 0.5f)), 0.04f, 1.0f), Props.z, Orm.x);
 	return TOLight(F, VC, float3(UV2.x, UV2.y, UV3.x), Normal, Base, Props.z, RoughMetalAo.x, Orm.x, Props.w, Fog, Exposure);
 }
 

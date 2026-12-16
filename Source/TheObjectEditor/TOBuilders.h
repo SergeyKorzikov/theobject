@@ -28,4 +28,5 @@ namespace TOContent
 	void BuildMaterials();
 	void BuildSounds();
 	void BuildMeshes();
+	void BuildMap();
 }
