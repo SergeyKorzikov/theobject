@@ -30,6 +30,9 @@ p = sys.argv[1]
 s = open(p).read()
 i = s.index('{', s.index('/* kit */'))
 s = s[:i + 1] + '\n\t\tShadowVariableWarningLevel = WarningLevel.Off;\n\t\tbEnableUndefinedIdentifierWarnings = false;\n\t\tPCHUsage = PCHUsageMode.NoPCHs;\n\t\tbUseUnity = false;\n' + s[i + 1:]
+# folders of the engine are named from its root, the modules now live in the project
+for folder in ('Runtime/Apple/MetalRHI/Public', 'Developer/DerivedDataCache/Public', 'Developer/Mac/MacTargetPlatform/Private'):
+    s = s.replace('"%s"' % folder, 'EngineDirectory + "/Source/%s"' % folder)
 open(p, 'w').write(s)
 PY
 done

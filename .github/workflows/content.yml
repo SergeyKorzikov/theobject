@@ -28,6 +28,7 @@ jobs:
           (sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/.ghcup >/dev/null 2>&1 &)
           time Tools/ci/fetch_engine.sh "$UE" --exclude='Engine/Plugins/*/Content' --exclude='Engine/Documentation' --exclude='*DebugGame*' --exclude='*.debug' --exclude='Engine/Binaries/Linux/CrashReportClient*'
           df -h / | tail -1
+          sed -i -E 's/^(NumUnusedShaderCompilingThreads|NumUnusedShaderCompilingThreadsDuringGame|PercentageUnusedShaderCompilingThreads)=.*/\1=0/' "$UE/Engine/Config/BaseEngine.ini"; grep -nE 'UnusedShaderCompilingThreads' "$UE/Engine/Config/BaseEngine.ini"
       - name: Project
         env:
           GH_TOKEN: ${{ secrets.UE_REPO_TOKEN }}
