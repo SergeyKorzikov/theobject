@@ -6,8 +6,6 @@ export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://gi
 git clone -q --depth=1 --single-branch --branch 4.27.2-release https://github.com/EpicGames/UnrealEngine.git /tmp/ue 2>&1 | tail -1
 cd /tmp/ue/Engine/Source/Runtime
 M=Core/Private/Mac/MacPlatformMisc.cpp
-echo "== A"; grep -n 'struct FGPUDescriptor' -A28 Core/Public/Mac/MacPlatformMisc.h
-echo "== B"; grep -n 'GetGPUDescriptors()' $M; grep -n 'IOPCIDevice\|AGXAccelerator\|IOServiceMatching' $M
-L=$(grep -n 'IOServiceMatching' $M | head -1 | cut -d: -f1); sed -n "$((L-12)),$((L+30))p" $M
-echo "== C"; sed -n '236,275p;281,420p' Apple/MetalRHI/Private/MetalContext.cpp | head -60
-echo "== D"; sed -n '283,330p' Apple/MetalRHI/Private/MetalRHI.cpp
+echo "== A"; F=$(grep -rl 'struct.*FGPUDescriptor' Core/Public ApplicationCore/Public | head -1); echo $F; grep -n 'struct.*FGPUDescriptor' -A24 $F
+echo "== B"; sed -n '1172,1184p;1200,1260p;1300,1375p' $M
+echo "== C"; grep -n '#include\|#import' $M | head -40
