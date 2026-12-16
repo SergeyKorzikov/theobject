@@ -1,12 +1,13 @@
 #!/bin/bash
-# Which call of the software Vulkan driver fails inside the engine?
-(sudo apt-get update -q && sudo apt-get install -y -q mesa-vulkan-drivers vulkan-tools libvulkan1 debuginfod elfutils) 2>&1 | tail -2
-ls /opt/google/chrome/*swiftshader* 2>/dev/null; google-chrome --version 2>/dev/null
-L=/usr/lib/x86_64-linux-gnu/libvulkan_lvp.so; V=$(readlink -f /usr/lib/x86_64-linux-gnu/libvulkan.so.1)
-sha256sum $L $V; dpkg -l | grep -E 'mesa-vulkan|libvulkan1' | awk '{print $2,$3}'
-export DEBUGINFOD_URLS=https://debuginfod.ubuntu.com
-for f in $L $V; do D=$(timeout 200 debuginfod-find debuginfo $f 2>&1 | tail -1); echo "$f -> $D"; [ -f "$D" ] && { case $f in *lvp*) A="0x73bb9 0x73a53";; *) A="0x1be92 0x1c2c0";; esac; eu-addr2line -f -i -C -e $f --debuginfo-path=$(dirname $D) $A 2>/dev/null || addr2line -f -i -C -e $D $A; addr2line -f -i -C -e $D $A; }; done
-nm -D --defined-only $V | sort | awk '{print $1,$3}' | awk '{a=strtonum("0x"$1); if (a<=0x1be92) p=$0; else if (!d) {print "before 0x1be92:",p; d=1}}'
-objdump -d --start-address=0x73a00 --stop-address=0x73bf0 $L | tail -n +8 | cut -f3 | tail -120
-Tools/ci/fetch_engine.sh /tmp/ue --wildcards '*Runtime/VulkanRHI/Private/VulkanTexture.cpp' 2>&1 | tail -3
-F=$(find /tmp/ue -name VulkanTexture.cpp | head -1); grep -n 'vkGetPhysicalDevice\|ImageFormatProperties' $F; sed -n 395,470p $F
+# What does a Mac cook on Linux need, and how large is the Mac game target?
+set -u
+A="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"; echo "::add-mask::$A"
+export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $A"
+time git clone -q --depth=1 --single-branch --branch 4.27.2-release https://github.com/EpicGames/UnrealEngine.git /tmp/ue 2>&1 | tail -1
+cd /tmp/ue/Engine; du -sh /tmp/ue /tmp/ue/Engine/Source | cat
+show() { echo "----- $1 $2"; sed -n "$2p" "$1"; }
+echo "== platform modules"; find Source/Developer Source/Runtime -path '*Mac*' -name '*.Build.cs' | head -40; find Source/Developer/Apple Source/Runtime/Apple -name '*.Build.cs'
+cat Source/Developer/Mac/MacTargetPlatform/*.Build.cs | grep -v '^//' ; ls -la Source/Developer/Mac/MacTargetPlatform/* Source/Developer/Mac/* | head -40
+cat Source/Developer/Apple/MetalShaderFormat/MetalShaderFormat.Build.cs; ls -la Source/Developer/Apple/MetalShaderFormat/Private Source/Developer/Apple/MetalShaderFormat/Public 2>/dev/null
+echo "== how target platforms are found"; grep -n 'FindModules\|TargetPlatform"\|PlatformControls\|-TargetPlatform\|bIsBuildMachine\|noshaderworker' Source/Developer/TargetPlatform/Private/TargetPlatformManagerModule.cpp | head -40
+echo "== metal and PLATFORM"; grep -rn 'PLATFORM_MAC\|PLATFORM_WINDOWS\|PLATFORM_LINUX\|PLATFORM_DESKTOP' Source/Developer/Apple/MetalShaderFormat Source/Developer/Mac/MacTargetPlatform | head -60
