@@ -25,6 +25,8 @@ for s in "$@"; do
       [ $code = 0 ] || { tail -60 $R/content.log; say "content failed $code"; exit 1; } ;;
     cook) # cooked content of the Mac game, see mac_kit.sh
       rm -rf $P/Saved/Cooked
+      # the worker program has no compiler for Metal, the editor has: it compiles everything itself
+      sed -i -E 's/^bAllowCompilingThroughWorkers=.*/bAllowCompilingThroughWorkers=False/' "$UE/Engine/Config/BaseEngine.ini"; grep -n '^bAllowCompilingThroughWorkers' "$UE/Engine/Config/BaseEngine.ini"
       run_editor UE4Editor-Cmd -run=Cook -TargetPlatform=MacNoEditor -unversioned -nullrhi "$SHADERS" > $R/cook.log; code=$?
       grep -E 'LogCook|LogTargetPlatformManager|LogMetal|LogShaderCompilers|Error|error|Fatal|Assertion' $R/cook.log | grep -vE 'Cooked packages [0-9]+ Packages' | cut -c1-300 | head -${MAXERR:-120}
       [ $code = 0 ] || { tail -60 $R/cook.log | cut -c1-300; say "cook failed $code"; exit 1; }
