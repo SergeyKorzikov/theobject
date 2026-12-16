@@ -46,7 +46,8 @@ rsync -a --delete --exclude .git --exclude /Intermediate --exclude /Binaries --e
 say "plan"
 # the planner only looks at the names of the Apple tools
 sudo mkdir -p $XCODE/Toolchains/XcodeDefault.xctoolchain/usr/bin $XCODE/Platforms/MacOSX.platform/Developer/SDKs/MacOSX$SDK.sdk
-printf '#!/bin/sh\necho %s\n' $XCODE | sudo tee /usr/local/bin/xcode-select >/dev/null; sudo chmod +x /usr/local/bin/xcode-select
+printf '#!/bin/sh\necho %s\n' $XCODE | sudo tee /usr/local/bin/xcode-select >/dev/null; printf '#!/bin/sh\necho "Xcode 16.4"\necho "Build version 16F6"\n' | sudo tee /usr/local/bin/xcodebuild >/dev/null
+sudo chmod +x /usr/local/bin/xcode-select /usr/local/bin/xcodebuild
 cd $UE/Engine/Source
 mono ../Binaries/DotNET/UnrealBuildTool.exe TheObject Mac Shipping -project=$P/TheObject.uproject -architecture=x86_64 -NoBuildUHT -WriteActions=$ROOT/actions.json -SkipBuild -NoLog 2>&1 | tee $ROOT/plan.log | grep -vE '^@progress' | tail -60
 python3 "$HERE/plan.py" $ROOT/actions.json $ROOT/build.ninja || MISSING=1

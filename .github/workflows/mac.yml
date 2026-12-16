@@ -1,0 +1,51 @@
+name: Mac game
+# Compiles the game for macOS Intel from the kit that the Linux job has prepared. Minutes of this machine are expensive:
+# runs only when Tools/ci/mac/build.txt changes; objects are stored even after a failure.
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths: ['Tools/ci/mac/build.txt']
+permissions:
+  contents: read
+concurrency:
+  group: mac-game
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Tools/ci
+      - name: Kit
+        uses: actions/cache/restore@v4
+        with:
+          path: /Users/Shared/to-kit
+          key: mac-kit-none
+          restore-keys: mac-kit-
+          fail-on-cache-miss: false
+      - name: Objects
+        uses: actions/cache/restore@v4
+        with:
+          path: /Users/Shared/to-obj
+          key: mac-obj-none
+          restore-keys: mac-obj-
+      - name: Compile
+        timeout-minutes: 60
+        run: ls -la /Users/Shared/to-kit /Users/Shared/to-obj; bash Tools/ci/mac/build.sh "$(grep -v '^#' Tools/ci/mac/build.txt | head -1)"
+      - name: Keep objects
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: /Users/Shared/to-obj
+          key: mac-obj-${{ github.run_id }}
+      - name: Log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-log
+          path: /Users/Shared/to-out
+          if-no-files-found: ignore
+          retention-days: 2
