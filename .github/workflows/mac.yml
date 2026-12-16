@@ -34,7 +34,7 @@ jobs:
           restore-keys: mac-obj-
       - name: Compile
         timeout-minutes: 60
-        run: ls -la /Users/Shared/to-kit /Users/Shared/to-obj; bash Tools/ci/mac/build.sh "$(grep -v '^#' Tools/ci/mac/build.txt | head -1)"
+        run: bash Tools/ci/mac/build.sh "$(grep -v '^#' Tools/ci/mac/build.txt | head -1)"
       - name: Keep objects
         if: always()
         uses: actions/cache/save@v4
