@@ -51,7 +51,11 @@ add_libs() {
 }
 add_libs "$APP/Contents/MacOS/TheObject"; echo "libraries:$done_list"
 strip -x "$APP/Contents/MacOS/TheObject" 2>/dev/null || true
-for d in $(find "$APP/Contents/UE4" -name '*.dylib' | tr ' ' '?'); do lipo -info $d 2>/dev/null | grep -q 'x86_64' || echo "not for Intel: $d"; done
+# The engine was written for the system libraries of 10.15: it builds its menu and windows from the game thread. Programs that
+# declare a newer SDK are stopped for that, so the program declares the SDK the engine was made with.
+xcrun vtool -set-build-version macos 10.14.6 10.15 -replace -output /Users/Shared/to-out/TheObject.bin "$APP/Contents/MacOS/TheObject"
+mv /Users/Shared/to-out/TheObject.bin "$APP/Contents/MacOS/TheObject"; chmod 755 "$APP/Contents/MacOS/TheObject"; xcrun vtool -show-build "$APP/Contents/MacOS/TheObject" | grep -E 'minos|sdk|version'
+find "$APP/Contents/UE4" -name '*.dylib' -print0 | while IFS= read -r -d '' d; do lipo -info "$d" | grep -q 'x86_64' || echo "not for Intel: $d"; done
 file "$APP/Contents/MacOS/TheObject"
 # an ad hoc signature keeps the bundle consistent; a real one needs the account of an Apple developer
 codesign --force --deep -s - "$APP" 2>&1 | tail -2; codesign --verify --deep --strict "$APP" && echo "signature is valid (ad hoc)"
