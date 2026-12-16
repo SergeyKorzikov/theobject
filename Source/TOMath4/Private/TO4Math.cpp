@@ -228,11 +228,74 @@ static bool Solve4(const Vec4* rows, const double* rhs, Vec4& out)
 	return true;
 }
 
+// Bodies with many faces: every facet is clipped inside its own hyperplane, the corners are then solved from all planes they touch.
+static void FacetVertices(Convex4& c, double eps)
+{
+	const size_t n = c.planes.size();
+	for (size_t i = 0; i < n; ++i)
+	{
+		const Vec4& a = c.planes[i].a;
+		const Vec4 o = a * c.planes[i].b;
+		Vec4 t[3];
+		int k = 0, order[4] = {0, 1, 2, 3};
+		std::sort(order, order + 4, [&a](int x, int y) { const double u = std::fabs(a.v[x]), v = std::fabs(a.v[y]); return u < v || (u == v && x < y); });
+		for (int q = 0; q < 4 && k < 3; ++q)
+		{
+			Vec4 d;
+			d.v[order[q]] = 1.0;
+			for (int pass = 0; pass < 2; ++pass)
+			{
+				d -= a * d.Dot(a);
+				for (int e = 0; e < k; ++e) d -= t[e] * d.Dot(t[e]);
+			}
+			if (d.Len2() < 1e-8) continue;
+			t[k++] = d.Unit();
+		}
+		if (k < 3) continue;
+		Poly3 f = Poly3::Cube(1000.0);
+		bool alive = true;
+		for (size_t j = 0; j < n && alive; ++j)
+		{
+			if (j == i) continue;
+			const Vec4& b = c.planes[j].a;
+			Vec3 m(b.Dot(t[0]), b.Dot(t[1]), b.Dot(t[2]));
+			const double l = m.Len(), d = c.planes[j].b - b.Dot(o);
+			if (l < 1e-7) { if (d < -eps) alive = false; continue; }
+			Poly3 in;
+			f.Split(m * (1.0 / l), d / l, 1e-9, &in, nullptr);
+			f = in;
+			alive = f.faces.size() >= 4;
+		}
+		if (!alive) continue;
+		for (size_t q = 0; q < f.v.size(); ++q)
+		{
+			Vec4 x = o + t[0] * f.v[q].x + t[1] * f.v[q].y + t[2] * f.v[q].z;
+			// least squares over every plane through the corner
+			Vec4 rows[4];
+			double rhs[4] = {0, 0, 0, 0};
+			int active = 0;
+			for (size_t j = 0; j < n; ++j)
+			{
+				const Plane4& p = c.planes[j];
+				if (std::fabs(p.a.Dot(x) - p.b) > 1e-6) continue;
+				++active;
+				for (int r = 0; r < 4; ++r) { rows[r] += p.a * p.a.v[r]; rhs[r] += p.a.v[r] * p.b; }
+			}
+			Vec4 y;
+			if (active >= 4 && Solve4(rows, rhs, y) && (y - x).Len2() < 1e-10) x = y;
+			bool dup = false;
+			for (size_t v = 0; v < c.verts.size() && !dup; ++v) dup = (c.verts[v] - x).Len2() < 1e-11;
+			if (!dup && c.Contains(x, eps)) { c.verts.push_back(x); c.box.Add(x); }
+		}
+	}
+}
+
 void Convex4::BuildVertices(double eps)
 {
 	verts.clear();
 	box = Aabb4();
 	const int n = (int)planes.size();
+	if (n > 26) { FacetVertices(*this, eps); return; }
 	for (int i = 0; i < n; ++i)
 		for (int j = i + 1; j < n; ++j)
 		{
