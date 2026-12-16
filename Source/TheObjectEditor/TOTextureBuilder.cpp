@@ -35,6 +35,7 @@ void TOContent::BuildTextures()
 		UTexture2D* Texture = NewAsset<UTexture2D>(TEXT("/Game/TheObject/Textures"), Name);
 		Texture->PreEditChange(nullptr);
 		Texture->Source.Init(Image->GetWidth(), Image->GetHeight(), 1, 1, TSF_BGRA8, Pixels.GetData());
+		Texture->Source.UseHashAsGuid();
 		Texture->LODGroup = TEXTUREGROUP_World;
 		Texture->MipGenSettings = TMGS_FromTextureGroup;
 		const bool bOverlay = Name.Contains(TEXT("Formwork"));
@@ -53,7 +54,9 @@ void TOContent::BuildTextures()
 		else
 		{
 			Texture->SRGB = true;
-			Texture->CompressionSettings = Name.EndsWith(TEXT("_BCA")) ? TC_Default : TC_Default;
+			Texture->CompressionSettings = TC_Default;
+			// the exterior appears at once behind the white light
+			Texture->NeverStream = Name.StartsWith(TEXT("T_Site"));
 		}
 		Texture->PostEditChange();
 		Save(Texture);

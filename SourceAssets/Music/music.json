@@ -1,0 +1,69 @@
+{
+ "target_integrated_lufs": -40,
+ "rights": "Supplied by the owner of the project. Public release needs the confirmation of the rights; keep the repository private until then.",
+ "tracks": [
+  {
+   "id": "concrete_slow",
+   "levels": [
+    "L00",
+    "L01",
+    "L02"
+   ],
+   "file": "concrete_slow.mp3",
+   "sha256": "8a09442be5935bb48727873c47a92135a312f231b75f6358795b57898148c2d5",
+   "duration_seconds": 569.782857,
+   "source_lufs": -34.15,
+   "gain_db": -5.85
+  },
+  {
+   "id": "arches_slow",
+   "levels": [
+    "L03",
+    "L04",
+    "L05",
+    "L06"
+   ],
+   "file": "arches_slow.mp3",
+   "sha256": "222d181323e0c59d680d1acc7d253ed3879b1f9a5073a071d66c4701b51199ac",
+   "duration_seconds": 582.948571,
+   "source_lufs": -33.07,
+   "gain_db": -6.93
+  },
+  {
+   "id": "poolrooms",
+   "levels": [
+    "L07",
+    "L08"
+   ],
+   "file": "poolrooms.mp3",
+   "sha256": "52f4d0dc9815bee1aeb5272bd1e6808587bbb7a5f1a46a705d14cb78dbccef75",
+   "duration_seconds": 402.755918,
+   "source_lufs": -18.58,
+   "gain_db": -21.42
+  },
+  {
+   "id": "glass_slow",
+   "levels": [
+    "L09",
+    "L10"
+   ],
+   "file": "glass_slow.mp3",
+   "sha256": "9b401bf13a1ea967caaec789fbac5ee25270abea9f24a2328acb04e1bf4e30ae",
+   "duration_seconds": 583.78449,
+   "source_lufs": -32.68,
+   "gain_db": -7.32
+  },
+  {
+   "id": "white_halls_slow",
+   "levels": [
+    "L11",
+    "L12"
+   ],
+   "file": "white_halls_slow.mp3",
+   "sha256": "d73d25973f9a032244582c83dc26a5cdfeb91980ac6df3f82ad5e46c94cce733",
+   "duration_seconds": 615.941224,
+   "source_lufs": -32.34,
+   "gain_db": -7.66
+  }
+ ]
+}

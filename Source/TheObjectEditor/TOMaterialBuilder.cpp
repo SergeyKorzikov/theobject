@@ -40,6 +40,17 @@ UTexture* Sheet(const FString& Name)
 	return Texture;
 }
 
+// Everything that shapes the masters: the text of this builder and the numbers of the exterior.
+FString Recipe;
+
+void ReadRecipe()
+{
+	FString Builder, Site;
+	FFileHelper::LoadFileToString(Builder, *(FPaths::GameSourceDir() / TEXT("TheObjectEditor/TOMaterialBuilder.cpp")));
+	FFileHelper::LoadFileToString(Site, *(SourceDir() / TEXT("epilogue.json")));
+	Recipe = Builder + Site;
+}
+
 void BuildGlobals()
 {
 	Globals = NewAsset<UMaterialParameterCollection>(Folder, TEXT("MPC_Section"));
@@ -47,16 +58,20 @@ void BuildGlobals()
 	FCollectionScalarParameter Scalar;
 	Scalar.ParameterName = TEXT("Exposure");
 	Scalar.DefaultValue = 1.f;
+	Scalar.Id = StableId(TEXT("Exposure"));
 	Globals->ScalarParameters.Add(Scalar);
 	FCollectionScalarParameter Clock;
 	Clock.ParameterName = TEXT("Clock");
 	Clock.DefaultValue = 0.f;
+	Clock.Id = StableId(TEXT("Clock"));
 	Globals->ScalarParameters.Add(Clock);
 	FCollectionVectorParameter Fog;
 	Fog.ParameterName = TEXT("Fog");
 	Fog.DefaultValue = FLinearColor(0, 0, 0, 0);
+	Fog.Id = StableId(TEXT("Fog"));
 	Globals->VectorParameters.Add(Fog);
 	Globals->PostEditChange();
+	Globals->StateId = StableId(TEXT("MPC_Section") + Recipe);
 	Save(Globals);
 }
 
@@ -175,6 +190,7 @@ struct FMaster
 	{
 		Node->Code = Code;
 		M->PostEditChange();
+		M->StateId = StableId(M->GetName() + Recipe);
 		Save(M);
 	}
 	void Lit(const FString& Code)
@@ -506,6 +522,7 @@ void BuildSite()
 
 void TOContent::BuildMaterials()
 {
+	ReadRecipe();
 	BuildGlobals();
 	BuildMasters();
 	BuildInstances();

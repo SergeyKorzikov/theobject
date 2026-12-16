@@ -16,6 +16,9 @@ namespace TOContent
 	extern int32 Errors;
 
 	FString SourceDir();
+	// Identifier that depends only on the given bytes: equal sources find their compiled data in the cache again.
+	FGuid StableId(const void* Data, int64 Size, const FString& Name);
+	FGuid StableId(const FString& Text);
 	UPackage* NewPackage(const FString& Path);
 	bool Save(UObject* Asset);
 	template <class T> T* NewAsset(const FString& Folder, const FString& Name)

@@ -21,7 +21,7 @@ ATOEpilogue::ATOEpilogue()
 
 void ATOEpilogue::Reveal(bool bShow)
 {
-	if (bShow && !bBuilt)
+	if (!bBuilt)
 	{
 		bBuilt = true;
 		Build();

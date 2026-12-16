@@ -1,0 +1,53 @@
+asset,title,author,source,license,sha256 of the downloaded file,used in
+foot_concrete,"Footsteps Rock - Dry floor, walk & run",Vrymaa,https://freesound.org/s/770084/,CC0 1.0,d27d19f487f923c81b668ca2cde416d5a6125d535b0a672b23074b4f0de87dca,SourceAssets/Sounds
+foot_tile,"Footsteps, Tile, Male Sneakers, Slow Pace.wav",SpliceSound,https://freesound.org/s/170506/,CC0 1.0,9e48387265b254793e09f8c24fcbb11191b16a0d554ca9cff40c5afb1dd396a2,SourceAssets/Sounds
+foot_metal,Footsteps On Metal,IENBA,https://freesound.org/s/834029/,CC0 1.0,2bd94de40af9402957ba90114e67849fe09114ac701eadcc54acf48b560935f5,SourceAssets/Sounds
+foot_wet,"Footsteps, barefoot on wet tile.wav",SpliceSound,https://freesound.org/s/338106/,CC0 1.0,e2163d9b8f6f6ec0565e3a9e6fceede1326bf17e8c8e9eee2a65094867e253af,SourceAssets/Sounds
+foot_rubber,Footsteps Sneaker Linoleum,Kinoton,https://freesound.org/s/546826/,CC0 1.0,7d9615d6ee74a36b2375866c2ba9fc1d25c75c88a440790777b94aeea58e9c76,SourceAssets/Sounds
+foot_soil,Isolated footstep sounds on gravel // Walking on rough gravel road // 18 takes,serøutōnin--deprivəd,https://freesound.org/s/854495/,CC0 1.0,42f13ab3ebd171ee496beed32bfb49fe74695b63bc8cc35cb6b4e648d7973fe5,SourceAssets/Sounds
+landing,Jumps Concrete,LewisEmmott5,https://freesound.org/s/732580/,CC0 1.0,a8a7f6abae95d30db89d6588949b58f4981a234f6eb36807f96283d113cc35ae,SourceAssets/Sounds
+drip,sfx_waterdrip.wav,FairSonicStudio,https://freesound.org/s/530730/,CC0 1.0,52f4f7a788b454b1ebffaa8fc587d14fae651afd32bbb7ed74e6f2052653f6e7,SourceAssets/Sounds
+vent_loop,Air vent (looped),lfyaudio,https://freesound.org/s/848969/,CC0 1.0,3b98142cc2a83a47448ec4584a8b787bfd7ce8a10f06f565c82d6125c9b32f53,SourceAssets/Sounds
+pool_roomtone,room tone large empty bass hum rumble mosque.flac,kyles,https://freesound.org/s/451616/,CC0 1.0,5b281dec41a6d54793506c13a1b6a46b607c7968965f6430791d212ce14949bd,SourceAssets/Sounds
+pool_roomtone,Water drip and fan ambience.wav,lolamadeus,https://freesound.org/s/159732/,CC0 1.0,7221b7dbffdd5ff55b9ddd08eb26b847f5fb95cad23a7054054ba39333cd6817,SourceAssets/Sounds
+water_low,"Waves, gentle lapping, river, water, close, PEI, 2011.wav",TRP,https://freesound.org/s/577323/,CC0 1.0,a2f8f75a5048f8c28abc8dbb42e1c6607c2d4b811866d9d707d51006bd469470,SourceAssets/Sounds
+forest_wind,Outside gentle wind in trees,moreliketrees,https://freesound.org/s/858679/,CC0 1.0,733f23b6a18d0fab1b30f85629b9d983a6c1ae5897d9f02db264f5e65a58d65c,SourceAssets/Sounds
+forest_wind,Wind rustling leaves through tree Cardiff,gsparrysound,https://freesound.org/s/848978/,CC0 1.0,d1c70ef22afc159334e9d2ea089d1626e64e95a8c11274a44bd78f24bd28a7d1,SourceAssets/Sounds
+traffic,"highway, atmo, distant.wav",monotraum,https://freesound.org/s/208502/,CC0 1.0,8b0f98a49e13f2738a0cc78e62eb5839ebdcf03c23cdff1aa27c5d100b2b7405,SourceAssets/Sounds
+gate_mechanical,Stone Slab Door Grinding - Heavy Rock Scrape (Mono),NahuelMartinez,https://freesound.org/s/844329/,CC0 1.0,371780a604be0516de64e987dce2eefd58fb1bc6725e518cbea2084aba497237,SourceAssets/Sounds
+gate_mechanical,Heavy door opening and closing,Kawahira_sounds,https://freesound.org/s/876483/,CC0 1.0,ed5f7a2d4db7730638c98de04cc0f081b7a1ae7d620376ad6c36b0a55bfb37c6,SourceAssets/Sounds
+ConcreteWall,Concrete016,ambientCG.com,https://ambientcg.com/view?id=Concrete016,CC0 1.0,9bf09f42aabe3fadd125d65c86dbec5b9d5dfe9841306b0127422911317334e7,SourceAssets/Textures/T_ConcreteWall_*
+ConcreteDark,Concrete017,ambientCG.com,https://ambientcg.com/view?id=Concrete017,CC0 1.0,a0943ade0df0b7595bbb509460ce41146e7c92345ce8507d7fda60ece18b2fc6,SourceAssets/Textures/T_ConcreteDark_*
+ConcreteLight,Concrete034,ambientCG.com,https://ambientcg.com/view?id=Concrete034,CC0 1.0,fafd7cd3aee2b703abbb12b7810ef565ab76ac7ea3b1ea9a73b088e423e670b3,SourceAssets/Textures/T_ConcreteLight_*
+Plaster,Plaster001,ambientCG.com,https://ambientcg.com/view?id=Plaster001,CC0 1.0,9894765632cfa0feb3349b581825a9c224dee9efa1cebb8aba63bd1c7bc9fc3c,SourceAssets/Textures/T_Plaster_*
+MetalBrushed,Metal009,ambientCG.com,https://ambientcg.com/view?id=Metal009,CC0 1.0,1b1970219b40fe707e7194b28702f1a65b0d227bbea56da69dfbc8d8b5cfcb5e,SourceAssets/Textures/T_MetalBrushed_*
+MetalDark,Metal038,ambientCG.com,https://ambientcg.com/view?id=Metal038,CC0 1.0,804a0e45cc923c71277f89b7e1a7b95bd8786899254e43692eb781b8c3981aae,SourceAssets/Textures/T_MetalDark_*
+SiteAsphalt,clean_asphalt,Poly Haven,https://polyhaven.com/a/clean_asphalt,CC0 1.0,9d58f263b695c268e391aa39ea2f6b30ab9f36d279715cc78593a4d43368039c,SourceAssets/Textures/T_SiteAsphalt_BC.jpg
+SiteSoil,forest_ground_04,Poly Haven,https://polyhaven.com/a/forest_ground_04,CC0 1.0,24b8aaf4c8547305d80b0e029ec365219ab1b90748d4ca5651bdc9e75bfde5e6,SourceAssets/Textures/T_SiteSoil_BC.jpg
+SiteGrass,sparse_grass,Poly Haven,https://polyhaven.com/a/sparse_grass,CC0 1.0,3b655de96161164bf2324e136b3409ad8417c9f94750bc008e9c93ee507c2fac,SourceAssets/Textures/T_SiteGrass_BC.jpg
+SiteGravel,brown_mud_rocks_01,Poly Haven,https://polyhaven.com/a/brown_mud_rocks_01,CC0 1.0,aa4b314c8e488c2d3d0db399e1023420ffb2198293f7ed07441bde7e70c8c57e,SourceAssets/Textures/T_SiteGravel_BC.jpg
+"SiteRock, rocks of the epilogue",boulder_01,Poly Haven,https://polyhaven.com/a/boulder_01,CC0 1.0,7f5b06503d62bd95bfe9c6b8a354a5cc8ff04a4d271a8cf87a3e3125db4232d7,"SourceAssets/epilogue.tom, T_SiteRock_BC.jpg"
+trees of the epilogue,fir_tree_01,Poly Haven,https://polyhaven.com/a/fir_tree_01,CC0 1.0,153d20aae6d7c63a4c52689d91e8bead78f6d17a70e11ef4d03d19953383de00,SourceAssets/Textures/T_SiteTrees_BCA.png
+trees of the epilogue,tree_small_02,Poly Haven,https://polyhaven.com/a/tree_small_02,CC0 1.0,af3fef6da3eb97057d9d4d3c4281c5944696b8d518715deddd8500482d30b1bd,SourceAssets/Textures/T_SiteTrees_BCA.png
+trees of the epilogue,island_tree_01,Poly Haven,https://polyhaven.com/a/island_tree_01,CC0 1.0,127d2b17778e0dd28508195e9095fe6e78cbcb6c6adb02faf3034506e29c9cd3,SourceAssets/Textures/T_SiteTrees_BCA.png
+interface font,Jost*,"The Jost* Project Authors (Owen Earl, indestructible type*)",https://github.com/indestructible-type/Jost,SIL Open Font License 1.1,6343b70971000b04c5d401c96ae08ce371086135e999d5e1e1413039c0213076,Content/TheObject/Fonts (license text: OFL.txt)
+concrete_slow,concrete_slow,supplied by the owner of the project,specification archive 0.6,release clearance pending,8a09442be5935bb48727873c47a92135a312f231b75f6358795b57898148c2d5,SourceAssets/Music/concrete_slow.mp3
+arches_slow,arches_slow,supplied by the owner of the project,specification archive 0.6,release clearance pending,222d181323e0c59d680d1acc7d253ed3879b1f9a5073a071d66c4701b51199ac,SourceAssets/Music/arches_slow.mp3
+poolrooms,poolrooms,supplied by the owner of the project,specification archive 0.6,release clearance pending,52f4d0dc9815bee1aeb5272bd1e6808587bbb7a5f1a46a705d14cb78dbccef75,SourceAssets/Music/poolrooms.mp3
+glass_slow,glass_slow,supplied by the owner of the project,specification archive 0.6,release clearance pending,9b401bf13a1ea967caaec789fbac5ee25270abea9f24a2328acb04e1bf4e30ae,SourceAssets/Music/glass_slow.mp3
+white_halls_slow,white_halls_slow,supplied by the owner of the project,specification archive 0.6,release clearance pending,d73d25973f9a032244582c83dc26a5cdfeb91980ac6df3f82ad5e46c94cce733,SourceAssets/Music/white_halls_slow.mp3
+Compass_Accept,Compass_Accept,generated for the project,"specification archive 0.6, tools/generate_signals.py",own work,b4691bb41656d8273c8a6130c458014906d37a5bd66e7fe710f6bf1609b51f7d,SourceAssets/Sounds/Compass_Accept.wav
+Fit_Rejected,Fit_Rejected,generated for the project,"specification archive 0.6, tools/generate_signals.py",own work,07ea2df8225c605cf36429d0e6aa90a86a8f4bc7045e9f46b37f800ff46da84c,SourceAssets/Sounds/Fit_Rejected.wav
+Frame_Aligned,Frame_Aligned,generated for the project,"specification archive 0.6, tools/generate_signals.py",own work,031387b6956b483880f48b67b33df0bd3c23839c9e6a1ca22e1a46b10f7c32af,SourceAssets/Sounds/Frame_Aligned.wav
+Gate_Commit,Gate_Commit,generated for the project,"specification archive 0.6, tools/generate_signals.py",own work,a449ecd1ab7bfc973fdd27e8d8093c9212df59f25f297539ff728c7ceadf24d3,SourceAssets/Sounds/Gate_Commit.wav
+Object_Grab,Object_Grab,generated for the project,"specification archive 0.6, tools/generate_signals.py",own work,11d45ffca663afcf1da6901dd05883865e61aa68cbc7ef4bbb131a86f59d4507,SourceAssets/Sounds/Object_Grab.wav
+Object_Release,Object_Release,generated for the project,"specification archive 0.6, tools/generate_signals.py",own work,ee377f97b66d46dde041d02d565dd985b255e1b98dd320b36b94ecf5a23afe91,SourceAssets/Sounds/Object_Release.wav
+Rotate_Start,Rotate_Start,generated for the project,"specification archive 0.6, tools/generate_signals.py",own work,5235844784edf438527fd90f41bfdc715f7f8ef110b29b9d61cf9807a1d8059e,SourceAssets/Sounds/Rotate_Start.wav
+Rotate_Stop,Rotate_Stop,generated for the project,"specification archive 0.6, tools/generate_signals.py",own work,091424e4d2ca07c09acc9190cf1c20784b1e37c5ed21a27aef36e11d95b7ea67,SourceAssets/Sounds/Rotate_Stop.wav
+Shift_Start,Shift_Start,generated for the project,"specification archive 0.6, tools/generate_signals.py",own work,06f84f797437c0427e3e508428e46d113c416c5f6f5529f9f5e3761932e4b8f9,SourceAssets/Sounds/Shift_Start.wav
+Shift_Stop,Shift_Stop,generated for the project,"specification archive 0.6, tools/generate_signals.py",own work,0d5534c46f718baf9a71a0fac8823c1de6c4ed6a2275cf07b3a235699a6ab2e6,SourceAssets/Sounds/Shift_Stop.wav
+Socket_Accept,Socket_Accept,generated for the project,"specification archive 0.6, tools/generate_signals.py",own work,e89893da25ae052c564d72501c136644ca5dec654726c440443812360de94a3e,SourceAssets/Sounds/Socket_Accept.wav
+UI_Back,UI_Back,generated for the project,"specification archive 0.6, tools/generate_signals.py",own work,c949b97cf3cf5f79880c9a66d00f4c2b77cfe88ce802d3a7bae2e6069033eb2b,SourceAssets/Sounds/UI_Back.wav
+UI_Confirm,UI_Confirm,generated for the project,"specification archive 0.6, tools/generate_signals.py",own work,2ce3d9c14936dc884331a78acba63dd1cc763d9ae7e92f90fe1c032a0d07b0a8,SourceAssets/Sounds/UI_Confirm.wav
+UI_Focus,UI_Focus,generated for the project,"specification archive 0.6, tools/generate_signals.py",own work,06ebc4404d3d845f07f1a08063c9b5d5d53f1d341479069c6da83c7d68794299,SourceAssets/Sounds/UI_Focus.wav
+"Formwork, Flat, RubberPanel, RubberSquare, tiles, water, glass, chrome",,made for the project,"Tools/prepare_textures.py, Shaders",own work,,

@@ -1,5 +1,5 @@
 #!/bin/bash
-# stages.sh STAGE... : editor | worlds | content | play | views[:levels] | pack
+# stages.sh STAGE... : editor | worlds | music | content | play | views[:levels]
 set -uo pipefail
 R=/home/ue4/results; mkdir -p $R
 P=/home/ue4/TheObject
@@ -17,7 +17,9 @@ for s in "$@"; do
       sed -i 's/\x1b\[[0-9;]*m//g' $R/build.log
       grep -E '(error|warning):|^Total|ERROR' $R/build.log | sort -u | head -${MAXERR:-90}
       [ $code = 0 ] || { say "editor build failed"; exit 1; } ;;
-    worlds) mkdir -p $P/Content/TheObject/Worlds && tar -xJf /home/ue4/worlds.tar.xz -C $P/Content/TheObject/Worlds && ls $P/Content/TheObject/Worlds | wc -l ;;
+    worlds) mkdir -p $P/Content/TheObject/Worlds && tar -xJf /home/ue4/worlds.tar.xz -C $P/Content/TheObject/Worlds && cp $P/Data/Production/EPILOGUE.json $P/Content/TheObject/Worlds/ && ls $P/Content/TheObject/Worlds | wc -l ;;
+    music) pip3 install -q --break-system-packages imageio-ffmpeg 2>&1 | tail -1
+      python3 $P/Tools/audio/prepare_music.py "$(python3 -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')" || exit 1 ;;
     content) run_editor UE4Editor-Cmd -run=TOContent -nullrhi > $R/content.log; code=$?
       grep -E 'LogTOContent|Error|error|Fatal|Assertion|Warning: Failed' $R/content.log | grep -vE 'saved /Game' | head -${MAXERR:-120}; grep -c 'saved /Game' $R/content.log
       [ $code = 0 ] || { tail -60 $R/content.log; say "content failed $code"; exit 1; } ;;

@@ -32,6 +32,9 @@
 #include "UObject/UObjectIterator.h"
 #include "Widgets/Layout/SBackgroundBlur.h"
 #include "Widgets/SOverlay.h"
+#if WITH_EDITOR
+#include "ShaderCompiler.h"
+#endif
 
 using namespace to4;
 
@@ -145,14 +148,14 @@ struct ATOStage::FImpl
 	// automatic runs: -TORun=views|play
 	FString Script, OutDir;
 	TArray<int32> Levels;
-	int32 Step, View, Wait;
+	int32 Step, View, Wait, Quiet;
 	double Clock;
 	int32 LastChapter;
 	int32 Speed;
 
 	FImpl()
 		: Core(Host), bLoading(false), bSlicing(false), ShownSlice(0), LooseHash(0), BallHash(0), MirrorTime(-1), MirrorSlice(0), MirrorIndex(-1), bEpilogue(false), Viewport(1280, 720),
-		  Slices(0), SliceSum(0), SliceMax(0), TriangleMax(0), Step(0), View(0), Wait(0), Clock(0), LastChapter(-2), Speed(1)
+		  Slices(0), SliceSum(0), SliceMax(0), TriangleMax(0), Step(0), View(0), Wait(0), Quiet(0), Clock(0), LastChapter(-2), Speed(1)
 	{
 	}
 };
@@ -453,20 +456,27 @@ void ATOStage::UseLibrary()
 
 // ------------------------------------------------------------------------------------------------ presentation
 
+ATOEpilogue* ATOStage::Outside()
+{
+	if (!Epilogue)
+	{
+		Epilogue = GetWorld()->SpawnActor<ATOEpilogue>(ATOEpilogue::StaticClass());
+	}
+	return Epilogue;
+}
+
 void ATOStage::ShowScene()
 {
 	const SceneFrame& S = D->Core.Scene();
 	if (S.epilogue != D->bEpilogue)
 	{
 		D->bEpilogue = S.epilogue;
-		if (S.epilogue && !Epilogue)
-		{
-			Epilogue = GetWorld()->SpawnActor<ATOEpilogue>(ATOEpilogue::StaticClass());
-		}
-		if (Epilogue)
-		{
-			Epilogue->Reveal(S.epilogue);
-		}
+		Outside()->Reveal(S.epilogue);
+	}
+	else if (!Epilogue && D->Core.Chapter() == kChapters - 1)
+	{
+		// the exterior is loaded while the last chapter fades in
+		Outside()->Reveal(false);
 	}
 	const bool bInside = S.active && !S.epilogue;
 	Section->SetVisibility(bInside);
@@ -770,6 +780,18 @@ void ATOStage::RunScript(float DeltaSeconds)
 	}
 	// views
 	Frame(1.0 / 60.0);
+#if WITH_EDITOR
+	// pictures are taken only with finished shaders
+	if (GShaderCompilingManager && GShaderCompilingManager->IsCompiling())
+	{
+		D->Quiet = 0;
+		return;
+	}
+	if (++D->Quiet < 12)
+	{
+		return;
+	}
+#endif
 	if (D->Step >= D->Levels.Num())
 	{
 		Finish(true);

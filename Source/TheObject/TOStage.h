@@ -42,6 +42,7 @@ private:
 	void PumpChapters(bool bWait);
 	void PumpSections(bool bWait);
 	void ShowScene();
+	ATOEpilogue* Outside();
 	void ShowLights();
 	void ShowLoose();
 	void ShowMirrors();

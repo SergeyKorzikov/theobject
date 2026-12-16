@@ -510,6 +510,8 @@ struct Baker
 	}
 
 	// Direct light of luminous faces at a point. Adds normalised irradiance and its tangential gradient.
+	// Neighbouring nodes use the same pattern of points on an emitter: what is left of the error changes smoothly along a
+	// surface and does not turn into spots.
 	void Direct(const float x[4], const float n[4], int budget, Rng& rng, float out[3], float grad[4]) const
 	{
 		struct C { int e; float w; };
@@ -533,15 +535,14 @@ struct Baker
 		for (int c = 0; c < nc; ++c)
 		{
 			const Emit& e = emits[cand[c].e];
-			float share = (float)budget * cand[c].w / total;
-			int cnt = (int)share;
-			if (rng.F() < share - (float)cnt) ++cnt;
-			float scale;
-			if (share >= 1.0f) scale = 1.0f / (float)MaxT(cnt, 1);
-			else { if (!cnt) continue; scale = 1.0f / share; cnt = 1; }
-			if (!cnt) { cnt = 1; }
-			// rank-1 lattice with a random shift
-			const float s0 = rng.F(), s1 = rng.F(), s2 = rng.F();
+			const float share = (float)budget * cand[c].w / total;
+			const int cnt = MaxT(1, (int)(share + 0.5f));
+			float scale = 1.0f / (float)cnt;
+			// only sources that hardly matter are left to chance
+			if (share < kRare) { const float keep = share / kRare; if (rng.F() > keep) continue; scale = 1.0f / keep; }
+			// rank-1 lattice with a shift that belongs to the emitter
+			Rng own((uint64_t)cand[c].e * 977 + 5);
+			const float s0 = own.F(), s1 = own.F(), s2 = own.F();
 			int made = 0, tries = 0;
 			while (made < cnt && tries < cnt * 60)
 			{
@@ -577,9 +578,19 @@ struct Baker
 	// The same direct light restricted to distances below kNear, where area sampling of a long thin source is useless:
 	// cosine distributed rays of the hemisphere of S3 see it at its true angular size.
 	static constexpr float kNear = 1.0f;
-	void Near(const float x[4], const float fr[3][4], const float n[4], const float ng[4], int rays, Rng& rng, float out[3], float grad[4]) const
+	static constexpr float kRare = 0.12f;
+	void Near(const float x[4], const float fr[3][4], const float n[4], const float ng[4], int rays, float out[3], float grad[4]) const
 	{
-		const float s0 = rng.F(), s1 = rng.F(), s2 = rng.F();
+		bool close = false;
+		for (size_t i = 0; i < emits.size() && !close; ++i)
+		{
+			float r2 = 0;
+			for (int k = 0; k < 4; ++k) { const float q = emits[i].c[k] - x[k]; r2 += q * q; }
+			const float reach = emits[i].rad + kNear;
+			close = r2 < reach * reach;
+		}
+		if (!close) return;
+		const float s0 = 0.31f, s1 = 0.57f, s2 = 0.83f;
 		int used = 0;
 		float sum[3] = {0, 0, 0}, g[4] = {0, 0, 0, 0};
 		for (int r = 0; r < rays; ++r)
@@ -615,6 +626,36 @@ struct Baker
 
 	static void Frame(const Facet& f, const float n[4], float fr[3][4])
 	{
+		if (f.smooth >= 0)
+		{
+			// the shortest turn that brings the pole to the normal carries the fixed axes along
+			static const float pole[4] = {0.31f, -0.64f, 0.48f, 0.515f};
+			float p[4], l = 0, c = 0;
+			for (int k = 0; k < 4; ++k) l += pole[k] * pole[k];
+			l = 1.0f / std::sqrt(l);
+			for (int k = 0; k < 4; ++k) { p[k] = pole[k] * l; c += p[k] * n[k]; }
+			if (c > -0.98f)
+			{
+				// tangent axes at the pole
+				float a[3][4];
+				for (int j = 0; j < 3; ++j)
+				{
+					for (int k = 0; k < 4; ++k) a[j][k] = (k == j ? 1.0f : 0.0f);
+					float d = p[j];
+					for (int k = 0; k < 4; ++k) a[j][k] -= p[k] * d;
+					for (int q = 0; q < j; ++q) { d = 0; for (int k = 0; k < 4; ++k) d += a[j][k] * a[q][k]; for (int k = 0; k < 4; ++k) a[j][k] -= a[q][k] * d; }
+					d = 0;
+					for (int k = 0; k < 4; ++k) d += a[j][k] * a[j][k];
+					d = 1.0f / std::sqrt(d);
+					for (int k = 0; k < 4; ++k) a[j][k] *= d;
+					// rotation in the plane (p, n): v - (v.n)/(1+c) (p+n) for v orthogonal to p
+					float vn = 0;
+					for (int k = 0; k < 4; ++k) vn += a[j][k] * n[k];
+					for (int k = 0; k < 4; ++k) fr[j][k] = a[j][k] - vn / (1.0f + c) * (p[k] + n[k]);
+				}
+				return;
+			}
+		}
 		for (int j = 0; j < 3; ++j)
 		{
 			float dn = 0;
@@ -712,7 +753,7 @@ struct Baker
 			float fr[3][4], ng[4];
 			Frame(f, n, fr);
 			for (int k = 0; k < 4; ++k) ng[k] = (float)f.n.v[k];
-			Near(s.x, fr, n, ng, nee * 2, rng, &D[(size_t)s.node * 3], g);
+			Near(s.x, fr, n, ng, MaxT(512, nee * 8), &D[(size_t)s.node * 3], g);
 			for (int j = 0; j < 3; ++j)
 			{
 				float q = 0;
@@ -734,7 +775,7 @@ struct Baker
 			Parallel(samples.size(), [&](size_t i) {
 				const Sample& s = samples[i];
 				const Facet& f = w.facets[s.facet];
-				Rng rng((uint64_t)s.node * 31 + 1000003ULL * (uint64_t)(b + 1));
+				Rng rng(1000003ULL * (uint64_t)(b + 1));
 				float sum[3] = {0, 0, 0}, g[4] = {0, 0, 0, 0};
 				const float s0 = rng.F(), s1 = rng.F(), s2 = rng.F();
 				float fr[3][4];
@@ -755,13 +796,15 @@ struct Baker
 					if (last)
 					{
 						const float l = (L[0] * .3f + L[1] * .55f + L[2] * .15f) / MaxT(up, 0.4f);
-						for (int j = 0; j < 3; ++j) for (int k = 0; k < 4; ++k) g[j] += l * d[k] * fr[j][k];
+						for (int j = 0; j < 3; ++j) for (int k = 0; k < 4; ++k) g[j] += l * d[k] * (float)f.t[j].v[k];
 					}
 				}
 				for (int k = 0; k < 3; ++k) I2[(size_t)s.node * 3 + k] = sum[k] / (float)MaxT(used, 1);
 				if (last) for (int k = 0; k < 3; ++k) G[(size_t)s.node * 3 + k] = g[k] / (float)MaxT(used, 1);
 			});
-			Fill(I2, last ? 2 : 2);
+			Weld(I2);
+			SmoothCurves(I2, 3);
+			Fill(I2, 2);
 			if (last) Fill(G, 2);
 			I.swap(I2);
 		}
@@ -786,13 +829,48 @@ struct Baker
 			}
 		}
 		welds.clear();
+		weldFacet.clear();
 		for (std::map<std::array<int, 4>, std::vector<std::pair<uint32_t, int>>>::iterator it = at.begin(); it != at.end(); ++it)
 		{
 			if (it->second.size() < 2) continue;
 			std::vector<uint32_t> g;
+			std::vector<int> gf;
 			const Vec4 n0 = w.facets[it->second[0].second].n;
-			for (size_t i = 0; i < it->second.size(); ++i) if (w.facets[it->second[i].second].n.Dot(n0) > .7) g.push_back(it->second[i].first);
-			if (g.size() > 1) welds.push_back(g);
+			for (size_t i = 0; i < it->second.size(); ++i) if (w.facets[it->second[i].second].n.Dot(n0) > .7) { g.push_back(it->second[i].first); gf.push_back(it->second[i].second); }
+			if (g.size() > 1) { welds.push_back(g); weldFacet.push_back(gf); }
+		}
+	}
+	// Averages along a curved surface, whose segments are only two nodes wide and share their edges.
+	void SmoothCurves(std::vector<float>& buf, int times) const
+	{
+		std::vector<float> next(welds.size() * 3);
+		for (int it = 0; it < times; ++it)
+		{
+			for (size_t i = 0; i < welds.size(); ++i)
+			{
+				float s[3] = {0, 0, 0}, c = 0;
+				for (size_t j = 0; j < welds[i].size(); ++j)
+				{
+					const uint32_t node = welds[i][j];
+					const Facet& f = w.facets[weldFacet[i][j]];
+					const uint32_t k0 = node - start[weldFacet[i][j]];
+					const int st[3] = {1, f.dim[0], f.dim[0] * f.dim[1]};
+					for (int ax = 0; ax < 3; ++ax)
+					{
+						if (f.dim[ax] != 2) continue;
+						const int at = (int)((k0 / (uint32_t)st[ax]) % 2u);
+						const uint32_t o = at ? node - (uint32_t)st[ax] : node + (uint32_t)st[ax];
+						if (!valid[o]) continue;
+						for (int k = 0; k < 3; ++k) s[k] += buf[(size_t)o * 3 + k];
+						c += 1;
+					}
+				}
+				const float* v = &buf[(size_t)welds[i][0] * 3];
+				for (int k = 0; k < 3; ++k) next[i * 3 + k] = c > 0 ? 0.5f * v[k] + 0.5f * s[k] / c : v[k];
+			}
+			for (size_t i = 0; i < welds.size(); ++i)
+				for (size_t j = 0; j < welds[i].size(); ++j)
+					for (int k = 0; k < 3; ++k) buf[(size_t)welds[i][j] * 3 + k] = next[i * 3 + k];
 		}
 	}
 	void Weld(std::vector<float>& buf) const
@@ -807,6 +885,7 @@ struct Baker
 			}
 	}
 	std::vector<std::vector<uint32_t>> welds;
+	std::vector<std::vector<int>> weldFacet;
 
 	// Blur inside the hyperface and dilate into nodes without geometry.
 	void Fill(std::vector<float>& buf, int blur)

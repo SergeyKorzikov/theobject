@@ -5,6 +5,7 @@
 #include "AssetRegistryModule.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
+#include "Misc/SecureHash.h"
 #include "UObject/Package.h"
 
 namespace TOContent
@@ -15,6 +16,24 @@ namespace TOContent
 	FString SourceDir()
 	{
 		return FPaths::ProjectDir() / TEXT("SourceAssets");
+	}
+
+	FGuid StableId(const void* Data, int64 Size, const FString& Name)
+	{
+		FMD5 Digest;
+		const FTCHARToUTF8 Utf8(*Name);
+		Digest.Update((const uint8*)Utf8.Get(), Utf8.Length());
+		Digest.Update((const uint8*)Data, Size);
+		uint8 Bytes[16];
+		Digest.Final(Bytes);
+		uint32 Words[4];
+		FMemory::Memcpy(Words, Bytes, 16);
+		return FGuid(Words[0], Words[1], Words[2], Words[3]);
+	}
+
+	FGuid StableId(const FString& Text)
+	{
+		return StableId("", 0, Text);
 	}
 
 	UPackage* NewPackage(const FString& Path)
