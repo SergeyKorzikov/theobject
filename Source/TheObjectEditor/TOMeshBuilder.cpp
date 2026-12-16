@@ -72,7 +72,7 @@ void TOContent::BuildMeshes()
 	const float LightMax = 1.8f;
 	FReader In(Bytes);
 	const uint8* Magic = In.Take(4);
-	if (!Magic || FMemory::Memcmp(Magic, "TOMS", 4) != 0)
+	if (!Magic || FMemory::Memcmp(Magic, "TOM2", 4) != 0)
 	{
 		UE_LOG(LogTOContent, Error, TEXT("epilogue.tom has a wrong format"));
 		++Errors;
@@ -98,16 +98,24 @@ void TOContent::BuildMeshes()
 		{
 			const FString Slot = In.Name();
 			const uint32 Vertices = In.Word(), Triangles = In.Word();
-			TArray<float> P, N, U, L, W;
+			TArray<float> P, N, U, L, W, U2;
 			In.Floats(P, Vertices * 3);
 			In.Floats(N, Vertices * 3);
 			In.Floats(U, Vertices * 2);
 			In.Floats(L, Vertices * 3);
 			In.Floats(W, Vertices);
+			if (In.Word())
+			{
+				In.Floats(U2, Vertices * 2);
+			}
 			const uint8* Index = In.Take((int64)Triangles * 12);
 			if (!In.bOk)
 			{
 				break;
+			}
+			if (U2.Num() && Uvs.GetNumIndices() < 2)
+			{
+				Uvs.SetNumIndices(2);
 			}
 			const FString Short = Slot.StartsWith(TEXT("Rock")) ? FString(TEXT("Rock")) : Slot;
 			UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/TheObject/Materials/MI_Site_%s.MI_Site_%s"), *Short, *Short));
@@ -129,6 +137,10 @@ void TOContent::BuildMeshes()
 				const FVertexInstanceID Corner = Body->CreateVertexInstance(Vertex);
 				Normals[Corner] = FVector(N[i * 3 + 2], N[i * 3], N[i * 3 + 1]);
 				Uvs.Set(Corner, 0, FVector2D(U[i * 2], U[i * 2 + 1]));
+				if (U2.Num())
+				{
+					Uvs.Set(Corner, 1, FVector2D(U2[i * 2], U2[i * 2 + 1]));
+				}
 				FVector4 C(0, 0, 0, FMath::Clamp(W[i], 0.f, 1.f));
 				for (int32 k = 0; k < 3; ++k)
 				{

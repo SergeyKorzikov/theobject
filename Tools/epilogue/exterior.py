@@ -413,6 +413,8 @@ def ground():
     g = 0.95 * np.clip((edge - 0.5) / 2.2, 0, 1) - 1.6 * np.clip(mound(X, Z) * 4, 0, 1) - 0.55 * np.clip(1 - np.abs(d_f - 0.4) / 1.4, 0, 1)
     g = np.clip(g + 0.55 * (noise(X, Z, 0.45, 7) - 0.5) + 0.35 * (noise(X, Z, 1.7, 8) - 0.5), 0, 1)
     g[d_f < 0] = 0
+    below = np.clip((-Z - 49.6) / 2.2, 0, 1) * np.clip((73.0 + Z) / 3.0, 0, 1)
+    g = g * (1 - .88 * below)
     P2 = np.swapaxes(P, 0, 1)
     t.grid('SiteGround', P2, np.stack([P2[..., 0], P2[..., 2]], -1), np.swapaxes(N, 0, 1), np.swapaxes(g, 0, 1))
     return t, (xs, zs, g)
@@ -524,8 +526,8 @@ def place():
         put('Grass%d' % rng.randint(1, 4), (x, float(height(np.array(x), np.array(z))), z), rng.rand() * 360, 0.75 + 0.65 * rng.rand())
     # forest: rows behind the square, groves at the sides, a distant line all around
     T = []
-    def tree(x, z, h, kinds, sink=0.1):
-        T.append((x, z, h, kinds[rng.randint(len(kinds))], sink))
+    def tree(x, z, h, kinds, sink=0.1, foot=1.0, top=1.0):
+        T.append((x, z, h, kinds[rng.randint(len(kinds))], sink, foot, top))
     allk = (0, 1, 2, 3, 4, 5, 6, 7)
     def behind(x, z0):
         """First place behind the fence for a given x."""
@@ -551,8 +553,53 @@ def place():
     for i in range(84):
         s = -1 if i % 2 else 1
         tree(s * (118 + 26 * rng.rand()), -98 + 112 * rng.rand(), 12 + 6 * rng.rand(), allk, .08 + .42 * rng.rand())
-    I['Trees'] = [[round(float(v), 3) for v in (x, -h * q, z, h)] + [int(k)] for (x, z, h, k, q) in T]
+    belt(put, tree, allk)
+    I['Trees'] = [[round(float(v), 3) for v in (x, -h * q, z, h)] + [int(k), a, b] for (x, z, h, k, q, a, b) in T]
     return I
+
+
+def belt(put, card, allk):
+    """Forest belt along the whole road on the side opposite to the tower, and the roadside trees beyond the square.
+    Near the observer the trees and shrubs are bodies, far away they are pictures."""
+    r = np.random.RandomState(77)
+    y = lambda x, z: float(height(np.array(x), np.array(z)))
+    broad = (2, 3, 4, 6, 2, 3, 5, 4)
+    kinds, share = ('TreeA', 'TreeB', 'TreeC', 'TreeD', 'TreeE'), (.30, .24, .20, .13, .13)
+    for row, (z0, step, jz) in enumerate(((-51.9, 3.3, .45), (-55.3, 3.5, .7), (-59.0, 3.9, .8))):
+        x = -232 + row * 1.3
+        while x < 232:
+            x += step * r.uniform(.62, 1.42)
+            z = z0 + r.normal() * jz
+            near = -70 + row * 8 < x < 52 - row * 8
+            if near:
+                k = kinds[r.choice(5, p=share)]
+                put(k, (x, y(x, z), z), r.rand() * 360, r.uniform(.80, 1.12))
+            else:
+                card(x, z, r.uniform(10.5, 16.5), broad, .02 * r.rand(), .50 - .08 * row, 1.0)
+    # shrubs close the edge towards the road
+    x = -74.0
+    while x < 56:
+        x += r.uniform(.7, 2.3)
+        z = -50.2 - 1.1 * r.rand() if r.rand() < .72 else -52.5 - 4 * r.rand()
+        put(('BushA', 'BushB', 'BushC')[r.choice(3, p=(.4, .35, .25))], (x, y(x, z), z), r.rand() * 360, r.uniform(.65, 1.15))
+    for s, x0 in ((-1, 74), (1, 56)):
+        x = float(x0)
+        while x < 232:
+            x += r.uniform(1.5, 4.0)
+            card(s * x, -50.6 - 1.5 * r.rand(), r.uniform(3.2, 6.5), (2, 4, 6, 5), .30 + .2 * r.rand(), .65, 1.0)
+    # depth of the belt
+    for z0 in (-62.5, -66.0, -70.0):
+        x = -235.0
+        while x < 235:
+            x += r.uniform(2.2, 5.0)
+            card(x, z0 + r.normal() * .9, r.uniform(10, 16), broad + (0, 7), .03 + .12 * r.rand() * (r.rand() < .4), .34, .85)
+    # the other side of the road: trees begin beyond the square and lead to the forest
+    for s, x0 in ((-1, 66), (1, 60)):
+        for row in range(5):
+            x = x0 + 5 * row + 4 * r.rand()
+            while x < 236:
+                x += r.uniform(2.6, 5.2)
+                card(s * x, -25.5 + 5.0 * row + r.normal() * .8, r.uniform(9.5, 16), broad if row < 2 else allk, .03 + .25 * r.rand() * (r.rand() < .35), .60, 1.0)
 
 
 def walls():
@@ -564,7 +611,7 @@ def walls():
     east = C0 + (C1 - C0) * 0.72 + n0 * 0.85
     west = C0 + (C3 - C0) * 0.30 + n1 * 0.85
     g = [world(-13 + a, -21.3 + b) for (a, b) in ((-1.9, 0.4), (-1.9, -1.9), (1.9, -1.9), (1.9, 0.4))]
-    outer = [p(west), p(q0), p(g[0]), p(g[1]), p(g[2]), p(g[3]), p(east), [float(p(east)[0]) + 0.4, -49.0], [-36.0, -49.0], [-36.0, float(p(west)[1])], p(west)]
+    outer = [p(west), p(q0), p(g[0]), p(g[1]), p(g[2]), p(g[3]), p(east), [float(p(east)[0]) + 0.4, -49.5], [-36.0, -49.5], [-36.0, float(p(west)[1])], p(west)]
     heap = [[-4.5 + 9.3 * math.cos(a), -31.2 + 1.25 * math.sin(a)] for a in np.linspace(0, 2 * math.pi, 15)]
     return [outer, [[round(v, 3) for v in q] for q in heap]]
 
@@ -588,7 +635,8 @@ def unique():
 
 
 def modules():
-    return [fence(), coil(), lamp(), block(), clump(1), clump(2), clump(3)]
+    import belt as trees_of_the_belt
+    return [fence(), coil(), lamp(), block(), clump(1), clump(2), clump(3)] + trees_of_the_belt.modules()
 
 
 if __name__ == '__main__':

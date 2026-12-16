@@ -14,7 +14,7 @@ import numpy as np
 
 import dusk
 import exterior
-from matter import GRASS, GROUND2, LIGHT_MAX, MATTER, TREE_GAIN
+from matter import GRASS, GROUND2, LEAVES, LIGHT_MAX, MATTER, TREE_GAIN
 
 PH, TREES = sys.argv[1], sys.argv[2]
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -94,7 +94,7 @@ def collect():
 
 
 # ------------------------------------------------------------------------------------------------ blender side
-AVG = dict(TowerConcrete=.36, TowerSteel=.42, SiteGravel=.24, Asphalt=.12, SiteGround=.08, GateConcrete=.33, BarnWall=.36, BarnRoof=.3, Rock=.2)
+AVG = dict(Bark=.11, BarkBirch=.50, TowerConcrete=.36, TowerSteel=.42, SiteGravel=.24, Asphalt=.12, SiteGround=.08, GateConcrete=.33, BarnWall=.36, BarnRoof=.3, Rock=.2)
 
 
 def diffuse(name, color):
@@ -105,6 +105,53 @@ def diffuse(name, color):
     d, o = nt.nodes.new('ShaderNodeBsdfDiffuse'), nt.nodes.new('ShaderNodeOutputMaterial')
     d.inputs['Color'].default_value = (*color, 1)
     nt.links.new(d.outputs[0], o.inputs['Surface'])
+    return m
+
+
+def leaf_material(name, emissive):
+    """Sprays of leaves: cut out by the alpha of the sheet; two tints are mixed by the spray and by the tree."""
+    m = bpy.data.materials.new(('E' if emissive else 'L') + name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    L, new = nt.links.new, nt.nodes.new
+    uv, mp, t = new('ShaderNodeUVMap'), new('ShaderNodeMapping'), new('ShaderNodeTexImage')
+    uv.uv_map = 'UVMap'
+    mp.inputs['Location'].default_value, mp.inputs['Scale'].default_value = (0, 1, 0), (1, -1, 1)
+    t.image = image(os.path.join(TEX, 'T_SiteLeaves_BCA.png'))
+    L(uv.outputs[0], mp.inputs[0])
+    L(mp.outputs[0], t.inputs[0])
+    o, tr, mx = new('ShaderNodeOutputMaterial'), new('ShaderNodeBsdfTransparent'), new('ShaderNodeMixShader')
+    a, b = MATTER[name][2], LEAVES[name]
+    if emissive:
+        at, oi, ad, tn, m1, m2, lg, s = (new('ShaderNode' + k) for k in ('Attribute', 'ObjectInfo', 'Math', 'Mix', 'Mix', 'Mix', 'VertexColor', 'Emission'))
+        at.attribute_name, lg.layer_name = 'mix', 'Light'
+        ad.operation = 'MULTIPLY_ADD'
+        ad.inputs[1].default_value, ad.use_clamp = .6, True
+        L(oi.outputs['Random'], ad.inputs[0])
+        sb = new('ShaderNodeMath')
+        sb.operation = 'ADD'
+        sb.inputs[1].default_value = -.3
+        L(at.outputs['Fac'], sb.inputs[0])
+        L(sb.outputs[0], ad.inputs[2])
+        for q in (tn, m1, m2):
+            q.data_type = 'RGBA'
+        m1.blend_type = m2.blend_type = 'MULTIPLY'
+        m1.inputs[0].default_value = m2.inputs[0].default_value = 1
+        tn.inputs[6].default_value, tn.inputs[7].default_value = (*a, 1), (*b, 1)
+        L(ad.outputs[0], tn.inputs[0])
+        L(tn.outputs[2], m1.inputs[6])
+        L(t.outputs['Color'], m1.inputs[7])
+        L(m1.outputs[2], m2.inputs[6])
+        L(lg.outputs[0], m2.inputs[7])
+        L(m2.outputs[2], s.inputs[0])
+    else:
+        s = new('ShaderNodeBsdfDiffuse')
+        s.inputs['Color'].default_value = (*(.30 * (p + q) / 2 for p, q in zip(a, b)), 1)
+    L(t.outputs['Alpha'], mx.inputs['Fac'])
+    L(tr.outputs[0], mx.inputs[1])
+    L(s.outputs[0], mx.inputs[2])
+    L(mx.outputs[0], o.inputs['Surface'])
     return m
 
 
@@ -125,6 +172,10 @@ def blender_mesh(name, parts, mats):
     me.update()
     N = np.concatenate([p[2] for p in parts])[:, [0, 2, 1]]
     me.normals_split_custom_set_from_vertices(N.tolist())
+    uv = me.uv_layers.new(name='UVMap')
+    li = np.zeros(len(me.loops), np.int32)
+    me.loops.foreach_get('vertex_index', li)
+    uv.data.foreach_set('uv', np.concatenate([p[3] for p in parts])[li].astype(np.float32).ravel())
     return me
 
 
@@ -141,8 +192,8 @@ def put(coll, me, it, name):
 def tree_quads(I):
     """One quad per tree, turned to the place of the observer, near ones first."""
     fill = json.load(open(os.path.join(TREES, 'trees.json')))
-    V, F, U = [], [], []
-    for x, y, z, h, k in sorted(I['Trees'], key=lambda t: math.hypot(t[0] - exterior.SPAWN[0], t[2] - exterior.SPAWN[1])):
+    V, F, U, S = [], [], [], []
+    for x, y, z, h, k, foot, top in sorted(I['Trees'], key=lambda t: math.hypot(t[0] - exterior.SPAWN[0], t[2] - exterior.SPAWN[1])):
         d = np.array([x - exterior.SPAWN[0], z - exterior.SPAWN[1]])
         d /= np.linalg.norm(d)
         r = np.array([d[1], -d[0]])
@@ -152,12 +203,13 @@ def tree_quads(I):
         for (sx, sy) in ((-1, 0), (1, 0), (1, 1), (-1, 1)):
             V.append((x + r[0] * w * sx, z + r[1] * w * sx, y + H * sy - 0.15))
             U.append(((k % 4 + (sx + 1) / 2) / 4, 1 - (k // 4 + 1 - sy) / 2))
+            S.append(top if sy else foot)
         F.append((b, b + 1, b + 2, b + 3))
-    return V, F, U
+    return V, F, U, S
 
 
 def tree_cards(coll, I, mat_of):
-    V, F, U = tree_quads(I)
+    V, F, U, S = tree_quads(I)
     me = bpy.data.meshes.new('Trees')
     me.from_pydata(V, [], F)
     uv = me.uv_layers.new(name='UVMap')
@@ -165,6 +217,8 @@ def tree_cards(coll, I, mat_of):
         for l, v in zip(p.loop_indices, p.vertices):
             uv.data[l].uv = U[v]
     me.materials.append(mat_of)
+    ca = me.color_attributes.new('Light', 'FLOAT_COLOR', 'POINT')
+    ca.data.foreach_set('color', np.repeat(np.array(S)[:, None], 4, 1).astype(np.float32).ravel())
     me.update()
     o = bpy.data.objects.new('Trees', me)
     coll.objects.link(o)
@@ -188,7 +242,12 @@ def tree_material(emissive):
     t.image = image(os.path.join(TEX, 'T_SiteTrees_BCA.png'))
     s = nt.nodes.new('ShaderNodeEmission' if emissive else 'ShaderNodeBsdfDiffuse')
     if emissive:
-        L(t.outputs['Color'], s.inputs['Color'])
+        sh, ml = nt.nodes.new('ShaderNodeVertexColor'), nt.nodes.new('ShaderNodeMix')
+        sh.layer_name, ml.data_type, ml.blend_type = 'Light', 'RGBA', 'MULTIPLY'
+        ml.inputs[0].default_value = 1
+        L(t.outputs['Color'], ml.inputs[6])
+        L(sh.outputs[0], ml.inputs[7])
+        L(ml.outputs[2], s.inputs['Color'])
         s.inputs['Strength'].default_value = TREE_GAIN
     else:
         s.inputs['Color'].default_value = (.04, .05, .025, 1)
@@ -210,7 +269,7 @@ def bake_light(M, I):
     mats = {}
     for k, (tex, per, tint) in MATTER.items():
         a = AVG.get(k)
-        mats[k] = diffuse(k, (a, a * .99, a * .95) if a else tuple(min(.8, c) for c in tint))
+        mats[k] = leaf_material(k, False) if k in LEAVES else diffuse(k, (a, a * .99, a * .95) if a else tuple(min(.8, c) for c in tint))
     base, objs = {}, {}
     for name, parts in M.items():
         if name.startswith('Grass'):
@@ -220,12 +279,32 @@ def bake_light(M, I):
             objs.setdefault(name, []).append(put(coll, base[name], it, '%s.%d' % (name, i)))
     tree_cards(coll, I, tree_material(False))
     light = {}
-    pick = dict(FencePanel=22, RazorCoil=22, Lamp=7, Block=10, Rock0=2, Rock1=2, Rock2=2)
+    nearest = lambda n: int(np.argmin([math.hypot(it[0] - exterior.SPAWN[0], it[2] + 53.5) for it in I[n]]))
+    pick = dict({n: nearest(n) for n in I if n.startswith(('Tree', 'Bush')) and n != 'Trees'}, FencePanel=22, RazorCoil=22, Lamp=7, Block=10, Rock0=2, Rock1=2, Rock2=2)
     for name in base:
         t0 = time.time()
         o = objs[name][min(pick.get(name, 0), len(objs[name]) - 1)]
-        me = o.data.copy()          # a representative of the module gets its own copy
-        o.data = me
+        soft = name.startswith(('Tree', 'Bush'))
+        if soft:
+            # the corners of a spray are transparent: tiny plates at the vertices measure the light between the leaves
+            P, N = np.concatenate([p[1] for p in M[name]])[:, [0, 2, 1]], np.concatenate([p[2] for p in M[name]])[:, [0, 2, 1]]
+            s1 = np.cross(N, np.where(np.abs(N[:, 2:]) < .9, [[0, 0, 1.0]], [[1.0, 0, 0]]))
+            s1 /= np.linalg.norm(s1, axis=1, keepdims=True)
+            s2 = np.cross(N, s1)
+            Q = np.stack([P + N * .03 + (s1 * math.cos(a) + s2 * math.sin(a)) * .006 for a in (0, 2.0944, 4.1888)], 1).reshape(-1, 3)
+            Q = np.concatenate([Q, np.stack([P - N * .03 + (s1 * math.cos(a) + s2 * math.sin(a)) * .006 for a in (0, 4.1888, 2.0944)], 1).reshape(-1, 3)])
+            me = bpy.data.meshes.new('plates')
+            me.from_pydata(Q.tolist(), [], np.arange(len(Q)).reshape(-1, 3).tolist())
+            me.materials.append(diffuse('plate', (.3, .3, .3)))
+            me.update()
+            q = bpy.data.objects.new('plates', me)
+            q.matrix_world = o.matrix_world
+            q.location, q.rotation_euler, q.scale = o.location, o.rotation_euler, o.scale
+            coll.objects.link(q)
+            o = q
+        else:
+            me = o.data.copy()          # a representative of the module gets its own copy
+            o.data = me
         ca = me.color_attributes.new('Light', 'FLOAT_COLOR', 'POINT')
         me.color_attributes.active_color = ca
         bpy.ops.object.select_all(action='DESELECT')
@@ -235,6 +314,12 @@ def bake_light(M, I):
         a = np.zeros(len(me.vertices) * 4, np.float32)
         ca.data.foreach_get('color', a)
         light[name] = a.reshape(-1, 4)[:, :3]
+        if soft:
+            both = light[name].reshape(2, -1, 3, 3).mean(2)
+            thin = np.concatenate([np.full((len(p[1]), 1), .42 if p[0] in LEAVES else 0.0) for p in M[name]])
+            e = both[0] * (1 - thin) + both[1] * thin        # leaves let a part of the light through
+            light[name] = .74 * (np.maximum(e, 1e-4) / .55) ** .62      # the eye follows into the shade
+            bpy.data.objects.remove(o, do_unlink=True)
         print('light %-11s %6d vertices  mean %s  %.1f s' % (name, len(a) // 4, light[name].mean(0).round(3), time.time() - t0), flush=True)
     return light
 
@@ -324,14 +409,10 @@ def pictures(M, I, light, views):
     s = dusk.scene(int(opt('--pspp', '16')))
     dusk.sky(s, dusk.SKY, 1.0, 0.0)
     s.cycles.max_bounces = 0
-    mats = {k: emission(k, v) for k, v in MATTER.items() if k != 'Trees'}
+    mats = {k: leaf_material(k, True) if k in LEAVES else emission(k, v) for k, v in MATTER.items() if k != 'Trees'}
     for name, parts in M.items():
         me = blender_mesh(name, parts, mats)
-        uv = me.uv_layers.new(name='UVMap')
         U, X = np.concatenate([p[3] for p in parts]), np.concatenate([p[4] for p in parts])[:, 0]
-        li = np.zeros(len(me.loops), np.int32)
-        me.loops.foreach_get('vertex_index', li)
-        uv.data.foreach_set('uv', U[li].astype(np.float32).ravel())
         ca = me.color_attributes.new('Light', 'FLOAT_COLOR', 'POINT')
         ca.data.foreach_set('color', np.concatenate([light[name], np.ones((len(U), 1))], 1).astype(np.float32).ravel())
         at = me.attributes.new('mix', 'FLOAT', 'POINT')
@@ -367,14 +448,15 @@ def pictures(M, I, light, views):
 # ------------------------------------------------------------------------------------------------ export
 def export(M, I, light):
     M, light = dict(M), dict(light)
-    V, F, U = tree_quads(I)
+    V, F, U, S = tree_quads(I)
     P = np.array(V)[:, [0, 2, 1]]
     top = np.tile([0, 0, 1, 1], len(F))[:, None].astype(float)
+    foot = np.repeat((P[0::4] + P[1::4])[:, [0, 2]] / 2, 4, 0)          # the engine turns every card around its foot towards the camera
     M['Trees'] = [('Trees', P, np.tile([0, 0, -1.0], (len(P), 1)), np.array([(u, 1 - v) for u, v in U]), top, np.concatenate([[(a, b, c), (a, c, d)] for a, b, c, d in F]))]
     M['Sky'] = exterior.sky_dome().arrays()
-    light['Trees'], light['Sky'] = np.ones((len(P), 3)), np.ones((len(M['Sky'][0][1]), 3))
+    light['Trees'], light['Sky'] = np.repeat(np.array(S)[:, None], 3, 1), np.ones((len(M['Sky'][0][1]), 3))
     with open(os.path.join(ROOT, 'SourceAssets', 'epilogue.tom'), 'wb') as f:
-        f.write(b'TOMS' + struct.pack('<I', len(M)))
+        f.write(b'TOM2' + struct.pack('<I', len(M)))
         for name, parts in M.items():
             f.write(struct.pack('<I', len(name)) + name.encode() + struct.pack('<I', len(parts)))
             k = 0
@@ -382,6 +464,9 @@ def export(M, I, light):
                 f.write(struct.pack('<I', len(m)) + m.encode() + struct.pack('<II', len(P), len(F)))
                 for a in (P, N, U, light[name][k:k + len(P)], X):
                     f.write(np.asarray(a, '<f4').tobytes())
+                f.write(struct.pack('<I', 1 if name == 'Trees' else 0))
+                if name == 'Trees':
+                    f.write(np.asarray(foot, '<f4').tobytes())
                 f.write(np.asarray(F, '<u4').tobytes())
                 k += len(P)
     fill = json.load(open(os.path.join(TREES, 'trees.json')))
@@ -394,7 +479,7 @@ def export(M, I, light):
              tower=[round(float(v), 3) for v in (tw[0], 16.0, tw[2])], place=place)
     with open(os.path.join(ROOT, 'Data', 'Production', 'EPILOGUE.json'), 'w') as f:
         json.dump(d, f, separators=(',', ':'))
-    json.dump(dict(materials={k: dict(tex=v[0], period=v[1], tint=list(v[2])) for k, v in MATTER.items()}, grass=GRASS, treeGain=TREE_GAIN, lightMax=LIGHT_MAX, ground2=list(GROUND2), sky=[[e, list(c)] for e, c in dusk.SKY]),
+    json.dump(dict(materials={k: dict(tex=v[0], period=v[1], tint=list(v[2]), **(dict(tint2=list(LEAVES[k])) if k in LEAVES else {})) for k, v in MATTER.items()}, grass=GRASS, treeGain=TREE_GAIN, lightMax=LIGHT_MAX, ground2=list(GROUND2), sky=[[e, list(c)] for e, c in dusk.SKY]),
               open(os.path.join(ROOT, 'SourceAssets', 'epilogue.json'), 'w'), indent=1)
     print('exported', sum(len(p[5]) for q in M.values() for p in q), 'triangles of meshes')
 
@@ -449,6 +534,10 @@ if __name__ == '__main__':
                  right=('right', (sx, 1.62, sz), (sx + 30, 5, sz + 12), 90, 960, 540),
                  back=('back', (sx, 1.62, sz), (sx + 4, 3, sz - 30), 90, 960, 540),
                  fence=('fence', (-6.0, 1.62, -33.0), (-1, 9.0, -8), 90, 960, 540),
+                 belt=('belt', (sx, 1.62, sz), (sx - 6, 4.2, sz - 14), 76, 1280, 720),
+                 along=('along', (sx, 1.62, sz), (sx + 30, 3.5, sz - 9), 76, 1280, 720),
+                 west=('west', (sx, 1.62, sz), (sx - 30, 3.5, sz - 5), 76, 1280, 720),
+                 edge=('edge', (-2.0, 1.62, -48.6), (4.0, 3.6, -56), 76, 1280, 720),
                  plan=('plan', (0, 92, -2), (0, 0, -1.9), 60, 900, 900))
         want = opt('--views', 'front,photo,plan').split(',')
         pictures(M, I, light, [V[v] for v in want])

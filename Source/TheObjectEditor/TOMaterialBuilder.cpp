@@ -164,8 +164,9 @@ struct FMaster
 		FPropertyChangedEvent Event(Changed);
 		Node->PostEditChangeProperty(Event);
 	}
-	// Slow movement in the wind; the weight is the alpha of the vertex colour.
-	void Sway(float Reach, float Power)
+	// Slow movement in the wind; the weight is the alpha of the vertex colour (Power > 0) or constant.
+	// A picture of a tree is first turned around its foot towards the camera.
+	void Sway(float Reach, float Power, bool bPicture = false)
 	{
 		UMaterialExpressionCustom* Wind = Add<UMaterialExpressionCustom>(-200, 400);
 		Wind->Inputs.Empty();
@@ -181,8 +182,26 @@ struct FMaster
 		Clock.InputName = TEXT("Clock");
 		Clock.Input.Connect(0, P);
 		Wind->Inputs.Add(Clock);
-		Wind->Code = FString::Printf(TEXT("const float2 At = GetWorldPosition(Parameters).xy * 0.01f;\nconst float A = Clock * 1.3f + dot(At, float2(0.31f, 0.17f)), B = Clock * 2.7f + dot(At, float2(0.9f, 1.7f));\n")
-			TEXT("return float3(sin(A) * 0.8f + sin(B) * 0.35f, cos(A * 0.83f) * 0.7f + sin(B * 1.1f) * 0.3f, 0.0f) * (pow(saturate(Weight), %f) * %f);"), Power, Reach);
+		FString Turn;
+		if (bPicture)
+		{
+			for (int32 i = 0; i < 2; ++i)
+			{
+				UMaterialExpressionTextureCoordinate* Uv = Add<UMaterialExpressionTextureCoordinate>(-700, 400 + 80 * i);
+				Uv->CoordinateIndex = i;
+				FCustomInput Item;
+				Item.InputName = i ? TEXT("Foot") : TEXT("Cell");
+				Item.Input.Connect(0, Uv);
+				Wind->Inputs.Add(Item);
+			}
+			Turn = TEXT("const float2 Here = GetWorldPosition(Parameters).xy, Base = Foot.yx * 100.0f;\n")
+				TEXT("const float2 ToEye = normalize(ResolvedView.WorldCameraOrigin.xy - Base + float2(0.01f, 0.0f));\n")
+				TEXT("const float Side = length(Here - Base) * (frac(Cell.x * 4.0f + 0.001f) < 0.5f ? -1.0f : 1.0f);\n")
+				TEXT("const float3 Turned = float3(Base + float2(ToEye.y, -ToEye.x) * Side - Here, 0.0f);\n");
+		}
+		Wind->Code = Turn + FString::Printf(TEXT("const float2 At = GetWorldPosition(Parameters).xy * 0.01f;\nconst float A = Clock * 1.3f + dot(At, float2(0.31f, 0.17f)), B = Clock * 2.7f + dot(At, float2(0.9f, 1.7f));\n")
+			TEXT("const float3 Wave = float3(sin(A) * 0.8f + sin(B) * 0.35f, cos(A * 0.83f) * 0.7f + sin(B * 1.1f) * 0.3f, 0.0f) * (pow(saturate(Weight), %f) * %f);\n"), Power, Reach)
+			+ (bPicture ? TEXT("return Wave + Turned;") : TEXT("return Wave;"));
 		M->WorldPositionOffset.Connect(0, Wind);
 	}
 	void Finish(const FString& Code)
@@ -475,8 +494,29 @@ void BuildSite()
 		A.Rebuild();
 		A.M->EmissiveColor.Connect(0, A.Node);
 		A.M->OpacityMask.Connect(1, A.Node);
-		A.Sway(7.f, 1.f);
-		A.Finish(FString::Printf(TEXT("Cover = 0;\nreturn TOMainTree(Parameters.WorldPosition_CamRelative, UV0, Color, ColorSampler, Parameters.SvPosition, View.StateFrameIndexMod8, %f, Exposure, Cover);"), Number(Root, TEXT("treeGain"), 1)));
+		Light(A);
+		A.Sway(7.f, 1.f, true);
+		A.Finish(FString::Printf(TEXT("Cover = 0;\nreturn TOMainTree(Parameters.WorldPosition_CamRelative, UV0, LightColor * LightColor * %f, Color, ColorSampler, Parameters.SvPosition, View.StateFrameIndexMod8, Exposure, Cover);"), Number(Root, TEXT("treeGain"), 1) * LightMax));
+	}
+	{
+		FMaster A(TEXT("M_SiteLeaves"));
+		Unlit(A);
+		A.M->BlendMode = BLEND_Masked;
+		A.M->OpacityMaskClipValue = 0.0001f;
+		Uv(A);
+		Light(A);
+		A.Texture(TEXT("Color"), Sheet(TEXT("SiteLeaves_BCA")));
+		A.Vector(TEXT("Tint"), FLinearColor(1, 1, 1, 1));
+		A.Vector(TEXT("Tint2"), FLinearColor(1, 1, 1, 1));
+		UClass* PerInstance = FindObjectChecked<UClass>(ANY_PACKAGE, TEXT("MaterialExpressionPerInstanceRandom"));
+		A.Input(TEXT("Random"), A.Add<UMaterialExpression>(-900, 200, PerInstance));
+		A.Global(TEXT("Exposure"));
+		A.Output(TEXT("Cover"), CMOT_Float1);
+		A.Rebuild();
+		A.M->EmissiveColor.Connect(0, A.Node);
+		A.M->OpacityMask.Connect(1, A.Node);
+		A.Sway(2.6f, 0.f);
+		A.Finish(FString::Printf(TEXT("Cover = 0;\nreturn TOMainLeaves(Parameters.WorldPosition_CamRelative, UV0, LightColor * LightColor * %f, Weight, Random, Tint, Tint2, Color, ColorSampler, Parameters.SvPosition, View.StateFrameIndexMod8, Exposure, Cover);"), LightMax));
 	}
 	{
 		// the sky depends only on the direction
@@ -497,8 +537,13 @@ void BuildSite()
 	{
 		const TSharedPtr<FJsonObject> J = Pair.Value->AsObject();
 		UMaterialInstanceConstant* I = NewAsset<UMaterialInstanceConstant>(Folder, TEXT("MI_Site_") + Pair.Key);
-		const FString Parent = Pair.Key == TEXT("SiteGround") ? TEXT("M_SiteGround") : (Pair.Key == TEXT("GrassBlade") ? TEXT("M_SiteGrass") : (Pair.Key == TEXT("Trees") ? TEXT("M_SiteTrees") : TEXT("M_Site")));
+		const FString Parent = Pair.Key == TEXT("SiteGround") ? TEXT("M_SiteGround") : (Pair.Key == TEXT("GrassBlade") ? TEXT("M_SiteGrass") : (Pair.Key == TEXT("Trees") ? TEXT("M_SiteTrees") : (Pair.Key.StartsWith(TEXT("Leaf")) ? TEXT("M_SiteLeaves") : TEXT("M_Site"))));
 		I->SetParentEditorOnly(Master(*Parent));
+		if (Parent == TEXT("M_SiteLeaves"))
+		{
+			I->SetVectorParameterValueEditorOnly(FMaterialParameterInfo(TEXT("Tint")), ReadColor(J, TEXT("tint"), FLinearColor::White, 1));
+			I->SetVectorParameterValueEditorOnly(FMaterialParameterInfo(TEXT("Tint2")), ReadColor(J, TEXT("tint2"), FLinearColor::White, 1));
+		}
 		if (Parent == TEXT("M_Site"))
 		{
 			FString Tex;

@@ -24,7 +24,15 @@ MATTER = dict(
     GrassBlade=(None, 1.0, W),                    # colour runs along the blade
     Rock=('SiteRock', 1.0, (.62, .54, .46)),
     Trees=('SiteTrees', 1.0, W),
+    Bark=('SiteBark', .9, (.95, .95, .93)),
+    BarkBirch=('SiteBirch', .75, (.86, .86, .84)),
+    # foliage: the sheet has a mean of .30, the colour of a spray lies between two tints
+    LeafGold=('SiteLeaves', 1.0, (1.22, .80, .22)),
+    LeafGreen=('SiteLeaves', 1.0, (.36, .44, .17)),
+    LeafOlive=('SiteLeaves', 1.0, (.52, .50, .18)),
+    LeafRust=('SiteLeaves', 1.0, (.86, .42, .16)),
 )
+LEAVES = dict(LeafGold=(.66, .60, .21), LeafGreen=(.64, .58, .20), LeafOlive=(.94, .68, .21), LeafRust=(.56, .46, .18))     # second tint
 GRASS = ((.030, .042, .014), (.135, .165, .052))    # root, tip
 GROUND2 = ('SiteGrass', 2.5)
 TREE_GAIN = 0.80

@@ -57,17 +57,20 @@ void ATOEpilogue::Build()
 		{
 			return FTransform(FRotator(0.f, -(float)V.At(3).Num(), 0.f), TOConvert::Point(to4::Vec3(V.At(0).Num(), V.At(1).Num(), V.At(2).Num())), FVector((float)V.At(4).Num(1.0)));
 		};
-		const bool bGrass = Name.StartsWith(TEXT("Grass"));
+		const bool bGrass = Name.StartsWith(TEXT("Grass")), bMany = bGrass || Name.StartsWith(TEXT("Bush")) || (Name.StartsWith(TEXT("Tree")) && List.Size() > 1);
 		UStaticMeshComponent* Part = nullptr;
 		if (List.Size() == 1)
 		{
 			Part = NewObject<UStaticMeshComponent>(this);
 		}
-		else if (bGrass)
+		else if (bMany)
 		{
 			UHierarchicalInstancedStaticMeshComponent* Field = NewObject<UHierarchicalInstancedStaticMeshComponent>(this);
 			Field->bAutoRebuildTreeOnInstanceChanges = false;
-			Field->SetCullDistances(2600, 4200);
+			if (bGrass)
+			{
+				Field->SetCullDistances(2600, 4200);
+			}
 			Part = Field;
 		}
 		else
