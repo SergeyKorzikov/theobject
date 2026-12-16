@@ -1,7 +1,7 @@
-"""L10 Memory - a quiet labyrinth.  Cell 24 m.  Low plain corridors between large empty rooms, the compass of 12 degrees."""
-from kit import *
+"""L10 Memory - a quiet labyrinth.  Cell 24 m.  Low plain corridors between large empty rooms, the compass of 12 degrees.
+In the middle a round hall with an eye in its dome: its only stairs turn like the hand of a clock while the observer moves along W."""
+from kit2 import *
 from spec import *
-from to4author import *
 
 
 def build():
@@ -40,10 +40,11 @@ def build():
     # ------------------------------------------------------------------ B: 10 x 16 x 7
     lv.group('B', 'room', (24, f, 0, 0), 'void', 1)
     wB = (-5.0, 5.0)
-    lv.free(box((19, 29), (f, f + 7), (-8, 8), wB), C, 'B.room')
-    skylight(lv, (27.4, 29), (-8, 8), wB, f + 7, 3.0, 'LightDay', 'ConcreteLight', side='x+')
-    slab(lv, (19, 21.4), (f, f + 4.2), (2.6, 8), wB, 'ConcretePanel', map=True)
-    slab(lv, (21.4, 24.0), (f + 2.7, f + 4.2), (5.4, 8), wB, 'ConcretePanel')
+    lv.free(plan(bowed(19, 29, -8, 8, 'right', 3.4, 20), (f, f + 11.0), wB), {**C, 'vault': 'ConcreteWall'}, 'B.room')
+    lv.free(plan(bowed(27.2, 29, -8, 8, 'right', 3.4, 20), (f + 10.9, f + 13.6), (-4.8, 4.8)), {**C, 'vault': 'ConcreteLight', 'ceil': 'LightDay', 'wall': 'ConcreteLight'}, 'B.slot', map=False)
+    slab(lv, (19, 21.4), (f, f + 6.6), (2.6, 8), wB, 'ConcretePanel', map=True)
+    slab(lv, (21.4, 25.0), (f + 3.6, f + 6.6), (5.4, 8), wB, 'ConcretePanel')
+    slab(lv, (19, 20.6), (f + 4.4, f + 11.0), (-8, -1.0), wB, 'ConcretePanel')
     recess(lv, 'z-', -8, dict(x=(24.6, 28.4), y=(f, f + 2.6), w=(-4.4, 4.4)), 1.2, C)
 
     # ------------------------------------------------------------------ BC along -W
@@ -66,31 +67,38 @@ def build():
     lv.free(box((23.4, 25.8), (f, g + 2.6), (3.6, 14.8), (-25.8, -22.2)), P, 'CD.core')
     stairs(lv, 'z', 1, 6.2, (23.4, 25.8), (-25.8, -22.2), f, 12, rise=0.15, tread=0.32, mats='ConcreteLight', base=f, landing=5.2)
 
-    # ------------------------------------------------------------------ D: 20 x 20 x 12 on +3 with an upper gallery
-    lv.group('D', 'room', (24, g, 24, -24), 'void', 2)
+    # ------------------------------------------------------------------ D: a drum of 21 m under a dome with an eye, stairs like a clock hand
+    lv.group('D', 'room', (24, g, 24, -24), 'void', 4)
     wD = (-30.6, -17.4)
-    lv.free(box((14, 34), (g, g + 12), (14, 34), wD), S, 'D.hall')
     u = 6.0
     W = {'ceil': 'ConcreteFloor', '*': 'ConcreteLight'}
-    slab(lv, (14, 34), (u - 0.4, u), (30.2, 34), wD, W, name='D.gallery', map=True)
-    stairs(lv, 'z', 1, 24.2, (31.8, 34), wD, g, 20, rise=0.15, tread=0.30, mats='ConcreteLight', base=g, soffit=0.28)
-    glass_rail(lv, 'x', 30.24, (14, 31.8), u, wD)
-    column(lv, 18.6, 19.4, 0.7, (g, g + 12), wD, 'ConcreteLight', map=True)
-    window(lv, 'z-', 14, dict(x=(27.8, 31.2), y=(g + 5.0, g + 11.2), w=(-30.0, -18.0)), 1.4, 'LightDay', 'ConcreteLight')
-    slab(lv, (14, 17.6), (g + 3.0, g + 12), (14, 24.4), wD, 'ConcretePanel')
-    floor_cove(lv, 'x-', 14, (25.0, 29.8), wD, y=g, light='LightLineWarm')
-    lv.checkpoint((24.6, g, 16.4, -24.0), r=2.0)
-    lv.sound('vent_loop', (24, g + 11, 24, -24), 34, .5)
+    cd = (24.0, 0, 24.0, 0)
+    dome(lv, (24.0, 24.0), 10.5, g, g + 8.6, 8.0, wD, {**S, 'vault': 'ConcreteWall'}, seg=32, rings=5, name='D.drum', texel=0.7, texelW=1.5)
+    lv.free(plan(disc(2.3, 26, 24.0, 24.0), (g + 15.4, g + 19.0), (-30.0, -18.0)), {'*': 'ConcreteLight', 'vault': 'ConcreteLight', 'ceil': 'LightDay'}, 'D.eye', map=False)
+    arc_slab(lv, cd, 8.0, 11.4, 0, 360, (u - 0.4, u), wD, W, seg=24, name='D.gallery')
+    slab(lv, (14, 34), (u - 0.4, u), (14, 34), wD, None, name='D.maponly', collide=False, light=False, map=True) if False else None
+    hand = Hand(lv, cd, wD, -35.0, 8.0, -24.0)
+    hand.stairs(2.4, 8.0, g, u, 1.0, W, name='D.hand')
+    hand.ring(8.02, 0.13, (u - 0.02, u + 0.95), 7.35, 14, 'ConcreteLight', name='D.kerb')
+    lv.solid(plan(disc(0.95, 24, 24.0, 24.0), (g - 0.02, g + 0.42), wD), 'ConcreteDark', 'D.plinth', map=True)
+    lv.sphere((24.0, g + 1.2, 24.0, -24.0), 0.78, 'Chrome')
+    ribs(lv, cd, EX, EZ, EW, 10.5, (14, 24, 34), (u + 0.6, u + 6.4), (-30.0, -18.0), half=0.2, depth=0.7, light='LightDaySoft', mats='ConcreteLight')
+    for (t0, li) in ((150.0, 'ConcreteDark'), (-128.0, 'LightWarmSoft')):
+        o = V(24.0 + 10.4 * math.cos(math.radians(t0)), u, 24.0 + 10.4 * math.sin(math.radians(t0)), -24.0)
+        n = V(math.cos(math.radians(t0)), 0, math.sin(math.radians(t0)), 0)
+        lv.free(Passage(o, o + n).cell(arch(1.0, 1.7, 1.0, 14), (-1.0, 2.6), (-5.8, 5.8)), {**D, 'end+': li}, 'D.niche', map=False)
+    lv.checkpoint((24.6, g, 16.0, -24.0), r=2.0)
+    lv.sound('vent_loop', (24, g + 13, 24, -24), 34, .5)
 
     # ------------------------------------------------------------------ DH, H: the false branch seen from above
     lv.edge('D', 'H', 'blind', 0)
-    lv.free(box((19.4, 21.6), (g, g + 2.4), (33.2, 42.6), (-25.6, -22.4)), D, 'DH.core')
-    lv.free(box((19.0, 26.4), (u, u + 2.6), (33.2, 42.4), (-25.6, -22.4)), D, 'DH.window')
+    lv.free(box((19.4, 21.6), (g, g + 2.4), (32.4, 42.6), (-25.6, -22.4)), D, 'DH.core')
+    lv.free(box((20.0, 26.4), (u, u + 2.6), (33.2, 42.4), (-25.6, -22.4)), D, 'DH.window')
     lv.group('H', 'room', (24, g, 48, -24), 'blind', 0)
     lv.free(box((17.4, 25.2), (g, u + 2.8), (41.4, 49.0), (-27.2, -20.8)), D, 'H.pocket')
-    glass_rail(lv, 'x', 41.0, (19.0, 26.4), u, (-25.6, -22.4))
+    glass_rail(lv, 'x', 41.0, (20.0, 26.4), u, (-25.6, -22.4))
     skylight(lv, (17.4, 19.2), (46.6, 49.0), (-26.8, -21.2), u + 2.8, 2.6, 'LightDaySoft', 'ConcreteLight')
-    recess(lv, 'x-', 19.4, dict(z=(35.0, 41.0), y=(g + 2.1, g + 2.2), w=(-25.4, -22.6)), 0.16, 'ConcreteDark', 'LightLine')
+    recess(lv, 'x-', 19.4, dict(z=(35.2, 41.0), y=(g + 2.1, g + 2.2), w=(-25.4, -22.6)), 0.16, 'ConcreteDark', 'LightLine')
     recess(lv, 'x+', 25.2, dict(z=(42.2, 48.4), y=(g, g + 0.09), w=(-27, -21)), 0.25, 'ConcreteDark', 'LightLineWarm')
 
     # ------------------------------------------------------------------ DE: -x, down 2.4
@@ -105,8 +113,15 @@ def build():
     lv.group('E', 'room', (0, e, 24, -24), 'quiet', 1)
     wE = (-30.0, -18.0)
     lv.free(box((-7.5, 7.5), (e, e + 8), (15, 33), wE), C, 'E.room')
-    lv.solid(elevation(poly([(-7.5, e + 8), (-7.5, e + 2.8), (-5.4, e + 2.8), (-2.2, e + 8)]), 'z', (15, 33), wE), {'*': 'ConcretePanel'}, 'E.slope')
-    window(lv, 'z-', 15, dict(x=(1.4, 6.6), y=(e + 3.0, e + 7.0), w=(-29.4, -18.6)), 1.4, 'LightDaySoft', 'ConcreteLight')
+    sx, sz = (-6.4, -1.2), (26.4, 32.0)
+    lv.free(box(sx, (e - 10.0, e + 1.0), sz, (-29.4, -18.6)), {**C, 'floor': 'WaterDark', 'wall': 'ConcreteWall'}, 'E.well')
+    lv.free(box(sx, (e + 7.0, e + 19.0), sz, (-29.4, -18.6)), {'*': 'ConcreteWall', 'wall': 'ConcreteWall', 'ceil': 'LightDay'}, 'E.sky', map=False)
+    for (ax, at, rng) in (('x', sz[0] + 0.07, sx), ('x', sz[1] - 0.07, sx), ('z', sx[0] + 0.07, sz), ('z', sx[1] - 0.07, sz)):
+        hwe = (-5.4, 5.4)
+        P0, P1 = ((rng[0], e, at, -24), (rng[1], e, at, -24)) if ax == 'x' else ((at, e, rng[0], -24), (at, e, rng[1], -24))
+        parapet(lv, P0, P1, hwe, h=0.95, th=0.14, drop=0.3, map=True)
+    slab(lv, (-7.5, 7.5), (e + 5.0, e + 8), (15, 18.2), wE, 'ConcretePanel')
+    window(lv, 'z-', 15, dict(x=(1.4, 6.6), y=(e + 0.9, e + 4.2), w=(-29.4, -18.6)), 1.4, 'LightDaySoft', 'ConcreteLight')
     slab(lv, (3.0, 7.5), (e, e + 0.45), (29.6, 33), wE, W)
     lv.checkpoint((4.6, e, 26.0, -24.0))
 
@@ -158,17 +173,21 @@ def build():
     slab_gate(lv, 'G.C10', 'G', 'X', ep, 1.4, 1.8, 0.9, 2.5, 1.25, lines='LightLineWarm')
 
     lv.view('entry', (-1.4, 0, -5.6, 0), 8, 2)
-    lv.view('void', (20.2, f, -6.8, 0), 34, 4)
+    lv.view('void', (20.2, f, -6.8, 0), 34, 10)
     lv.view('low', (24.0, f, -3.8, -24), 4, 0)
-    lv.view('hall', (24.6, g, 15.2, -24), 14, 6)
-    lv.view('gallery', (16.0, u, 32.6, -24), 136, -6)
+    lv.view('hall', (24.2, g, 15.0, -24), 12, 14)
+    lv.view('hand', (18.4, g, 19.4, -24), 62, 14)
+    lv.view('hand2', (18.4, g, 19.4, -20), 62, 14)
+    lv.view('gallery', (15.8, u, 27.0, -24), 110, 0)
+    lv.view('eye', (24.0, g, 20.8, -24), 10, 62)
     lv.view('false', (23.0, u, 37.6, -24), 0, -14)
-    lv.view('room', (6.4, e, 28.8, -24), -128, 4)
+    lv.view('room', (6.4, e, 20.0, -24), -48, 6)
+    lv.view('well', (-4.0, e, 25.6, -24), 0, -38)
     lv.view('corner', (-12.6, e, 18.2, -24), 0, 6)
     lv.view('narrow', (0.0, 0, 18.8, -48), 0, 0)
     lv.view('compass', (-0.6, 0, 43.8, -48), 12, -6)
-    lv.go((-1.2, 0, -2.0, 0), (1.8, 0, 0.0, 0), (8.3, 0, 0.4, 0), (8.3, f, -4.3, 0), (18.4, f, -4.3, 0), (24.0, f, -1.5, -2.0), (24.0, f, -1.5, -20.6), (24.6, f, 2.0, -24), (24.6, g, 15.0, -24), (22.0, g, 24.0, -24),
-          (16.0, g, zc, -24), (7.4, e, zc, -24), (3.6, e, 25.0, -25.0), (0, e, 23.7, -29.6), (0, 0, 23.7, -44.0), (-0.4, 0, 28.0, -48), (-0.4, 0, 43.6, -48), (1.4, 0, 45.2, -48))
+    lv.go((-1.2, 0, -2.0, 0), (1.8, 0, 0.0, 0), (8.3, 0, 0.4, 0), (8.3, f, -4.3, 0), (18.4, f, -4.3, 0), (24.0, f, -1.5, -2.0), (24.0, f, -1.5, -20.6), (24.6, f, 2.0, -24), (24.6, g, 15.0, -24), (20.4, g, 18.6, -24), (17.6, g, 24.0, -24),
+          (15.6, g, zc, -24), (7.4, e, zc, -24), (3.6, e, 25.0, -25.0), (0, e, 23.7, -29.6), (0, 0, 23.7, -44.0), (-0.4, 0, 28.0, -48), (-0.4, 0, 43.6, -48), (1.4, 0, 45.2, -48))
     lv.go((1.4, 0, 47.42, -48), tol=0.045)
     lv.act('compass', 'C10')
     lv.act('basis')

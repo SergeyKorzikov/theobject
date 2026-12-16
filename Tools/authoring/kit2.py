@@ -512,3 +512,43 @@ def twist(lv, c, r0, r1, y0, y1, n, th, w, turn, step=1.0, w0=0.0, a0=0.0, mats=
                         for sv in (-th / 2, th / 2):
                             pts.append(b + u * su + v * sv)
             lv.solid(hull(pts), mats, None if name is None else '%s.%d.%d' % (name, i, j), **k)
+
+
+class Hand:
+    """Frame that turns in the plan (x, z) while W changes, like the hand of a clock.  Bodies are chains of convex hulls along W."""
+
+    def __init__(self, lv, c, w, phi, rate, w0, step=1.1):
+        self.lv, self.c, self.w = lv, np.asarray(c, float), w
+        self.n = max(1, int(round((w[1] - w[0]) / step)))
+        self.phi = lambda ww: math.radians(phi + rate * (ww - w0))
+
+    def put(self, corners, mats=None, name=None, map=False, **k):
+        """corners: list of (radius, across, y) or (angle offset in degrees, radius, y, 'polar')."""
+        for j in range(self.n):
+            pts = []
+            for q in (j, j + 1):
+                ww = self.w[0] + (self.w[1] - self.w[0]) * q / self.n
+                f = self.phi(ww)
+                for co in corners:
+                    if len(co) == 4:
+                        t = f + math.radians(co[0])
+                        pts.append(V(self.c[0] + co[1] * math.cos(t), co[2], self.c[2] + co[1] * math.sin(t), ww))
+                    else:
+                        r, a, y = co
+                        pts.append(V(self.c[0] + r * math.cos(f) - a * math.sin(f), y, self.c[2] + r * math.sin(f) + a * math.cos(f), ww))
+            self.lv.solid(hull(pts), mats, None if name is None else '%s.%d' % (name, j), map=map, **k)
+
+    def stairs(self, r0, r1, y0, y1, half, mats, thick=0.32, rail=0.95, th=0.12, name=None):
+        n = max(1, int(round((y1 - y0) / 0.155)))
+        for i in range(n):
+            a, b, top = r0 + (r1 - r0) * i / n, r0 + (r1 - r0) * (i + 1) / n + (0.02 if i < n - 1 else 0.06), y0 + (y1 - y0) * (i + 1) / n
+            self.put([(r, t, y) for r in (a, b) for t in (-half, half) for y in (max(y0 - 0.02, top - thick), top)], mats, None if name is None else '%s.%d' % (name, i), map=(i % 5 == 0))
+        for sg in (-1, 1):
+            self.put([(r, sg * t, y) for (r, ya, yb) in ((r0, y0 - 0.02, y0 + rail), (r1 + 0.06, y1 - thick, y1 + rail)) for t in (half - th, half) for y in (ya, yb)], mats, None if name is None else name + '.rail')
+
+    def ring(self, r, th, y, gap, seg, mats, name=None):
+        """Balustrade of a round opening whose gap follows the hand; gap: half angle in degrees."""
+        d = (360.0 - 2 * gap) / seg
+        for i in range(seg):
+            a0, a1 = gap + d * i, gap + d * (i + 1)
+            self.put([(a, rr / (math.cos(math.radians(d / 2)) if rr > r else 1.0), yy, 'polar') for a in (a0, a1) for rr in (r, r + th) for yy in y], mats, None if name is None else '%s.%d' % (name, i))
