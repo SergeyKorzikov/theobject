@@ -7,7 +7,6 @@
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionCollectionParameter.h"
 #include "Materials/MaterialExpressionCustom.h"
-#include "Materials/MaterialExpressionPerInstanceRandom.h"
 #include "Materials/MaterialExpressionScalarParameter.h"
 #include "Materials/MaterialExpressionTextureCoordinate.h"
 #include "Materials/MaterialExpressionTextureObjectParameter.h"
@@ -95,9 +94,9 @@ struct FMaster
 		Node->OutputType = CMOT_Float3;
 		Node->IncludeFilePaths.Add(TEXT("/TheObject/TOMain.ush"));
 	}
-	template <class T> T* Add(int32 X, int32 Y)
+	template <class T> T* Add(int32 X, int32 Y, UClass* Class = T::StaticClass())
 	{
-		T* Expression = NewObject<T>(M);
+		T* Expression = NewObject<T>(M, Class);
 		Expression->Material = M;
 		Expression->MaterialExpressionEditorX = X;
 		Expression->MaterialExpressionEditorY = Y;
@@ -456,7 +455,9 @@ void BuildSite()
 		FMaster A(TEXT("M_SiteGrass"));
 		Unlit(A);
 		Light(A);
-		A.Input(TEXT("Random"), A.Add<UMaterialExpressionPerInstanceRandom>(-900, 200));
+		// this expression is not exported by the engine, its class is found by name
+		UClass* PerInstance = FindObjectChecked<UClass>(ANY_PACKAGE, TEXT("MaterialExpressionPerInstanceRandom"));
+		A.Input(TEXT("Random"), A.Add<UMaterialExpression>(-900, 200, PerInstance));
 		A.Global(TEXT("Exposure"));
 		A.M->EmissiveColor.Connect(0, A.Node);
 		A.Sway(3.f, 1.6f);
