@@ -1,0 +1,85 @@
+rotations in four dimensions
+  a positive angle turns the first axis towards the second           ok  error 1.8e-16
+  normalisation equals the polar factor                              ok  error 1.3e-15, determinant 8.9e-16
+  no drift after nine hours of turning at 60 Hz                      ok  1.1e-16 1.5e-16
+  the vertical stays exact in the chapters with gravity              ok
+  the smallest rotation carries one normal into another              ok  error 4.7e-09
+  the tesseract of the interface has 16 corners and 32 edges         ok
+  volume of the section of a hyperbox against counting               ok  0.5 %
+sections and collisions of the chapters
+  L00: mesh of the section against membership in R4                  ok  3000 points, 0 wrong
+  L00: the lit mesh covers the same surface                          ok  12891 m2, difference 6.5e-03
+  L00: swept motion against marching                                 ok  1352 moves, 0 through, 0 stopped early
+  L00: no point of the body leaves the free space                    ok  0 points, deepest 0.0000 m
+  L01: mesh of the section against membership in R4                  ok  3000 points, 0 wrong
+  L01: the lit mesh covers the same surface                          ok  20312 m2, difference 3.0e-03
+  L01: swept motion against marching                                 ok  1319 moves, 0 through, 0 stopped early
+  L01: no point of the body leaves the free space                    ok  0 points, deepest 0.0000 m
+  L02: mesh of the section against membership in R4                  ok  3000 points, 0 wrong
+  L02: the lit mesh covers the same surface                          ok  24525 m2, difference 3.5e-03
+  L02: swept motion against marching                                 ok  1400 moves, 0 through, 0 stopped early
+  L02: no point of the body leaves the free space                    ok  0 points, deepest 0.0000 m
+  L03: mesh of the section against membership in R4                  ok  3000 points, 0 wrong
+  L03: the lit mesh covers the same surface                          ok  12103 m2, difference 5.0e-03
+  L03: swept motion against marching                                 ok  1435 moves, 0 through, 0 stopped early
+  L03: no point of the body leaves the free space                    ok  0 points, deepest 0.0000 m
+  L04: mesh of the section against membership in R4                  ok  3000 points, 0 wrong
+  L04: the lit mesh covers the same surface                          ok  16336 m2, difference 3.7e-03
+  L04: swept motion against marching                                 ok  1408 moves, 0 through, 0 stopped early
+  L04: no point of the body leaves the free space                    ok  0 points, deepest 0.0000 m
+  L05: mesh of the section against membership in R4                  ok  3000 points, 0 wrong
+  L05: the lit mesh covers the same surface                          ok  23304 m2, difference 3.4e-03
+  L05: swept motion against marching                                 ok  1370 moves, 0 through, 0 stopped early
+  L05: no point of the body leaves the free space                    ok  0 points, deepest 0.0000 m
+  L06: mesh of the section against membership in R4                  ok  3000 points, 0 wrong
+  L06: the lit mesh covers the same surface                          ok  24639 m2, difference 3.1e-03
+  L06: swept motion against marching                                 ok  1284 moves, 0 through, 0 stopped early
+  L06: no point of the body leaves the free space                    ok  0 points, deepest 0.0000 m
+  L07: mesh of the section against membership in R4                  ok  3000 points, 0 wrong
+  L07: the lit mesh covers the same surface                          ok  16962 m2, difference 4.2e-03
+  L07: swept motion against marching                                 ok  1388 moves, 0 through, 0 stopped early
+  L07: no point of the body leaves the free space                    ok  0 points, deepest 0.0000 m
+  L08: mesh of the section against membership in R4                  ok  3000 points, 0 wrong
+  L08: the lit mesh covers the same surface                          ok  27700 m2, difference 3.8e-03
+  L08: swept motion against marching                                 ok  1402 moves, 0 through, 0 stopped early
+  L08: no point of the body leaves the free space                    ok  0 points, deepest 0.0000 m
+  L09: mesh of the section against membership in R4                  ok  3000 points, 0 wrong
+  L09: the lit mesh covers the same surface                          ok  28022 m2, difference 3.9e-03
+  L09: swept motion against marching                                 ok  1358 moves, 0 through, 0 stopped early
+  L09: no point of the body leaves the free space                    ok  0 points, deepest 0.0000 m
+  L10: mesh of the section against membership in R4                  ok  3000 points, 0 wrong
+  L10: the lit mesh covers the same surface                          ok  6679 m2, difference 4.6e-03
+  L10: swept motion against marching                                 ok  1292 moves, 0 through, 0 stopped early
+  L10: no point of the body leaves the free space                    ok  0 points, deepest 0.0000 m
+  L11: mesh of the section against membership in R4                  ok  3000 points, 0 wrong
+  L11: the lit mesh covers the same surface                          ok  24859 m2, difference 2.4e-03
+  L11: swept motion against marching                                 ok  1376 moves, 0 through, 0 stopped early
+  L11: no point of the body leaves the free space                    ok  0 points, deepest 0.0000 m
+  L12: mesh of the section against membership in R4                  ok  2999 points, 0 wrong
+  L12: the lit mesh covers the same surface                          ok  22725 m2, difference 3.4e-03
+  L12: swept motion against marching                                 ok  1450 moves, 0 through, 0 stopped early
+  L12: no point of the body leaves the free space                    ok  0 points, deepest 0.0000 m
+saves
+  a save survives reading and writing unchanged                      ok
+  twenty thousand damaged files are all refused                      ok
+  a save never puts the player inside a wall                         ok
+fixed step
+  L03: equal states at 30, 60 and 144 pictures per second            ok  300 of 300 moments
+  L12: equal states at 30, 60 and 144 pictures per second            ok  300 of 300 moments
+music
+  the game opens in silence                                          ok
+  the first track enters after the player has settled                ok
+  the track goes on through L00, L01, L02 without a restart          ok
+  L03 brings the next track                                          ok
+  quick changes of the section never stack more than two voices      ok
+  the level never jumps between two pictures                         ok  0.0077
+  a long stay: the track ends, a pause, the track starts again       ok  silence 39 s
+  a pause holds the music where it is                                ok
+  outside: no music, wind and the distant road                       ok
+the place outside
+  without any movement the place stays for 45 s                      ok  44.98 s
+  after looking around it ends, never before 12 s                    ok  11.97 s
+  a pause does not count                                             ok  11.97 s
+  ten minutes of walking never cross a boundary                      ok  closest 0.30 m to a wall, 46 m from the centre
+  the eye stays above the ground                                     ok  1.62 .. 1.62 m
+core tests: passed

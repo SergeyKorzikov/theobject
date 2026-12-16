@@ -1,0 +1,61 @@
+campaign through the application interface
+  title shows the early architecture                         ok
+      0.7 s  L00
+     45.3 s  L01
+     79.8 s  L02
+    146.8 s  L03
+    235.9 s  L04
+    292.8 s  L05
+    347.0 s  L06
+    402.4 s  L07
+    468.1 s  L08
+    569.9 s  L09
+    638.1 s  L10
+    717.8 s  L11
+    940.5 s  L12
+   1065.8 s  epilogue
+  all thirteen chapters entered in order                     ok
+  epilogue reached through the light threshold               ok
+  finale recorded, title returns                             ok
+  save lists every finished section                          ok
+  loop voices are unique and inside 0..1                     ok
+  no single sound above unity gain                           ok
+  frames 65096, sections 28208, distinct sounds 48
+    Compass_Accept     6
+    Frame_Aligned      6
+    Gate_Commit        15
+    Object_Grab        15
+    Rotate_Start       36
+    Rotate_Stop        36
+    Shift_Start        83
+    Shift_Stop         81
+    Socket_Accept      4
+    UI_Confirm         1
+saves
+  checkpoint reached inside L03                              ok
+  continue opens the saved section                           ok
+  position of the checkpoint restored exactly                ok
+  damaged save falls back to the backup                      ok
+  foreign manifest: section restarts with a notice           ok
+  notice closes                                              ok
+  new game over an existing save asks first                  ok
+  escape keeps the save                                      ok
+  a failed write is reported                                 ok
+interface
+  escape pauses and frees the cursor                         ok
+  pause freezes the simulation                               ok
+  settings open from the pause                               ok
+  two escapes return to the game                             ok
+  losing the focus pauses                                    ok
+  hud_L01 mode 0 p=(3.9 1.5 22.4 5.2) cmds 144
+  hud_L03 mode 1 p=(20.2 0.9 37.6 38.4) cmds 784
+  hud_L04 mode 0 p=(17.0 -0.0 44.1 20.0) cmds 309
+  hud_L05 mode 0 p=(-2.0 0.0 37.1 30.0) cmds 155
+  hud_L08 mode 0 p=(26.2 2.4 46.6 76.0) cmds 1567
+  hud_L11 mode 0 p=(-11.5 4.8 84.2 54.6) cmds 1486
+  hud_L12 mode 0 p=(-0.0 29.6 -3.2 20.6) cmds 468
+application tests: passed
+
+real	0m15.732s
+user	0m11.896s
+sys	0m0.650s
