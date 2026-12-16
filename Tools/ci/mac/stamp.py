@@ -2,7 +2,8 @@
 """Keeps file times meaningful between temporary machines.
 
 stamp.py list ROOT OUT.txt     writes "hash path" of the files named on standard input (Linux side)
-stamp.py touch ROOT NEW OLD    all inputs get one old time, files that differ from the OLD list get the current time
+stamp.py touch ROOT NEW OLD    inputs get the time they had when the stored objects were made, changed ones the current
+                               time; OLD ("hash time path") is stored next to the objects and brought up to date
 """
 import hashlib
 import os
@@ -25,17 +26,25 @@ def main():
                 out.write("%s %s\n" % (digest, path))
         return
     new = dict(reversed(line.rstrip("\n").split(" ", 1)) for line in open(sys.argv[3]))
-    old = dict(reversed(line.rstrip("\n").split(" ", 1)) for line in open(sys.argv[4])) if os.path.exists(sys.argv[4]) else {}
-    now, fresh = time.time(), []
-    for path, digest in new.items():
-        full = os.path.join(root, path)
-        if not os.path.exists(full):
-            continue
-        changed = bool(old) and old.get(path) != digest
-        if changed:
-            fresh.append(path)
-        t = now if changed else OLD_TIME
-        os.utime(full, (t, t))
+    old = {}
+    if os.path.exists(sys.argv[4]):
+        for line in open(sys.argv[4]):
+            digest, when, path = line.rstrip("\n").split(" ", 2)
+            old[path] = (digest, int(when))
+    now, fresh = int(time.time()), []
+    with open(sys.argv[4], "w") as out:
+        for path, digest in new.items():
+            full = os.path.join(root, path)
+            known = old.get(path)
+            if known and known[0] == digest:
+                when = known[1]          # precompiled headers remember the time of every header
+            else:
+                when = now if old else OLD_TIME
+                if old:
+                    fresh.append(path)
+            out.write("%s %d %s\n" % (digest, when, path))
+            if os.path.exists(full):
+                os.utime(full, (when, when))
     print("inputs %d, changed since the stored objects: %d" % (len(new), len(fresh)))
     for path in fresh[:30]:
         print("  changed", path)

@@ -22,7 +22,6 @@ say "ninja finished with $CODE"
 grep -cE '^\[[0-9]+/[0-9]+\]' $OUT/ninja.log; tail -1 $OUT/ninja.log | cut -c1-300
 grep -E 'error:|Undefined symbols|referenced from|ld: |duplicate symbol|FAILED:' $OUT/ninja.log | sed "s#$ROOT/##g" | sort | uniq -c | sort -rn | cut -c1-260 | head -${MAXERR:-120}
 say "store objects"
-cp inputs.txt inputs.built.txt
 { grep -oE '^build [^:]+' build.ninja | sed 's/^build //' | tr ' ' '\n'; echo .ninja_log; echo .ninja_deps; echo inputs.built.txt; } | sed "s#^$ROOT/##" | while read -r f; do [ -e "$f" ] && echo "$f"; done > stored.txt
 tar -cf - -T stored.txt | zstd -q -T0 -3 -f -o $OBJ/obj.tar.zst; ls -la $OBJ | tail -1; wc -l < stored.txt
 say "done"
