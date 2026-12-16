@@ -552,3 +552,40 @@ class Hand:
         for i in range(seg):
             a0, a1 = gap + d * i, gap + d * (i + 1)
             self.put([(a, rr / (math.cos(math.radians(d / 2)) if rr > r else 1.0), yy, 'polar') for a in (a0, a1) for rr in (r, r + th) for yy in y], mats, None if name is None else '%s.%d' % (name, i))
+
+
+def iris(lv, c, nodes, y, seg, outer, mats, rail=0.95, th=0.14, cuts=(), name=None, railmat=None, a0=0.0, **k):
+    """Floor with a round opening whose radius follows W: the section of a four dimensional ball by a storey.
+    nodes: list of (w, radius); y: range of the slab; cuts: extra half spaces (normal, point)."""
+    c = np.asarray(c, float)
+    d = 2 * math.pi / seg
+    for (wa, ra), (wb, rb) in zip(nodes[:-1], nodes[1:]):
+        ra, rb = max(ra, 0.02), max(rb, 0.02)
+        s = (rb - ra) / (wb - wa)
+        for i in range(seg):
+            t0, t1 = math.radians(a0) + d * i, math.radians(a0) + d * (i + 1)
+            m = (t0 + t1) / 2
+            n = V(math.cos(m), 0, math.sin(m), 0)
+            e0, e1 = V(math.sin(t0), 0, -math.cos(t0), 0), V(-math.sin(t1), 0, math.cos(t1), 0)
+            h = math.cos(d / 2)
+
+            def piece(y0, y1, add, up):
+                q = Shape()
+                # inner chord: n.x >= h * r(w)
+                q.add(-n + EW * (h * s), -float(n @ c) - h * ra + h * s * wa, 'inner')
+                if up is None:
+                    q.add(n, float(n @ c) + outer, 'wall')
+                else:
+                    q.add(n - EW * (h * s), float(n @ c) + h * ra + up - h * s * wa, 'wall')
+                q.add(e0, float(e0 @ c), 'side')
+                q.add(e1, float(e1 @ c), 'side')
+                q.add(-EY, -y0, 'floor')
+                q.add(EY, y1, 'ceil')
+                q.add(-EW, -wa, 'w-')
+                q.add(EW, wb, 'w+')
+                for (a, pt) in cuts:
+                    q.cut(a, pt, 'wall')
+                return q
+            lv.solid(piece(y[0], y[1], 0, None), mats, None if name is None else '%s.%d' % (name, i), map=True, **k)
+            if rail and max(ra, rb) > 0.5:
+                lv.solid(piece(y[1] - 0.02, y[1] + rail, 0, th), railmat or mats, None if name is None else '%s.rail%d' % (name, i), **k)

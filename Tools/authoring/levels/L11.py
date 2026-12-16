@@ -1,7 +1,8 @@
-"""L11 Section - the white complex.  Cell about 44 m.  Diagonals (-x +w) and (+x +z +w), frame F11, compass C then A."""
-from kit import *
+"""L11 Section - the white complex.  Cell about 44 m.  Diagonals (-x +w) and (+x +z +w), frame F11, compass C then A.
+Sections of simple four dimensional bodies: a floor that sinks in steps along W, a stepped hyper-cone, and an atrium whose
+storeys are cut by a ball of R4: the round void opens and closes like an iris."""
+from kit2 import *
 from spec import *
-from to4author import *
 
 
 def build():
@@ -37,13 +38,15 @@ def build():
     # ------------------------------------------------------------------ B: 30 x 25 x 14, displaced volume
     lv.group('B', 'room', (0, f, 32, 0), 'white', 2)
     wB = (-6.0, 16.0)
-    lv.free(box((-15, 15), (f, f + 14), (19.6, 44.6), wB), {**W, 'floor': 'FloorPolished'}, 'B.hall', texel=0.8, texelW=1.6)
-    slab(lv, (1.5, 15), (f + 3.6, f + 14), (28.4, 44.6), wB, 'WhitePlaster', name='B.volume', map=True)
-    slab(lv, (9.0, 15), (f, f + 3.6), (36.0, 44.6), wB, 'WhitePlaster', map=True)
+    low = f - 1.5
+    lv.free(elevation(quarter(-15, 15, low, f + 14, 9.0, 'right', 18), 'z', (19.6, 44.6), wB), {**W, 'floor': 'FloorPolished'}, 'B.hall', texel=0.8, texelW=1.6)
+    terrace(lv, 'w', 11.0, -0.9, 10, 0.15, low, dict(x=(-15.1, 15.1), z=(19.5, 44.7)), low - 0.1, {'*': 'WhiteMatte', 'ceil': 'FloorPolished'}, end=-6.1, name='B.sinking')
+    slab(lv, (1.5, 15), (f + 3.6, f + 9.4), (28.4, 44.6), wB, 'WhitePlaster', name='B.volume', map=True)
+    slab(lv, (9.0, 15), (low, f + 3.6), (36.0, 44.6), wB, 'WhitePlaster', map=True)
     stairs(lv, 'x', 1, 4.4, (19.6, 22.4), wB, f, 22, rise=0.15, tread=0.30, mats='WhiteMatte', base=f, soffit=0.30, landing=4.0)
     glass_rail(lv, 'x', 22.36, (11.0, 15.0), f + 3.3, wB)
     skylight(lv, (-15, -11.4), (20.4, 44.6), (-5.0, 15.0), f + 14, 4.0, 'LightDay', 'WhiteMatte', side='x-')
-    floor_cove(lv, 'z+', 44.6, (-14.0, 8.0), wB, y=f, light='LightLine')
+    floor_cove(lv, 'z+', 44.6, (-14.0, 8.0), wB, y=f + 0.02, light='LightLine')
     recess(lv, 'z-', 19.6, dict(x=(-13.4, -11.8), y=(f, f + 9.0), w=(-5.4, 15.4)), 1.6, 'WhiteMatte', 'LightWhiteSoft')
     lv.checkpoint((0, f, 23.0, 0), r=2.0)
     lv.sound('vent_loop', (0, f + 13, 32, 4), 40, .4)
@@ -58,7 +61,7 @@ def build():
 
     # ------------------------------------------------------------------ BC: diagonal (-x +w)
     lv.edge('B', 'C', 'tight', 0)
-    P0, P1 = V(-13.6, f, 36.0, 14.6), V(-29.4, f, 36.0, 30.4)
+    P0, P1 = V(-13.6, low, 36.0, 14.6), V(-29.4, f, 36.0, 30.4)
     core = rect(-1.5, 1.5, 0, 3.2)
     pb = passage(lv, P0, P1, core, 1.3, W, ext=(1.6, 1.6), name='BC.core')
     for a0 in (2.6, 9.0, 15.4):
@@ -87,7 +90,11 @@ def build():
     wD = (26.0, 46.6)
     lv.free(box((-48, -20), (f, f + 13), (54, 76), wD), W, 'D.hall', texel=0.8, texelW=1.6)
     lv.solid(elevation(poly([(-48, f + 13), (-48, f + 5.2), (-42.8, f + 5.2), (-38.0, f + 13)]), 'z', (54, 76), wD), {'*': 'WhitePlaster'}, 'D.slope')
-    arcade(lv, 'x', 68.2, 1.4, [(-39.8, 2.6, 3.4), (-32.0, 3.2, 3.6), (-24.0, 2.2, 4.8)], (-48, -20), f, f + 13, (26.0, 40.0), W, seg=18, map=True)
+    arcade(lv, 'x', 68.2, 1.4, [(-39.8, 2.6, 3.4), (-32.0, 3.2, 3.6), (-24.0, 2.2, 4.8)], (-48, -20), f, f + 8.2, (26.0, 40.0), W, seg=18, map=True)
+    arcade(lv, 'x', 68.4, 1.0, [(c, 1.0, 1.4) for c in (-36.6, -33.6, -30.6, -27.6, -24.6, -21.6)], (-48, -20), f + 8.2, f + 13, (26.0, 40.0), W, seg=12)
+    for i in range(9):
+        r = 6.4 - 0.56 * i
+        lv.solid(hip(plan(disc(r, 28, -40.8, 61.2), (f - 0.02, f + 0.15 * (i + 1)), wD), {'arc': 0.62}, EW, 35.4), T, 'D.cone%d' % i, map=(i % 4 == 0))
     window(lv, 'z+', 76, dict(x=(-34.6, -28.4), y=(f + 3.4, f + 11.8), w=(27.0, 45.6)), 1.6, 'LightDay', 'WhiteMatte')
     floor_cove(lv, 'x+', -20, (55.0, 67.4), wD, y=f, light='LightLine')
     lv.checkpoint((-32.6, f, 58.0, 36.0), r=2.0)
@@ -115,26 +122,33 @@ def build():
     wE = (54.6, 89.4)
     lv.free(elevation(bowed(86, 128, g, g + 21.0, 'top', 4.0, 24), 'x', (-30, 30), wE), {**W, 'floor': 'FloorPolished'}, 'E.atrium', texel=1.1, texelW=2.2)
     h1, h2 = g + 4.8, g + 9.6
-    # west galleries, two storeys joined by flights that cross the void
-    slab(lv, (-30, -24.6), (h1 - 0.5, h1), (90, 128), wE, T, name='E.west1', map=True)
-    stairs(lv, 'z', 1, 90.4 - 0.0, (-24.6, -22.0), wE, g, 32, rise=0.15, tread=0.30, mats='WhiteMatte', base=g, soffit=0.34, landing=2.4)
-    glass_rail(lv, 'z', -24.56, (102.4, 128), h1, wE)
-    slab(lv, (-15.0, 6.0), (h2 - 0.6, h2), (121.4, 128), wE, T, name='E.north2', map=True)
-    slab(lv, (-30, -15.0), (h2 - 0.6, h2), (121.4, 124.9), wE, T, name='E.north2b', map=True)
-    glass_rail(lv, 'x', 124.86, (-30.0, -15.0), h2, wE)
-    stairs(lv, 'x', 1, -24.6, (125.0, 128.0), wE, h1, 32, rise=0.15, tread=0.30, mats='WhiteMatte', base=h1 - 0.4, soffit=0.34, landing=0.0)
-    glass_rail(lv, 'x', 121.44, (-30.0, 6.0), h2, wE)
-    glass_rail(lv, 'z', 5.96, (121.4, 128), h2, wE)
+    # two storeys cut by a ball of radius 17.5 with its centre at w = 72
+    R4, cx, cz, xw = 17.5, 3.0, 107.0, -21.6
+    ws = [54.6, 58.0, 62.0, 66.0, 70.0, 74.0, 78.0, 82.0, 86.0, 89.4]
+    for (lev, nm) in ((h1, 'E.first'), (h2, 'E.second')):
+        nodes = [(ww, math.sqrt(max(0.0, R4 * R4 - (lev - h2) ** 2 - (ww - 72.0) ** 2))) for ww in ws]
+        iris(lv, (cx, 0, cz, 0), nodes, (lev - 0.5, lev), 18, 46.0, T, cuts=[(-EX, V(xw, 0, 0, 0))], name=nm, railmat='WhiteMatte')
+    # the western bay holds the flights
+    he = (wE[0] - 72, wE[1] - 72)
+    za, zb, ya = 99.8, 112.8, 103.2
+    flight(lv, (-23.0, g, 90.2, 72), (-23.0, h1, za, 72), 1.2, he, T, soffit=0.34, rise=0.15, name='E.flight1')
+    slab(lv, (-30, xw + 0.02), (h1 - 0.5, h1), (za - 0.02, ya), wE, T, name='E.landing1', map=True)
+    flight(lv, (-26.6, h1, ya, 72), (-26.6, h2, zb, 72), 1.2, he, T, soffit=0.34, rise=0.15, name='E.flight2')
+    slab(lv, (-30, xw + 0.02), (h2 - 0.5, h2), (zb - 0.02, 116.4), wE, T, name='E.landing2', map=True)
+    flight(lv, (-23.0, h2, 116.4, 72), (-23.0, h2 + 6.0, 128.4, 72), 1.2, he, T, soffit=0.34, rise=0.15, name='E.flight3')
+    for (x, y0, z0, y1, z1) in ((-23.0, g, 90.2, h1, za), (-26.6, h1, ya, h2, zb), (-23.0, h2, 116.4, h2 + 6.0, 128.4)):
+        for c in (-1.13, 1.13):
+            parapet(lv, (x, y0, z0, 72), (x, y1, z1, 72), he, off=c, mats='WhiteMatte')
+    for (x0, x1, z, y) in ((-30, -24.06, za + 0.05, h1), (-30, -27.66, ya - 0.07, h1), (-25.54, xw, ya - 0.07, h1), (-30, -27.66, zb + 0.05, h2), (-25.54, xw, zb + 0.05, h2), (-30, -24.06, 116.33, h2)):
+        parapet(lv, (x0, y, z, 72), (x1, y, z, 72), he, mats='WhiteMatte')
+    for (z0, z1, y) in ((86, za, h1), (ya, 128, h1), (86, zb, h2), (116.4, 128, h2)):
+        parapet(lv, (xw + 0.07, y, z0, 72), (xw + 0.07, y, z1, 72), he, mats='WhiteMatte')
     # a bridge through the middle and the hanging block on the east side
-    slab(lv, (-24.6, 30), (g + 13.4, g + 14.4), (103.0, 106.4), wE, 'ConcreteLight', map=False)
-    slab(lv, (14.0, 30), (g + 7.2, g + 25), (86, 98.6), wE, 'ConcreteLight', map=False)
-    slab(lv, (17.4, 21.4), (g, g + 7.2), (86, 92.0), wE, 'WhitePlaster', map=True)
-    for (x, z, r) in ((-12.0, 99.0, 1.1), (9.0, 116.0, 1.1), (21.0, 112.0, 0.9)):
+    slab(lv, (-30, 30), (g + 14.6, g + 15.6), (103.0, 106.4), wE, 'ConcreteLight', map=False)
+    slab(lv, (14.0, 30), (g + 13.0, g + 25), (86, 98.6), wE, 'ConcreteLight', map=False)
+    slab(lv, (17.4, 21.4), (g, g + 13.0), (86, 90.0), wE, 'WhitePlaster', map=True)
+    for (x, z, r) in ((-17.6, 95.0, 0.8), (-17.6, 119.0, 0.8), (23.6, 95.0, 0.8), (23.6, 119.4, 0.8)):
         column(lv, x, z, r, (g, g + 25), wE, 'WhiteMatte', seg=28, map=True)
-    # decorative flights that turn over the void, unreachable and solid
-    lv.solid(elevation(poly([(88.0, g + 16.0), (100.0, g + 22.0), (100.0, g + 21.2), (88.6, g + 15.2)]), 'x', (-8.0, -4.6), wE), {'*': 'WhiteMatte'}, 'E.flight')
-    for i in range(20):
-        slab(lv, (-8.0, -4.6), (g + 16.0 + 0.3 * i, g + 16.3 + 0.3 * i), (88.0 + 0.6 * i, 88.6 + 0.6 * i), wE, 'WhiteMatte')
     # light: a long roof slot, a tall window behind the north gallery, floor lines
     skylight(lv, (-21.0, 26.0), (108.6, 112.4), (56, 88), g + 23.6, 5.0, 'LightDay', 'WhiteMatte', side='ceil')
     window(lv, 'x-', -30, dict(z=(106.0, 109.4), y=(h1 + 0.0, g + 19.0), w=(56, 88)), 2.0, 'LightDay', 'WhiteMatte')
@@ -194,9 +208,13 @@ def build():
     lv.view('rise', (-18.6, f + 0.2, 77.4, 48.0), 45, 6, turns=[('fn', 35.26)])
     lv.view('anchor', (-30.2, f, 34.6, 34), -42, 4)
     lv.view('hall', (-46.0, f, 55.6, 36), 46, 8)
-    lv.view('atrium', (-4.0, g, 88.2, 66), -26, 14)
-    lv.view('atrium2', (26.0, g, 100.6, 72), -62, 14)
-    lv.view('gallery', (-27.4, h1, 92.0, 72), 48, -4)
+    lv.view('arrive', (-8.0, g, 88.2, 58.6), 20, 8)
+    lv.view('atrium', (-6.0, g, 93.0, 66), 24, 22)
+    lv.view('atrium2', (22.0, g, 101.6, 72), -62, 16)
+    lv.view('gallery', (-18.4, h1, 92.0, 72), 48, -2)
+    lv.view('upper', (-18.6, h2, 114.6, 72), 112, -10)
+    lv.view('upper2', (-18.6, h2, 114.6, 62), 112, -10)
+    lv.view('bay', (-25.0, g, 88.0, 72), 0, 22)
     lv.view('false', (-2.0, g, 102.0, 72), 18, 2)
     lv.view('station', (50.4, 0, 106.0, 72), 34, 0)
     lv.view('goal', (52.0, 0, 104.4, 42.4), 14, -4)
