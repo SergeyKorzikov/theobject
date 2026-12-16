@@ -41,6 +41,33 @@ jobs:
           path: /Users/Shared/to-content
           key: mac-content-none
           restore-keys: mac-content-
+      - name: Metal sources
+        uses: actions/cache/restore@v4
+        with:
+          path: /Users/Shared/to-metal
+          key: mac-metal-none
+          restore-keys: mac-metal-
+      - name: Metal libraries
+        uses: actions/cache/restore@v4
+        with:
+          path: /Users/Shared/to-metallib
+          key: mac-metallib-none
+          restore-keys: mac-metallib-
+      - name: Compile Metal
+        id: metal
+        run: |
+          grep -q '^metal' Tools/ci/mac/build.txt && [ -f /Users/Shared/to-metal/src.tar.zst ] || { echo "nothing to do"; exit 0; }
+          D=/Users/Shared/metal; mkdir -p $D /Users/Shared/to-metallib; zstd -dc /Users/Shared/to-metal/src.tar.zst | tar -xf - -C $D
+          [ -f /Users/Shared/to-metallib/lib.tar.zst ] && zstd -dc /Users/Shared/to-metallib/lib.tar.zst | tar -xf - -C $D
+          time python3 Tools/ci/metal.py compile $D || true
+          (cd $D && find . -name '*.metallib' -print0 | tar -cf - --null -T -) | zstd -q -T0 -9 -f -o /Users/Shared/to-metallib/lib.tar.zst; ls -la /Users/Shared/to-metallib
+          echo "new=1" >> "$GITHUB_OUTPUT"
+      - name: Keep Metal libraries
+        if: steps.metal.outputs.new == '1'
+        uses: actions/cache/save@v4
+        with:
+          path: /Users/Shared/to-metallib
+          key: mac-metallib-${{ github.run_id }}
       - name: Application
         run: |
           [ "$(grep -v '^#' Tools/ci/mac/build.txt | head -1)" = all ] && ls /Users/Shared/to-content/*.pak >/dev/null 2>&1 || { echo "no content yet"; exit 0; }

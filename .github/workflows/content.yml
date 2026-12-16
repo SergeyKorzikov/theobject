@@ -44,6 +44,12 @@ jobs:
           restore-keys: |
             derived-mac-
             derived-
+      - name: Compiled Metal
+        uses: actions/cache/restore@v4
+        with:
+          path: /Users/Shared/to-metallib
+          key: mac-metallib-none
+          restore-keys: mac-metallib-
       - name: Stages
         run: bash /home/ue4/TheObject/Tools/ci/stages.sh $(grep -v '^#' Tools/ci/content.txt)
       - name: Keep derived data
@@ -57,6 +63,12 @@ jobs:
         with:
           path: /Users/Shared/to-content
           key: mac-content-${{ github.run_id }}
+      - name: Store Metal sources
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: /Users/Shared/to-metal
+          key: mac-metal-${{ github.run_id }}
       - name: Results
         if: always()
         uses: actions/upload-artifact@v4

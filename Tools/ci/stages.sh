@@ -39,6 +39,15 @@ for s in "$@"; do
       timeout 1500 "$E" TheObject -nullrhi -nosound -TORun=play -TOSpeed=12 -unattended -stdout -FullStdOutLogOutput -NoLogTimes 2>&1 | awk '$0!=p{print} {p=$0}' > $R/playgame.log; code=${PIPESTATUS[0]}
       grep -E 'TORUN|LogTheObject|Error|Fatal|Assertion' $R/playgame.log | cut -c1-300 | head -${MAXERR:-120}
       [ $code = 0 ] || { tail -40 $R/playgame.log | cut -c1-300; say "packaged game failed $code"; exit 1; } ;;
+    metal) # Metal sources for the compiler of the Mac job; what it has compiled before goes into the library
+      LIBS=$(find $P/Saved/Cooked/MacNoEditor -name 'ShaderArchive-*.ushaderbytecode'); [ -n "$LIBS" ] || { find $P/Saved/Cooked/MacNoEditor -iname '*shader*' | head; say "no shader library"; exit 1; }
+      sudo mkdir -p /Users/Shared/to-metal /Users/Shared/to-metallib && sudo chown -R "$(id -u)" /Users/Shared/to-metal /Users/Shared/to-metallib
+      python3 $P/Tools/ci/metal.py extract $LIBS /home/ue4/metal || exit 1
+      tar -cf - -C /home/ue4/metal . | zstd -q -T0 -9 -f -o /Users/Shared/to-metal/src.tar.zst; ls -la /Users/Shared/to-metal | tail -1
+      if [ -f /Users/Shared/to-metallib/lib.tar.zst ]; then
+        mkdir -p /home/ue4/metallib && zstd -dc /Users/Shared/to-metallib/lib.tar.zst | tar -xf - -C /home/ue4/metallib
+        python3 $P/Tools/ci/metal.py inject $LIBS /home/ue4/metallib || exit 1
+      fi ;;
     pak) # content of the Mac game as one file
       REF=$(find "$UE/Engine/Programs/AutomationTool/Saved" "$HOME/Library" "$HOME/.config/Epic" -name 'PakList*.txt' 2>/dev/null | head -1)
       python3 $P/Tools/ci/pack.py "$UE" "$P" MacNoEditor Mac /home/ue4/mac.txt $REF || exit 1
