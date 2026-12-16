@@ -25,4 +25,5 @@ public:
 
 private:
 	int32 CursorState;
+	bool bClickWithControl;
 };

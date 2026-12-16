@@ -9,6 +9,7 @@ ATOPlayerController::ATOPlayerController()
 {
 	Stage = nullptr;
 	CursorState = -1;
+	bClickWithControl = false;
 	bAutoManageActiveCameraTarget = false;
 	bShowMouseCursor = false;
 	PrimaryActorTick.bCanEverTick = true;
@@ -20,6 +21,21 @@ bool ATOPlayerController::InputKey(FKey Key, EInputEvent EventType, float Amount
 	const bool bHandled = Super::InputKey(Key, EventType, AmountDepressed, bGamepad);
 	if (Stage && !bGamepad)
 	{
+#if PLATFORM_MAC
+		// The system turns a click with the Control key into a right click. Control is the key for slow, exact walking,
+		// so such a click has to stay what the player meant: take, press, confirm.
+		if (Key == EKeys::RightMouseButton)
+		{
+			if (EventType == IE_Pressed || EventType == IE_DoubleClick)
+			{
+				bClickWithControl = IsInputKeyDown(EKeys::LeftControl);
+			}
+			if (bClickWithControl)
+			{
+				Key = EKeys::LeftMouseButton;
+			}
+		}
+#endif
 		Stage->HandleKey(Key, EventType);
 	}
 	return bHandled;
