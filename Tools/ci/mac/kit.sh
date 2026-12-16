@@ -70,6 +70,6 @@ tar -cf - -T files.txt | zstd -q -T0 -9 -f -o /Users/Shared/to-kit/kit.tar.zst
 ls -la /Users/Shared/to-kit; du -sh $UE $P | cat
 say "kit ready"
 # which physical key is called LeftControl on a Mac
-grep -nE "MMK_(Left|Right)(Control|Command)" $ROOT/UE/Engine/Source/Runtime/ApplicationCore/Private/Mac/MacPlatformInput.cpp | head -8
-grep -nE "EmulatingRightClick|NSEventModifierFlag(Control|Command)" $ROOT/UE/Engine/Source/Runtime/ApplicationCore/Private/Mac/MacApplication.cpp | head -20
+grep -rnE "MMK_(Left|Right)(Control|Command)" $ROOT/UE/Engine/Source/Runtime/InputCore/Private/Mac $ROOT/UE/Engine/Source/Runtime/ApplicationCore/Private/Mac 2>/dev/null | sed "s#$ROOT/UE/Engine/Source/Runtime/##" | cut -c1-220 | head -12 || true
+grep -nE "EmulatingRightClick" $ROOT/UE/Engine/Source/Runtime/ApplicationCore/Private/Mac/MacApplication.cpp 2>/dev/null | head -8 || true
 exit 0
