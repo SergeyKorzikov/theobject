@@ -27,6 +27,9 @@ if [ ! -f $UE/Engine/Binaries/Linux/UnrealHeaderTool.target ]; then
   cp -rn /tmp/linux/Engine/. $UE/Engine/
 fi
 
+say "corrections"
+python3 "$HERE/fix_engine.py" $UE
+
 say "build tool"
 # No warnings as errors with a compiler that is six years younger than the engine; precompiled headers although the plan
 # is made on another system; no ISPC, the game has nothing that would use it.
