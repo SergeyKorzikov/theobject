@@ -72,3 +72,4 @@ say "kit ready"
 # which physical key is called LeftControl on a Mac
 grep -nE "MMK_(Left|Right)(Control|Command)" $ROOT/UE/Engine/Source/Runtime/ApplicationCore/Private/Mac/MacPlatformInput.cpp | head -8
 grep -nE "EmulatingRightClick|NSEventModifierFlag(Control|Command)" $ROOT/UE/Engine/Source/Runtime/ApplicationCore/Private/Mac/MacApplication.cpp | head -20
+exit 0
