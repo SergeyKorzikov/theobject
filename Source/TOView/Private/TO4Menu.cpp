@@ -108,14 +108,17 @@ void App::DrawPause()
 	const double x = canvasW * 0.075;
 	char no[16];
 	std::snprintf(no, sizeof(no), "%02d", MaxT(0, chapter) + 1);
-	ui.Text(x, 348, no, 19, kTextSecond.Fade(a));
-	ui.Line(Vec2(x + 34, 342), Vec2(x + 62, 342), kTextSecond.Fade(a * 0.7), 1.2);
+	if (!d->outside)
+	{
+		ui.Text(x, 348, no, 19, kTextSecond.Fade(a));
+		ui.Line(Vec2(x + 34, 342), Vec2(x + 62, 342), kTextSecond.Fade(a * 0.7), 1.2);
+	}
 	std::vector<Item> v;
 	static const struct { const char* t; int id; } rows[4] = {{"resume", ItResume}, {"settings", ItSettings}, {"restart", ItRestart}, {"totitle", ItTitle}};
-	for (int i = 0; i < 4; ++i) { Item q; q.label = Tr(L, rows[i].t); q.id = rows[i].id; v.push_back(q); }
+	for (int i = 0; i < 4; ++i) { if (d->outside && rows[i].id == ItRestart) continue; Item q; q.label = Tr(L, rows[i].t); q.id = rows[i].id; v.push_back(q); }
 	List(v, x, 446, 48, 27);
 	// orientation at the moment of the pause, frozen
-	DrawTesseract(Vec2(canvasW * 0.745, 520), 205, shown.b, 0.95 * a);
+	if (!d->outside) DrawTesseract(Vec2(canvasW * 0.745, 520), 205, shown.b, 0.95 * a);
 }
 
 void App::DrawConfirm()
@@ -324,9 +327,11 @@ void App::Back()
 		screen = ScrPause; focus = 0; transition = 0; held.clear(); pressed.clear();
 		return;
 	case ScrEpilogue:
-		return; // the host shows no dialog over the last minute; Alt+F4 and the system menu stay available
+		if (d->pending != PendNone || epi.ending) return;
+		screen = ScrPause; focus = 0; transition = 0; held.clear(); pressed.clear();
+		return;
 	case ScrMap: screen = ScrPlay; transition = 0; break;
-	case ScrPause: screen = ScrPlay; transition = 0; held.clear(); pressed.clear(); break;
+	case ScrPause: screen = d->outside ? ScrEpilogue : ScrPlay; transition = 0; held.clear(); pressed.clear(); break;
 	case ScrSettings:
 		if (tab == 5) { tab = 0; focus = 5 + 6; transition = 0; break; }
 		SaveSettings();
@@ -359,7 +364,7 @@ void App::Activate(int id)
 		return;
 	case ItSettings: edited = settings; returnTo = screen; lastFocus = focus; screen = ScrSettings; tab = 0; focus = 5; transition = 0; return;
 	case ItQuit: SaveSettings(); host.Quit(); return;
-	case ItResume: screen = ScrPlay; transition = 0; held.clear(); pressed.clear(); return;
+	case ItResume: screen = d->outside ? ScrEpilogue : ScrPlay; transition = 0; held.clear(); pressed.clear(); return;
 	case ItRestart: confirm = AskRestart; returnTo = screen; lastFocus = focus; screen = ScrConfirm; focus = 0; transition = 0; return;
 	case ItTitle: confirm = AskTitle; returnTo = screen; lastFocus = focus; screen = ScrConfirm; focus = 0; transition = 0; return;
 	case ItTabControls: case ItTabDisplay: case ItTabAudio: case ItTabAccess: case ItTabLanguage:

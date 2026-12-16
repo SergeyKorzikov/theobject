@@ -31,6 +31,7 @@ struct App::Impl
 	double cover, coverTarget, coverRate;
 	Color4 coverColor;
 	bool waitSlice;                  // keep covered until the first section is presented
+	bool outside;                    // the place behind the last threshold, also while it is paused
 	bool backdrop;                   // the world is only a background of the title
 	bool loadError;
 	bool review;                     // development: a fixed authored view
@@ -105,7 +106,7 @@ struct App::Impl
 	double epiCover;
 	double hudFade;
 
-	Impl() : pending(PendNone), pendingArg(0), cover(1), coverTarget(0), coverRate(1), coverColor(0, 0, 0, 1), waitSlice(true), backdrop(false), loadError(false), review(false),
+	Impl() : pending(PendNone), pendingArg(0), cover(1), coverTarget(0), coverRate(1), coverColor(0, 0, 0, 1), waitSlice(true), outside(false), backdrop(false), loadError(false), review(false),
 		visValid(false), moodValid(false), exposure(1), fogDensity(0), bloom(.35), vignette(.25),
 		mapValid(false), scale(4), scaleTarget(4), discoveredCount(0), zoom(1), dragging(false), shiftGlow(0), upGlow(0), shiftSign(0), shiftBlocked(false), trailClock(0),
 		contact(0), gatePulse(0), pulseGate(-1), reject(0), fitFlash(0), aim(0), aimKind(0), aimDocked(false),

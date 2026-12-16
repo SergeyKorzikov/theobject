@@ -69,3 +69,6 @@ mkdir -p /Users/Shared/to-kit
 tar -cf - -T files.txt | zstd -q -T0 -9 -f -o /Users/Shared/to-kit/kit.tar.zst
 ls -la /Users/Shared/to-kit; du -sh $UE $P | cat
 say "kit ready"
+# which physical key is called LeftControl on a Mac
+grep -nE "MMK_(Left|Right)(Control|Command)" $ROOT/UE/Engine/Source/Runtime/ApplicationCore/Private/Mac/MacPlatformInput.cpp | head -8
+grep -nE "EmulatingRightClick|NSEventModifierFlag(Control|Command)" $ROOT/UE/Engine/Source/Runtime/ApplicationCore/Private/Mac/MacApplication.cpp | head -20

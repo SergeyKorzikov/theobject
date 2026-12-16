@@ -175,6 +175,7 @@ void App::EnterChapter(int index, bool fromSave)
 	nextIndex = -1;
 	chapter = index;
 	wanted = -1;
+	d->outside = false;
 	sim.settings = settings.sim;
 	sim.Enter(world.get(), AbilityMask(world->m.abilities));
 	if (fromSave && save.level == world->m.id)
@@ -291,7 +292,7 @@ void App::OnFocus(bool f)
 	held.clear();
 	pressed.clear();
 	mouseX = mouseY = 0;
-	if (!f && screen == ScrPlay && d->pending == PendNone) { screen = ScrPause; focus = 0; transition = 0; }
+	if (!f && (screen == ScrPlay || (screen == ScrEpilogue && !epi.ending)) && d->pending == PendNone) { screen = ScrPause; focus = 0; transition = 0; }
 }
 
 void App::OnKey(const std::string& k, bool down)
@@ -461,6 +462,7 @@ void App::Advance(double dt, double pw, double ph)
 			d->pending = PendNone;
 			d->backdrop = true;
 			screen = ScrTitle;
+			d->outside = false;
 			focus = 0;
 			transition = 0;
 			wanted = 0;
@@ -473,6 +475,7 @@ void App::Advance(double dt, double pw, double ph)
 		{
 			d->pending = PendNone;
 			screen = ScrEpilogue;
+			d->outside = true;
 			transition = 0;
 			epi = EpilogueState();
 			epi.p = site.start;
@@ -593,7 +596,7 @@ static bool SameNormal(const Vec4& a, const Vec4& b) { return (a - b).Len2() < 1
 SliceJob App::NextSlice()
 {
 	SliceJob j;
-	if (!world || !d->visValid || flying.id != 0 || screen == ScrEpilogue) return j;
+	if (!world || !d->visValid || flying.id != 0 || d->outside) return j;
 	const Snapshot& v = d->vis;
 	const Vec4 n = v.b.c[BN];
 	const Vec4 eye = v.p + Vec4(0, sim.Free4() ? 0.0 : sim.Shape().eye, 0, 0);
@@ -694,7 +697,7 @@ void App::BuildLoose(const Snapshot& s)
 void App::UpdateScene(double dt)
 {
 	scene.time = clock;
-	scene.epilogue = screen == ScrEpilogue || screen == ScrEnd;
+	scene.epilogue = d->outside;
 	scene.fade = d->cover;
 	scene.fadeColor = d->coverColor;
 	// the ordinary world is seen through a calmer lens

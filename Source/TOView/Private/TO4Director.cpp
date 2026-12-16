@@ -43,7 +43,7 @@ void App::UpdateAudio(double dt)
 	const bool playing = (screen == ScrPlay && !d->backdrop) || screen == ScrEpilogue || screen == ScrEnd;
 	audio.paused = !(playing || (screen == ScrTitle));
 	d->envFade = Toward(d->envFade, playing || d->backdrop ? 1.0 : 0.0, dt / 0.15);
-	const bool outside = screen == ScrEpilogue || screen == ScrEnd;
+	const bool outside = d->outside;
 
 	struct Variation
 	{
@@ -163,7 +163,7 @@ void App::UpdateAudio(double dt)
 	}
 	if (outside)
 	{
-		const double in = Smooth01(epi.time / 1.5) * (epi.ending ? 1.0 - Smooth01(epi.endTime / 2.5) : 1.0);
+		const double in = Smooth01(epi.time / 1.5) * (epi.ending ? 1.0 - Smooth01(epi.endTime / 2.5) : 1.0) * d->envFade;
 		AudioLoop w;
 		w.sound = "forest_wind"; w.slot = 60; w.gain = 0.85 * in * master * q.environment;
 		audio.loops.push_back(w);
