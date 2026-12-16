@@ -71,6 +71,7 @@ jobs:
           path: /Users/Shared/to-metallib
           key: mac-metallib-${{ github.run_id }}
       - name: Application
+        id: app
         run: |
           [ "$(grep -v '^#' Tools/ci/mac/build.txt | head -1)" = all ] && ls /Users/Shared/to-content/*.pak >/dev/null 2>&1 || { echo "no content yet"; exit 0; }
           bash Tools/ci/mac/app.sh
@@ -80,6 +81,7 @@ jobs:
           T=$(grep '^test ' Tools/ci/mac/build.txt | cut -c6-); [ -n "$T" ] && [ -d "/Users/Shared/to-out/The Object.app" ] || { echo "no test"; exit 0; }
           bash Tools/ci/mac/run.sh $T
       - name: Ship
+        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

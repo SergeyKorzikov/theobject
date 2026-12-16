@@ -28,4 +28,22 @@ def change(path, old, new, count=1):
 # TScriptInterface calls Serialize of its base class through a reference to the base, which newer compilers refuse
 change("Engine/Source/Runtime/CoreUObject/Public/UObject/ScriptInterface.h", "class FScriptInterface\n{\nprivate:", "class FScriptInterface\n{\npublic:")
 
+# A virtual Mac has no graphics card in its device registry although Metal works: take the default device of the system then
+change("Engine/Source/Runtime/Core/Private/Mac/MacPlatformMisc.cpp", "\t\tUpdatedGPUs = CurrentGPUs;", """\t\tif (CurrentGPUs.Num() == 0)
+\t\t{
+\t\t\tvoid* MetalLibrary = dlopen("/System/Library/Frameworks/Metal.framework/Metal", RTLD_LAZY);
+\t\t\ttypedef id (*FCreateMetalDevice)(void);
+\t\t\tFCreateMetalDevice CreateMetalDevice = MetalLibrary ? (FCreateMetalDevice)dlsym(MetalLibrary, "MTLCreateSystemDefaultDevice") : nullptr;
+\t\t\tif (CreateMetalDevice && CreateMetalDevice() != nil)
+\t\t\t{
+\t\t\t\tFMacPlatformMisc::FGPUDescriptor Virtual;
+\t\t\t\tVirtual.GPUName = @"Default Metal device";
+\t\t\t\tVirtual.GPUMetalBundle = @"Default";
+\t\t\t\tVirtual.RegistryID = 0;
+\t\t\t\tVirtual.GPUIndex = 0;
+\t\t\t\tCurrentGPUs.Add(Virtual);
+\t\t\t}
+\t\t}
+\t\tUpdatedGPUs = CurrentGPUs;""")
+
 print("engine corrections: %d" % DONE)
