@@ -34,17 +34,21 @@ jobs:
         run: |
           mkdir -p /home/ue4/TheObject && rsync -a --exclude .git --exclude .github ./ /home/ue4/TheObject/
           git fetch -q --depth=1 origin worlds && git show FETCH_HEAD:worlds.tar.xz > /home/ue4/worlds.tar.xz || true
-          if grep -q '^views' Tools/ci/run.txt; then (sudo apt-get update -q && sudo apt-get install -y -q mesa-vulkan-drivers vulkan-tools libvulkan1) 2>&1 | tail -2; ls /usr/share/vulkan/icd.d; fi
+          if grep -q '^views' Tools/ci/run.txt; then (sudo apt-get update -q && sudo apt-get install -y -q mesa-vulkan-drivers vulkan-tools libvulkan1 libvulkan-dev) 2>&1 | tail -2; ls /usr/share/vulkan/icd.d; fi
       - name: Derived data
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
-          path: /home/ue4/ddc
-          key: ddc-${{ github.run_id }}
-          restore-keys: ddc-
+          path: ~/.config/Epic/UnrealEngine/Common/DerivedDataCache
+          key: derived-${{ github.run_id }}
+          restore-keys: derived-
       - name: Stages
-        env:
-          UE-LocalDataCachePath: /home/ue4/ddc
         run: bash /home/ue4/TheObject/Tools/ci/stages.sh $(grep -v '^#' Tools/ci/run.txt)
+      - name: Keep derived data
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.config/Epic/UnrealEngine/Common/DerivedDataCache
+          key: derived-${{ github.run_id }}
       - name: Results
         if: always()
         uses: actions/upload-artifact@v4

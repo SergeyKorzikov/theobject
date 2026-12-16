@@ -83,7 +83,9 @@ def build():
         seam(lv, Passage(P0 + V(0, 0, 0, 0), P1), (17.0, 19.6), 'left' if sg < 0 else 'right', (g - f + 1.0, g - f + 1.08), (-ht, ht), depth=0.14, hs=hs, light='LightLine')
     # parapet of the ledge
     for (a, b, w) in ((z0, 24 - hs, wB), (24 + hs, z1, wB), (24 - hs, 24 + hs, (wB[0], -ht * math.sqrt(2))), (24 - hs, 24 + hs, (ht * math.sqrt(2), wB[1]))):
-        slab(lv, (E - 0.16, E), (f, f + 0.95), (a, b), w, 'ConcreteLight', name='B.parapet', map=True)
+        slab(lv, (E - 0.2, E), (f - 0.02, f + 0.24), (a, b), w, 'ConcreteLight', name='B.kerb', map=True)
+        hid = (w[0] - 5, w[1] - 5)
+        glass_run(lv, (E - 0.1, f + 0.24, a, 5), (E - 0.1, f + 0.24, b, 5), hid, h=0.78, s=EX)
 
     # a mezzanine above the ledge: the same bridge from above
     m = f + 4.2
@@ -106,11 +108,89 @@ def build():
     # ------------------------------------------------------------------ BE, E: blind branch, a vaulted stair into a round cistern
     lv.edge('B', 'E', 'blind', 0)
     e = f - 3.72
-    lv.free(elevation(arch(1.2, 2.0, 1.2, 12, 29.5, f), 'x', (-12.2, -8.4), (-1.6, 1.6)), D, 'BE.mouth')
-    lv.free(shear(elevation(arch(1.2, 2.0, 1.2, 12, 29.5, f), 'x', (-19.6, -11.2), (-1.6, 1.6)), -EX, -3.72 / 7.2, V(-11.6, 0, 0, 0)), D, 'BE.vault')
-    stairs(lv, 'x', -1, -11.6, (28.2, 30.8), (-1.7, 1.7), f - 3.72 - 0.155, 1, rise=0.155, tread=0.3, mats='ConcreteDark', base=e - 0.4)
+    wE = (-1.7, 1.7)
+    lv.free(elevation(arch(1.2, 1.9, 1.2, 12, 29.5, f), 'x', (-12.4, -8.4), wE), D, 'BE.mouth')
+    lv.free(shear(elevation(arch(1.2, 2.1, 1.2, 12, 29.5, f), 'x', (-20.2, -11.4), wE), EX, 3.72 / 7.2, V(-11.6, 0, 0, 0)), D, 'BE.vault')
+    flight(lv, (-18.8, e, 29.5, 0), (-11.6, f, 29.5, 0), 1.3, (-1.8, 1.8), 'ConcreteDark', fill=e - 0.6, name='BE.steps')
+    slab(lv, (-20.3, -18.79), (e - 1.6, e), (28.1, 30.9), (-1.8, 1.8), {'*': 'ConcreteFloorDark'})
     lv.group('E', 'room', (-24, f, 24, 0), 'blind', 2)
-    for i in range(24):
-        a0 = -11.5 - 0.3 * i
-        slab(lv, (a0 - 0.32, a0 + (0.9 if i == 0 else 0.0)), (e - 1.2, f - 0.155 * (i + 1) if i else f - 0.155), (28.2, 30.8), (-1.7, 1.7), {'*': 'ConcreteDark'}, group='B')
+    dome(lv, (-22.4, 29.5), 3.5, e, e + 2.3, 3.0, (-2.8, 2.8), D, seg=20, rings=4, name='E.cistern', shrink=0.22, w0=0.45)
+    lv.free(plan(disc(1.0, 18, -22.4, 29.5), (e + 4.6, e + 7.6), (-2.2, 2.2)), {'*': 'ConcreteLight', 'vault': 'ConcreteLight', 'ceil': 'LightDay'}, 'E.oculus', map=False)
+    lv.solid(plan(disc(1.36, 18, -22.4, 29.5), (e - 0.05, e + 0.2), (-2.8, 2.8)), {'*': 'ConcreteDark', 'ceil': 'WaterDark'}, 'E.water')
+    arc_slab(lv, (-22.4, 0, 29.5, 0), 1.34, 1.6, 0, 360, (e - 0.05, e + 0.44), (-2.8, 2.8), 'ConcreteDark', seg=18, name='E.kerb')
+
+    # ------------------------------------------------------------------ BC: the portal at the end of the diagonal
+    lv.edge('B', 'C', 'seam', 0)
+    lv.free(pas.cell(pointed(hs, 2.1, 1.9, 6, 0.0, g - f), (16.2, 21.6), ht), {**W, 'floor': 'ConcreteFloor'}, 'BC.core')
+    lv.free(pas.cell(pointed(hs + 0.5, 2.4, 2.4, 6, 0.0, g - f), (18.0, 19.4), ht + 0.3), {**W, 'floor': 'ConcreteFloor'}, None, map=False)
+
+    # ------------------------------------------------------------------ C: 11 x 15 x 10 on +2.1, everything leans one way
+    lv.group('C', 'room', (24, g, 24, 24), 'hall', 1)
+    wC = (11.8, 31.0)
+    lv.free(elevation(poly([(18.8, g), (30.0, g), (30.0, g + 10), (22.6, g + 10)]), 'z', (16.5, 32.0), wC), C, 'C.room')
+    skylight(lv, (27.8, 30.0), (16.5, 32.0), wC, g + 10, 2.6, 'LightDay', 'ConcreteLight', side='x+')
+    recess(lv, 'z-', 16.5, dict(x=(19.6, 29.8), y=(g, g + 0.09), w=wC), 0.25, 'ConcreteDark', 'LightLineCold')
+    lv.solid(elevation(poly([(20.4, g), (21.7, g), (25.5, g + 10), (24.5, g + 10)]), 'z', (18.6, 19.9), wC), 'ConcretePanel', 'C.pier', map=True)
+    u = g + 4.34
+    wc = (wC[0] - 24, wC[1] - 24)
+    flight(lv, (28.7, g, 17.7, 24), (28.7, u, 25.5, 24), 1.0, wc, T, soffit=0.36, name='C.up')
+    slab(lv, (26.6, 30.1), (u - 0.5, u), (25.5, 32.1), wC, T, name='C.gallery', map=True)
+    parapet(lv, (28.7, g, 17.7, 24), (28.7, u, 25.5, 24), wc, off=-0.93)
+    parapet(lv, (26.67, u, 25.5, 24), (26.67, u, 32.0, 24), wc)
+    parapet(lv, (26.6, u, 25.57, 24), (27.75, u, 25.57, 24), wc)
+    recess(lv, 'z+', 32.0, dict(x=(27.2, 29.6), y=(u + 0.02, u + 4.2), w=(13, 30)), 0.9, 'ConcreteLight', 'LightWarmSoft')
+    recess(lv, 'x+', 30.0, dict(z=(26.0, 31.6), y=(g, g + 0.09), w=wC), 0.3, 'ConcreteDark', 'LightLineWarm')
+    lv.checkpoint((21.8, g, 22.4, 22.0))
+    frame_station(lv, 'F06', (24.2, g, 26.2, 24.0), EZ, FRAMES['F06'], 'G.F06')
+
+    # ------------------------------------------------------------------ CD: gate, a narrow slot that falls by 5.4 m
+    lv.edge('C', 'D', 'low', 0)
+    x0 = 21.2
+    d0 = g - 5.425
+    q = passage(lv, (x0, g, 32.0, 24), (x0, g, 35.2, 24), rect(-0.95, 0.95, 0, 2.6), 1.5, W, ext=(0.9, 0.3), name='CD.mouth')
+    slab_gate(lv, 'G.F06', 'C', 'D', q, 0.9, 1.3, 0.95, 2.6, 1.5)
+    lv.free(box((x0 - 0.95, x0 + 0.95), (d0, g + 3.6), (34.6, 46.8), (22.5, 25.5)), W, 'CD.slot')
+    flight(lv, (x0, d0, 45.75, 24), (x0, g, 35.6, 24), 1.0, 1.6, 'ConcreteLight', fill=d0 - 0.3, name='CD.steps')
+    slab(lv, (x0 - 1.0, x0 + 1.0), (d0 - 0.3, g), (34.5, 35.62), (22.4, 25.6), {'*': 'ConcreteLight', 'ceil': 'ConcreteFloor'})
+    recess(lv, 'x-', x0 - 0.95, dict(z=(35.2, 45.6), y=(g + 2.2, g + 2.28), w=(22.7, 25.3)), 0.2, 'ConcreteDark', 'LightLine')
+
+    # ------------------------------------------------------------------ D: a tall well with beams that cross it
+    lv.group('D', 'goal', (24, 0, 48, 24), 'hall', 1)
+    wD = (20.0, 28.0)
+    lv.free(elevation(poly([(18.6, d0), (27.4, d0), (25.2, d0 + 15), (20.4, d0 + 15)]), 'z', (45.9, 58.2), wD), C, 'D.well')
+    skylight(lv, (20.8, 24.8), (46.6, 57.4), wD, d0 + 15, 1.6, 'LightDay', 'ConcreteLight')
+    for y, za, zb, t in ((5.2, 47.2, 52.6, 0.9), (7.8, 56.4, 49.0, 0.7), (10.6, 47.4, 55.6, 1.1)):
+        b = Passage((18.0, d0 + y, za, 24), (28.0, d0 + y, zb, 24))
+        lv.solid(b.slab((-1.5, b.len + 1.5), (-t / 2, t / 2), (0, t), (-4.1, 4.1)), 'ConcreteLight', 'D.beam')
+    recess(lv, 'z-', 45.9, dict(x=(23.4, 26.6), y=(d0, d0 + 2.6), w=wD), 0.9, 'ConcretePanel')
+    lv.group('X', 'exit', (24, 0, 54, 24), 'hall', 0)
+    exit_passage(lv, (24.0, d0, 57.6, 24.0), EZ, 5.6, group='X', mats=W, a=0.85, h=2.6)
+    lv.link('D', 'X')
+
+    lv.view('entry', (0, 0, -3.4, 0), 0, 4)
+    lv.view('corridor', (0.3, 0, 5.4, 0), 2, 2)
+    lv.view('reveal', (1.7, f, 15.2, 0), 14, 4)
+    lv.view('balcony', (-1.2, f, 24.0, 0), 90, -4)
+    lv.view('moved', (-1.2, f, 24.0, 3.4), 90, -4)
+    lv.view('diag', (6.5, f, 24.0, 0), 0, 2, turns=[('rn', 45), ('rf', -90)])
+    lv.view('mezz', (-5.2, m, 19.0, 0), 62, -12)
+    lv.view('under', (4.2, f, 30.8, 0), -152, 10)
+    lv.view('middle', tuple(pas.at(7.4)), 0, 4, turns=[('rn', 45), ('rf', -90)])
+    lv.view('back', tuple(pas.at(12.6)), 0, -6, turns=[('rn', 45), ('rf', 90)])
+    lv.view('cistern', (-19.6, e, 29.5, 0), -90, 4)
+    lv.view('room', (20.8, g, 24.0, 16.0), 60, 12)
+    lv.view('station', (24.2, g, 22.6, 24), 4, 6)
+    lv.view('gallery', (28.4, u, 30.4, 24), -150, -14)
+    lv.view('flight', (21.2, g, 35.0, 24), 0, -14)
+    lv.view('goal', (22.4, d0, 46.8, 24), 10, 26)
+    lv.go((0, 0, 4.4, 0), (0.3, 0, 6.6, 0), (0.4, f, 10.2, 0), (1.5, f, 10.4, 0), (1.7, f, 17.4, 0), (4.6, f, 24.0, -1.0))
+    lv.act('turn', '', (2, 45))
+    lv.go(tuple(pas.at(0.0)), tuple(pas.at(13.0)), tuple(V(*top) + dg * 0.4), tuple(V(*top) + dg * 4.6))
+    lv.act('basis')
+    lv.go((21.6, g, 24.0, 20.0), (24.2, g, 23.4, 24.0))
+    lv.go((24.2, g, 26.22, 24.0), tol=0.045)
+    lv.act('frame', 'F06')
+    lv.act('basis')
+    lv.go((24.2, g, 24.4, 24), (21.2, g, 25.6, 24), (21.2, g, 34.8, 24), (21.2, d0, 46.6, 24), (24.0, d0, 49.4, 24), (24.0, d0, 56.8, 24))
+    lv.act('exit')
     return lv

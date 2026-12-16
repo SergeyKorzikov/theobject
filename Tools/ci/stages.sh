@@ -4,6 +4,8 @@ set -uo pipefail
 R=/home/ue4/results; mkdir -p $R
 P=/home/ue4/TheObject
 T0=$(date +%s)
+# every core compiles shaders
+SHADERS="-ini:Engine:[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=0,[DevOptions.Shaders]:NumUnusedShaderCompilingThreadsDuringGame=0,[DevOptions.Shaders]:PercentageUnusedShaderCompilingThreads=0"
 say() { echo "=== [$(( $(date +%s) - T0 )) s] $*"; }
 run_ubt() { "$UE/Engine/Build/BatchFiles/Linux/Build.sh" "$@" -project="$PROJECT" -progress 2>&1 | tee -a $R/build.log | grep -vE '^@progress|^\[[0-9]+/[0-9]+\] (Compile|Link)' ; return ${PIPESTATUS[0]}; }
 # every log line is written twice by the engine, awk removes the echo
@@ -26,7 +28,8 @@ for s in "$@"; do
       vulkaninfo --summary 2>/dev/null | grep -E 'deviceName|apiVersion|driverInfo' | head -4
       mkdir -p $R/views
       export VK_ICD_FILENAMES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1); export VK_DRIVER_FILES=$VK_ICD_FILENAMES
-      timeout ${VIEWS_LIMIT:-2400} "$UE/Engine/Binaries/Linux/UE4Editor" "$PROJECT" -game -vulkan -RenderOffscreen -nosound -ResX=1280 -ResY=720 -ForceRes -windowed -TOKeepWindow -TORun=views ${levels:+-TOLevels=$levels} -TOOut=$R/views -unattended -nosplash -stdout -FullStdOutLogOutput -NoLogTimes 2>&1 | awk '$0!=p{print} {p=$0}' > $R/views.log; code=${PIPESTATUS[0]}
+      bash $P/Tools/ci/vkfilter.sh /home/ue4/vkl && export VK_LAYER_PATH=/home/ue4/vkl VK_INSTANCE_LAYERS=VK_LAYER_TO_filter
+      timeout ${VIEWS_LIMIT:-2400} "$UE/Engine/Binaries/Linux/UE4Editor" "$PROJECT" -game -vulkan -RenderOffscreen -nosound "$SHADERS" -ResX=1280 -ResY=720 -ForceRes -windowed -TOKeepWindow -TORun=views ${levels:+-TOLevels=$levels} -TOOut=$R/views -unattended -nosplash -stdout -FullStdOutLogOutput -NoLogTimes 2>&1 | awk '$0!=p{print} {p=$0}' > $R/views.log; code=${PIPESTATUS[0]}
       grep -E 'TORUN|LogTheObject|Error|Fatal|Assertion|LogShaderCompilers|Failed' $R/views.log | cut -c1-400 | head -${MAXERR:-120}
       ls $R/views | wc -l
       [ $code = 0 ] || { tail -60 $R/views.log | cut -c1-300; say "views failed $code"; exit 1; } ;;
