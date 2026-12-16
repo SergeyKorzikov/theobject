@@ -401,3 +401,40 @@ def wind(lv, cx, cz, ri, ro, y0, y1, a0, turn, w, mats='ConcreteLight', rail='ou
         for side in (('outer',) if rail == 'outer' else ('inner',) if rail == 'inner' else ('outer', 'inner')):
             r0, r1 = (ro - th, ro) if side == 'outer' else (ri, ri + th)
             arc_slab(lv, (cx, 0, cz, 0), r0, r1, a0 + da * i, a0 + da * j, (yb - soffit + rr, yt + h), w, mats, seg=1, name=None if name is None else name + '.rail', **k)
+
+
+def rib_arch(lv, o, e0, e2, a, h, rise, th, depth, hid, base=0.0, seg=6, crown=1.15, mats='ConcreteLight', e3=None, name=None, kind='pointed', **k):
+    """Free standing arch across any horizontal direction e0 of R4; e2: direction of its thickness.
+    a: inner half width, h: springing, rise: inner rise, th: thickness of the rib, base: foot of the piers (relative to o)."""
+    o = np.asarray(o, float)
+    e0, e2 = np.asarray(e0, float), np.asarray(e2, float)
+    if e3 is None:
+        e3 = complete(e0, prefer=(EY, e2, EW, EX, EZ))[3]
+    E = [e0, EY, e2, np.asarray(e3, float)]
+    hd = hid if isinstance(hid, tuple) else (-hid, hid)
+    make = (lambda aa, rr: pointed(aa, h, rr, seg)) if kind == 'pointed' else (lambda aa, rr: arch(aa, h, rr, 2 * seg))
+    ins, out = make(a, rise), make(a + th, rise + th * crown)
+    for sg in (-1, 1):
+        r = (a, a + th) if sg > 0 else (-a - th, -a)
+        sh = prism(o, E, rect(r[0], r[1], base, h), (-depth / 2, depth / 2), hd, align=False)
+        for q in sh.pl:
+            q['tag'] = normal_tag(q['a'])
+            q['frame'] = None
+        lv.solid(sh, mats, None if name is None else name + '.pier', **k)
+    pi, po = ins.pts[2:], out.pts[2:]
+    n = len(pi) - 1
+    for i in range(n):
+        mi, mo = dict(ins.meta[2 + i]), dict(out.meta[2 + i])
+        pr = Profile([pi[i], po[i], po[i + 1], pi[i + 1]], [dict(tag='side'), mo, dict(tag='side'), mi])
+        sh = prism(o, E, pr, (-depth / 2, depth / 2), hd, align=False)
+        mid = ((np.array(pi[i]) + np.array(pi[i + 1])) - (np.array(mi['c']) * 2))
+        for q in sh.pl:
+            if q['tag'] == 'arc':
+                d = float(q['a'] @ e0) * mid[0] + float(q['a'] @ EY) * mid[1]
+                if q.get('smooth'):
+                    q['smooth']['sign'] = 1.0 if d > 0 else -1.0
+                q['tag'] = 'vault'
+            else:
+                q['tag'] = normal_tag(q['a'])
+                q['frame'] = None
+        lv.solid(sh, mats, None if name is None else '%s.%d' % (name, i), **k)

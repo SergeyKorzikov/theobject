@@ -1,0 +1,17 @@
+name: Probe
+# Short diagnostic questions to the build machine; runs only when Tools/ci/probe.sh changes.
+on:
+  push:
+    branches: [dev]
+    paths: ['Tools/ci/probe.sh']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ secrets.UE_REPO_TOKEN }}
+        run: bash Tools/ci/probe.sh
