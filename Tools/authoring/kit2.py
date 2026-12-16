@@ -389,12 +389,11 @@ def ribs(lv, c, e0, e1, e3, r, angles, y, hid, half=0.06, depth=0.3, light='Ligh
         lv.free(s, {'*': mats, 'wall': mats, 'floor': mats, 'ceil': mats, 'lum': light}, map=False, **k)
 
 
-def wind(lv, cx, cz, ri, ro, y0, y1, a0, turn, w, mats='ConcreteLight', rail='outer', h=0.95, th=0.12, rise=0.155, name=None, soffit=0.3, **k):
+def wind(lv, cx, cz, ri, ro, y0, y1, a0, turn, w, mats='ConcreteLight', rail='outer', h=0.95, th=0.12, rise=0.155, name=None, soffit=0.3, step=3, **k):
     """Stairs around a round body in the plan (x, z) with a solid balustrade that climbs with them."""
     n = max(2, int(round((y1 - y0) / rise)))
     rr, da = (y1 - y0) / n, turn / n
     helix(lv, (cx, 0, cz, 0), EX, EZ, EW, ri, ro, y0, n, w, a0, da, rr, soffit, mats, name=name, **k)
-    step = 3
     for i in range(0, n, step):
         j = min(n, i + step)
         yb, yt = y0 + rr * i, y0 + rr * j
@@ -492,3 +491,24 @@ class Twin:
         d = self.lv.free(shape, mats, name, map=map, **k)
         self.lv.free(flip(shape, self.ym), self._m(mats), None if name is None else name + '.twin', map=False, **k)
         return d
+
+
+def twist(lv, c, r0, r1, y0, y1, n, th, w, turn, step=1.0, w0=0.0, a0=0.0, mats='MetalBrushed', name=None, **k):
+    """Ring of slender columns whose heads turn around the axis while W changes: turn degrees per metre of W.
+    Every column is a chain of convex bodies along W, so a section always shows n straight columns."""
+    c = np.asarray(c, float)
+    m = max(1, int(round((w[1] - w[0]) / step)))
+    for i in range(n):
+        t = math.radians(a0 + 360.0 * i / n)
+        for j in range(m):
+            pts = []
+            for q in (j, j + 1):
+                ww = w[0] + (w[1] - w[0]) * q / m
+                t1 = t + math.radians(turn * (ww - w0))
+                for (tt, r, y) in ((t, r0, y0), (t1, r1, y1)):
+                    u, v = EX * math.cos(tt) + EZ * math.sin(tt), -EX * math.sin(tt) + EZ * math.cos(tt)
+                    b = V(c[0], y, c[2], ww) + u * r
+                    for su in (-th / 2, th / 2):
+                        for sv in (-th / 2, th / 2):
+                            pts.append(b + u * su + v * sv)
+            lv.solid(hull(pts), mats, None if name is None else '%s.%d.%d' % (name, i, j), **k)

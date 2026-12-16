@@ -289,7 +289,7 @@ def glass_rail(lv, axis, at, rng, y, w, h=1.02, panel=1.8, cap='MetalBrushed', g
     lv.solid(box(*r), cap, **k)
 
 
-def bar_rail(lv, axis, at, rng, y, w, h=1.02, pitch=0.14, bar=0.022, mat='BlackSlat', **k):
+def bar_rail(lv, axis, at, rng, y, w, h=1.02, pitch=0.21, bar=0.024, mat='BlackSlat', **k):
     ax = AX[axis]
     oth = AX['z' if axis == 'x' else 'x']
     lo, hi = rng
