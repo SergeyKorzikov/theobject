@@ -5,6 +5,9 @@
 # engine copy of the build machine. There is no Apple compiler on Linux, so the Metal shaders are kept as text.
 set -euo pipefail
 S=$1/Engine/Source; K=$2/Source/MacKit
+# the editor offers a platform only on the hosts that its description names
+I=$1/Engine/Config/Mac/DataDrivenPlatformInfo.ini; chmod u+w "$I"
+grep -q '^Linux:bIsEnabled=false' "$I" && sed -i 's/^Linux:bIsEnabled=false/Linux:bIsEnabled=true/' "$I"
 mkdir -p "$K"
 cp -r "$S/Developer/Mac/MacTargetPlatform" "$S/Developer/Mac/MacNoEditorTargetPlatform" "$S/Developer/Apple/MetalShaderFormat" "$K/"
 chmod -R u+w "$K"
