@@ -3,6 +3,7 @@
 + ^Engine/Binaries/ThirdParty/Mono/Linux/
 + ^Engine/Binaries/ThirdParty/Newtonsoft/
 + ^Engine/Binaries/ThirdParty/(IOS|Ionic|ICSharpCode)
++ VisualStudio\.Setup\.Configuration
 # headers of third party code
 + ^Engine/Source/.*\.(h|hpp|hh|hxx|inl|inc|ipp|c|cc|cpp|cxx|tcc|def|natvis|cs|tps|usf|ush)$
 - ^Engine/Source/ThirdParty/(llvm|Perforce|FBX|CEF3|WebRTC|GoogleTest|nvTextureTools|openexr|Alembic|VHACD|libSampleRate|Windows|Android|Qualcomm|GoogleVR|Oculus|SpeedTree|OpenVR|heapprofd|Facebook|Breakpad|libOpenVR|ResonanceAudio|libPhonon|Vivox|Steamworks|MCPP|LibTiff)/

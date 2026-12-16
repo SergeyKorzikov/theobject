@@ -2,7 +2,8 @@
 /Intermediate/
 /Saved/
 /DerivedDataCache/
-/Build/
+/Build/*
+!/Build/Mac/
 *.o4w
 /Content/TheObject/Textures/
 /Content/TheObject/Materials/
