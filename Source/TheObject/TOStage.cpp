@@ -713,6 +713,7 @@ void ATOStage::Tick(float DeltaSeconds)
 			UE_LOG(LogTheObject, Display, TEXT("speed %s: mean %.1f ms, 95%% below %.1f ms, longest %.0f ms, window %.0fx%.0f, picture %.0fx%.0f, quality %d"),
 				D->Core.Screen() == ScrEpilogue ? TEXT("epilogue") : *TOConvert::Text(ChapterId(FMath::Max(0, D->Core.Chapter()))), 1000.f * D->FrameSum / N, 1000.f * D->FrameTimes[N * 95 / 100], 1000.f * D->FrameTimes.Last(),
 				D->Viewport.X, D->Viewport.Y, D->Viewport.X * D->Host.Share() / 100.f, D->Viewport.Y * D->Host.Share() / 100.f, D->Core.Config().display.quality);
+			UE_LOG(LogTheObject, Display, TEXT("music:%s, audio device %s"), *D->Sound.Report(), GetWorld()->GetAudioDevice() ? TEXT("yes") : TEXT("no"));
 			D->FrameTimes.Reset();
 			D->FrameSum = 0.f;
 		}

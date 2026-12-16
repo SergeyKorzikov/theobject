@@ -18,6 +18,8 @@ public:
 	void Update(const to4::AudioFrame& Frame, const FVector& Eye, const FVector& Right, const FVector& Up, const FVector& Forward);
 	void Stop();
 	int32 Missing() const { return Absent.Num(); }
+	// State of the music for the local log.
+	FString Report() const;
 
 private:
 	struct FVoice
@@ -25,7 +27,8 @@ private:
 		UAudioComponent* Component;
 		FString Sound;
 		int32 Serial;
-		FVoice() : Component(nullptr), Serial(-1) {}
+		bool bStarted;
+		FVoice() : Component(nullptr), Serial(-1), bStarted(false) {}
 	};
 	USoundBase* Find(const FString& Name);
 	UAudioComponent* Make(bool bSpatial, bool bMusic);

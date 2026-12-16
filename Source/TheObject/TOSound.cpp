@@ -189,15 +189,23 @@ void FTOSound::Update(const to4::AudioFrame& Frame, const FVector& Eye, const FV
 			Voice.Sound = Name;
 			Voice.Component->Stop();
 			Voice.Component->SetSound(Name.IsEmpty() ? nullptr : Find(Name));
-			if (Voice.Component->Sound)
+			Voice.bStarted = false;
+			if (USoundWave* Wave = Cast<USoundWave>(Voice.Component->Sound))
 			{
-				Voice.Component->SetVolumeMultiplier((float)Wanted.gain);
-				Voice.Component->Play();
+				// the engine ends a silent sound for good; a track has to survive a volume of zero
+				Wave->VirtualizationMode = EVirtualizationMode::PlayWhenSilent;
 			}
 		}
 		if (Voice.Component->Sound)
 		{
-			Voice.Component->SetVolumeMultiplier((float)Wanted.gain);
+			// The files are very quiet; this brings the track to about -36 LUFS with the initial settings.
+			Voice.Component->SetVolumeMultiplier((float)Wanted.gain * 2.5f);
+			if (!Voice.bStarted && Wanted.gain > 0.0005)
+			{
+				// never start at zero: the fade would have nothing left to raise
+				Voice.bStarted = true;
+				Voice.Component->Play();
+			}
 		}
 	}
 
@@ -234,4 +242,17 @@ void FTOSound::Stop()
 	{
 		if (Voice.Component) Voice.Component->Stop();
 	}
+}
+
+FString FTOSound::Report() const
+{
+	FString Text;
+	for (const FVoice& Voice : Music)
+	{
+		if (Voice.Component && Voice.Component->Sound)
+		{
+			Text += FString::Printf(TEXT(" [%s %s volume %.3f]"), *Voice.Sound, Voice.Component->IsPlaying() ? TEXT("playing") : TEXT("stopped"), Voice.Component->VolumeMultiplier);
+		}
+	}
+	return Text.IsEmpty() ? FString(TEXT(" none")) : Text;
 }
