@@ -4,6 +4,7 @@
 # commands (build.ninja). The Mac only runs the compiler: no downloads, no project generation, no tools to build first.
 # Needs GH_TOKEN (read access to EpicGames/UnrealEngine). Result: $ROOT, the same absolute path on both machines.
 set -euo pipefail
+sudo mkdir -p /Users/Shared/to-kit && sudo chown -R "$(id -u):$(id -g)" /Users/Shared
 HERE="$(cd "$(dirname "$0")" && pwd)"; PROJECT="$(cd "$HERE/../../.." && pwd)"
 ROOT=/Users/Shared/to; UE=$ROOT/UE; P=$ROOT/TheObject
 XCODE=/Applications/Xcode_16.4.app/Contents/Developer; SDK=15.5
@@ -51,5 +52,17 @@ sudo chmod +x /usr/local/bin/xcode-select /usr/local/bin/xcodebuild
 cd $UE/Engine/Source
 mono ../Binaries/DotNET/UnrealBuildTool.exe TheObject Mac Shipping -project=$P/TheObject.uproject -architecture=x86_64 -NoBuildUHT -WriteActions=$ROOT/actions.json -SkipBuild -NoLog 2>&1 | tee $ROOT/plan.log | grep -vE '^@progress' | tail -60
 python3 "$HERE/plan.py" $ROOT/actions.json $ROOT/build.ninja || MISSING=1
-say "size"; du -sh $UE $P | cat; ls $P/Intermediate/Build/Mac 2>/dev/null
-exit ${MISSING:-0}
+[ -z "${MISSING:-}" ] || exit 1
+grep -o "Library '[^']*' was not resolvable" $ROOT/plan.log | sort -u && { echo "libraries are missing"; exit 1; }
+
+say "pack"
+cd $ROOT
+# tools of this machine and parts that no compiler command mentions stay here
+find . \( -type f -o -type l \) | sed 's#^\./##' | grep -vE '^UE/Engine/(Binaries/(Linux|DotNET)|Binaries/ThirdParty/(Mono|.*/Linux)|Source/(Programs|Editor)|Plugins/.*/(Content|Resources|Binaries|Documentation)|Intermediate/Build/Linux|Saved|Content)/' \
+  | grep -vE '^UE/Engine/Source/ThirdParty/.*\.(so|lib|dll|pdb|bc)(\.[0-9.]+)?$|^(plan\.log|files\.txt|inputs\.txt)$|/Log\.txt$' > files.txt
+python3 "$HERE/stamp.py" list $ROOT $ROOT/inputs.txt < files.txt
+echo inputs.txt >> files.txt; wc -l < files.txt
+mkdir -p /Users/Shared/to-kit
+tar -cf - -T files.txt | zstd -q -T0 -9 -f -o /Users/Shared/to-kit/kit.tar.zst
+ls -la /Users/Shared/to-kit; du -sh $UE $P | cat
+say "kit ready"

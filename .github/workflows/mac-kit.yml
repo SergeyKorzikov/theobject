@@ -22,3 +22,8 @@ jobs:
         run: |
           which pigz >/dev/null || sudo apt-get install -y -q pigz >/dev/null
           bash Tools/ci/mac/kit.sh
+      - name: Store
+        uses: actions/cache/save@v4
+        with:
+          path: /Users/Shared/to-kit
+          key: mac-kit-${{ github.run_id }}

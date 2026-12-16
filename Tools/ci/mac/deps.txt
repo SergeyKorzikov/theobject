@@ -11,7 +11,8 @@
 + ^Engine/(Source|Binaries)/ThirdParty/.*/(Mac|OSX|MacOS|macosx|lib-mac|Mac64)/
 + ^Engine/(Source|Binaries)/ThirdParty/.*(mac|osx)[^/]*\.(a|dylib)$
 + ^Engine/Source/ThirdParty/mtlpp/
-- ^Engine/(Source|Binaries)/ThirdParty/(ShaderConductor|CEF3|svn|Python|Python3|Perforce|FBX|Phonon|libPhonon|EOSSDK|Vivox|FreeImage|Qualcomm|ARM|GoogleInstantPreview|GoogleVR|GoogleTest|Steamworks|openexr|VHACD|SpeedTree|glslang|hlslcc|coremod|nvTriStrip|nvTextureTools|libstrophe|Breakpad|Mono/Mac|llvm|MCPP|USD|Alembic|libsndfile|WebRTC|heapprofd)(/|$)
+- ^Engine/(Source|Binaries)/ThirdParty/(ShaderConductor|CEF3|svn|Python|Python3|Perforce|FBX|Phonon|libPhonon|EOSSDK|Vivox|FreeImage|Qualcomm|ARM|GoogleInstantPreview|GoogleVR|GoogleTest|Steamworks|VHACD|SpeedTree|glslang|hlslcc|coremod|nvTriStrip|nvTextureTools|libstrophe|Breakpad|Mono/Mac|llvm|MCPP|USD|Alembic|libsndfile|WebRTC|heapprofd)(/|$)
+- ^Engine/Source/ThirdParty/openexr/Deploy/(?!OpenEXR-2\.3\.0/OpenEXR/lib/Mac/StaticRelease/)
 - ^Engine/Source/ThirdParty/Intel/(ISPC|Embree)/
 - ^Engine/Source/ThirdParty/mtlpp/.*/(IOS|TVOS)/
 - (DEBUG|CHECKED)[^/]*\.(a|dylib)$

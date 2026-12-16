@@ -23,6 +23,8 @@ def main():
     seen = set()
     for a in actions:
         kinds[a["Type"]] += 1
+        if a["Type"] == "WriteMetadata":
+            continue  # a step of the planner itself, the packaged game does not read it
         for p in a["PrerequisiteItems"]:
             if p not in produced and not os.path.exists(p):
                 missing[p] += 1
