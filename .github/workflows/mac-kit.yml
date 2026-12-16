@@ -1,0 +1,24 @@
+name: Mac kit
+# Linux part of the Mac build: plans the compilation and stores everything the Mac needs. Runs when Tools/ci/mac/kit.txt changes.
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths: ['Tools/ci/mac/kit.txt']
+permissions:
+  contents: read
+concurrency:
+  group: mac-kit
+  cancel-in-progress: true
+jobs:
+  kit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare
+        env:
+          GH_TOKEN: ${{ secrets.UE_REPO_TOKEN }}
+        run: |
+          which pigz >/dev/null || sudo apt-get install -y -q pigz >/dev/null
+          bash Tools/ci/mac/kit.sh

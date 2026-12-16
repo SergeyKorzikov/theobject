@@ -8,5 +8,10 @@ public class TheObjectEditorTarget : TargetRules
 		Type = TargetType.Editor;
 		DefaultBuildSettings = BuildSettingsVersion.V2;
 		ExtraModuleNames.AddRange(new string[] { "TOShaders", "TheObject", "TheObjectEditor" });
+		// Tools/ci/mac_kit.sh prepares these modules when a Linux machine cooks for macOS
+		if (ProjectFile != null && System.IO.Directory.Exists(System.IO.Path.Combine(ProjectFile.Directory.FullName, "Source", "MacKit")))
+		{
+			ExtraModuleNames.AddRange(new string[] { "MacTargetPlatform", "MacNoEditorTargetPlatform", "MetalShaderFormat" });
+		}
 	}
 }

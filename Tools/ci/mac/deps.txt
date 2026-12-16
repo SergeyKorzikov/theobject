@@ -1,0 +1,19 @@
+# tools that run the build planner on Linux
++ ^Engine/Binaries/DotNET/
++ ^Engine/Binaries/ThirdParty/Mono/Linux/
++ ^Engine/Binaries/ThirdParty/Newtonsoft/
++ ^Engine/Binaries/ThirdParty/(IOS|Ionic|ICSharpCode)
+# headers of third party code
++ ^Engine/Source/.*\.(h|hpp|hh|hxx|inl|inc|ipp|c|cc|cpp|cxx|tcc|def|natvis|cs|tps|usf|ush)$
+- ^Engine/Source/ThirdParty/(llvm|Perforce|FBX|CEF3|WebRTC|GoogleTest|nvTextureTools|openexr|Alembic|VHACD|libSampleRate|Windows|Android|Qualcomm|GoogleVR|Oculus|SpeedTree|OpenVR|heapprofd|Facebook|Breakpad|libOpenVR|ResonanceAudio|libPhonon|Vivox|Steamworks|MCPP|LibTiff)/
+# Mac libraries of the runtime
++ ^Engine/(Source|Binaries)/ThirdParty/.*/(Mac|OSX|MacOS|macosx|lib-mac|Mac64)/
++ ^Engine/(Source|Binaries)/ThirdParty/.*(mac|osx)[^/]*\.(a|dylib)$
++ ^Engine/Source/ThirdParty/mtlpp/
+- ^Engine/(Source|Binaries)/ThirdParty/(ShaderConductor|CEF3|svn|Python|Python3|Perforce|FBX|Phonon|libPhonon|EOSSDK|Vivox|FreeImage|Qualcomm|ARM|GoogleInstantPreview|GoogleVR|GoogleTest|Steamworks|openexr|VHACD|SpeedTree|glslang|hlslcc|coremod|nvTriStrip|nvTextureTools|libstrophe|Breakpad|PLCrashReporter|Mono/Mac|llvm|MCPP|USD|Alembic|libsndfile|WebRTC|heapprofd)(/|$)
+- ^Engine/Source/ThirdParty/Intel/(ISPC|Embree)/
+- (DEBUG|CHECKED)[^/]*\.(a|dylib)$
+- \.dSYM|\.dsym
+# resources of the bundle
++ ^Engine/Source/Runtime/Launch/Resources/Mac/
++ ^Engine/Build/Mac/

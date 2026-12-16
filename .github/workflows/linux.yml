@@ -35,6 +35,10 @@ jobs:
           mkdir -p /home/ue4/TheObject && rsync -a --exclude .git --exclude .github ./ /home/ue4/TheObject/
           git fetch -q --depth=1 origin worlds && git show FETCH_HEAD:worlds.tar.xz > /home/ue4/worlds.tar.xz || true
           if grep -q '^views' Tools/ci/run.txt; then (sudo apt-get update -q && sudo apt-get install -y -q mesa-vulkan-drivers vulkan-tools libvulkan1 libvulkan-dev) 2>&1 | tail -2; ls /usr/share/vulkan/icd.d; fi
+      - name: Mac kit
+        env:
+          GH_TOKEN: ${{ secrets.UE_REPO_TOKEN }}
+        run: if grep -q '^cook' Tools/ci/run.txt; then bash Tools/ci/mac_kit.sh "$UE" /home/ue4/TheObject; fi
       - name: Derived data
         uses: actions/cache/restore@v4
         with:
