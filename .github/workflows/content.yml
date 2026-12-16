@@ -54,7 +54,7 @@ jobs:
       - name: Store content
         uses: actions/cache/save@v4
         with:
-          path: /home/ue4/to-content
+          path: /Users/Shared/to-content
           key: mac-content-${{ github.run_id }}
       - name: Results
         if: always()

@@ -42,9 +42,9 @@ for s in "$@"; do
     pak) # content of the Mac game as one file
       REF=$(find "$UE/Engine/Programs/AutomationTool/Saved" "$HOME/Library" "$HOME/.config/Epic" -name 'PakList*.txt' 2>/dev/null | head -1)
       python3 $P/Tools/ci/pack.py "$UE" "$P" MacNoEditor Mac /home/ue4/mac.txt $REF || exit 1
-      mkdir -p /home/ue4/to-content && rm -f /home/ue4/to-content/*
-      "$UE/Engine/Binaries/Linux/UnrealPak" /home/ue4/to-content/TheObject-MacNoEditor.pak -create=/home/ue4/mac.txt -platform=Mac -compressionformats=Zlib -compressed -multiprocess > $R/pak.log 2>&1; code=$?
-      grep -E 'Error|error|LogPakFile: Display: (Added|Compression|Encryption|Unreal pak|Writer|Total)' $R/pak.log | cut -c1-200 | head -20; ls -la /home/ue4/to-content
+      sudo mkdir -p /Users/Shared/to-content && sudo chown "$(id -u)" /Users/Shared/to-content && rm -f /Users/Shared/to-content/*
+      "$UE/Engine/Binaries/Linux/UnrealPak" /Users/Shared/to-content/TheObject-MacNoEditor.pak -create=/home/ue4/mac.txt -platform=Mac -compressionformats=Zlib -compressed -multiprocess > $R/pak.log 2>&1; code=$?
+      grep -E 'Error|error|LogPakFile: Display: (Added|Compression|Encryption|Unreal pak|Writer|Total)' $R/pak.log | cut -c1-200 | head -20; ls -la /Users/Shared/to-content
       [ $code = 0 ] || { tail -30 $R/pak.log; say "pak failed $code"; exit 1; } ;;
     play) timeout 1500 "$UE/Engine/Binaries/Linux/UE4Editor" "$PROJECT" -game -nullrhi -nosound -TORun=play -TOSpeed=12 -unattended -nosplash -stdout -FullStdOutLogOutput -NoLogTimes 2>&1 | awk '$0!=p{print} {p=$0}' > $R/play.log; code=${PIPESTATUS[0]}
       grep -E 'TORUN|LogTheObject|Error|Fatal|Assertion' $R/play.log | head -${MAXERR:-150}

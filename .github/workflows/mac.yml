@@ -35,6 +35,21 @@ jobs:
       - name: Compile
         timeout-minutes: 60
         run: bash Tools/ci/mac/build.sh "$(grep -v '^#' Tools/ci/mac/build.txt | head -1)"
+      - name: Content
+        uses: actions/cache/restore@v4
+        with:
+          path: /Users/Shared/to-content
+          key: mac-content-none
+          restore-keys: mac-content-
+      - name: Application
+        run: |
+          [ "$(grep -v '^#' Tools/ci/mac/build.txt | head -1)" = all ] && ls /Users/Shared/to-content/*.pak >/dev/null 2>&1 || { echo "no content yet"; exit 0; }
+          bash Tools/ci/mac/app.sh
+      - name: Test
+        timeout-minutes: 25
+        run: |
+          T=$(grep '^test ' Tools/ci/mac/build.txt | cut -c6-); [ -n "$T" ] && [ -d "/Users/Shared/to-out/The Object.app" ] || { echo "no test"; exit 0; }
+          bash Tools/ci/mac/run.sh $T
       - name: Keep objects
         if: always()
         uses: actions/cache/save@v4
@@ -46,6 +61,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: mac-log
-          path: /Users/Shared/to-out
+          path: |
+            /Users/Shared/to-out
+            !/Users/Shared/to-out/The Object.app
           if-no-files-found: ignore
           retention-days: 2
