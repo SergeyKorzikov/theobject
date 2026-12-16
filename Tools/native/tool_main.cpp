@@ -28,6 +28,7 @@ bool WriteFile(const std::string& path, const std::string& data)
 }
 
 int RunAppTests(const std::string& root, const std::string& dump);
+int RunUnitTests(const std::string& root, const std::string& cache);
 int RunFilm(const std::string& root, const std::string& out, int level, double from, double to, double fps, int w, int h, int spp, bool trace);
 int RunReview(const std::string& root, const std::string& out, int level, int count, int w, int h, int spp);
 
@@ -44,6 +45,7 @@ int main(int argc, char** argv)
 	if (argc < 3) { std::fprintf(stderr, "usage: to4tool compile|bake|render|info level.json [level.o4w]\n"); return 2; }
 	const std::string cmd = argv[1], jsonPath = argv[2];
 	if (cmd == "app") return RunAppTests(jsonPath, argc > 3 ? argv[3] : "");
+	if (cmd == "unit") return RunUnitTests(jsonPath, argc > 3 ? argv[3] : jsonPath + "/Content/TheObject/Worlds");
 	if (cmd == "review") return RunReview(jsonPath, argv[3], std::atoi(Opt(argc, argv, "--level", "0").c_str()), std::atoi(Opt(argc, argv, "--count", "3").c_str()), 640, 360, 2);
 	if (cmd == "film") return RunFilm(jsonPath, argv[3], std::atoi(Opt(argc, argv, "--level", "3").c_str()), std::atof(Opt(argc, argv, "--from", "0").c_str()), std::atof(Opt(argc, argv, "--to", "20").c_str()), std::atof(Opt(argc, argv, "--fps", "24").c_str()), std::atoi(Opt(argc, argv, "--w", "960").c_str()), std::atoi(Opt(argc, argv, "--h", "540").c_str()), std::atoi(Opt(argc, argv, "--spp", "4").c_str()), Opt(argc, argv, "--trace", "0") == "1");
 	std::string json, err;
