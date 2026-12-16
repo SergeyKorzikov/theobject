@@ -452,7 +452,7 @@ def export(M, I, light):
     P = np.array(V)[:, [0, 2, 1]]
     top = np.tile([0, 0, 1, 1], len(F))[:, None].astype(float)
     foot = np.repeat((P[0::4] + P[1::4])[:, [0, 2]] / 2, 4, 0)          # the engine turns every card around its foot towards the camera
-    M['Trees'] = [('Trees', P, np.tile([0, 0, -1.0], (len(P), 1)), np.array([(u, 1 - v) for u, v in U]), top, np.concatenate([[(a, b, c), (a, c, d)] for a, b, c, d in F]))]
+    M['Trees'] = [('Trees', P, np.tile([0, 0, -1.0], (len(P), 1)), np.array([(u + (.0015 if i % 4 in (0, 3) else -.0015), 1 - v) for i, (u, v) in enumerate(U)]), top, np.concatenate([[(a, b, c), (a, c, d)] for a, b, c, d in F]))]
     M['Sky'] = exterior.sky_dome().arrays()
     light['Trees'], light['Sky'] = np.repeat(np.array(S)[:, None], 3, 1), np.ones((len(M['Sky'][0][1]), 3))
     with open(os.path.join(ROOT, 'SourceAssets', 'epilogue.tom'), 'wb') as f:
