@@ -62,7 +62,7 @@ void FTOHost::FitPicture(const to4::DisplaySettings& Display, const FVector2D& V
 	double Share = FMath::Clamp(Display.resScale, 50, 100) / 100.0;
 	if (Display.window == 1 && Viewport.X > 0 && Viewport.Y > 0)
 	{
-		Share *= FMath::Min(1.0, FMath::Sqrt(double(Display.res.w) * Display.res.h / (double(Viewport.X) * Viewport.Y)));
+		Share *= FMath::Min(1.0, (double)FMath::Sqrt((float)Display.res.w * Display.res.h / (Viewport.X * Viewport.Y)));
 	}
 	const float Wanted = FMath::RoundToFloat(float(FMath::Clamp(Share, 0.35, 1.0) * 200.0)) / 2.f;
 	if (Wanted != PictureShare)
