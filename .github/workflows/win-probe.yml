@@ -1,0 +1,18 @@
+name: Windows probe
+# What does the Windows machine offer? Runs only when Tools/ci/win/probe.ps1 changes.
+on:
+  push:
+    branches: [dev]
+    paths: ['Tools/ci/win/probe.ps1']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-2022
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Tools/ci/win
+      - shell: pwsh
+        run: Tools/ci/win/probe.ps1
