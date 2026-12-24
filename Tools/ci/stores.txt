@@ -1,0 +1,8 @@
+# families of stored builds of which only the newest copy is kept, see stores.yml
+newest mac-obj-
+newest mac-kit-
+newest mac-content-
+newest derived-mac-
+newest win-tree-
+newest win-worker-
+# 1

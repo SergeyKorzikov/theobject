@@ -1,0 +1,43 @@
+name: Stored builds
+# The stores of a repository hold 10 GB and are emptied after seven days without use. This short job removes outdated
+# copies made by the workflows of this project and touches those that the next build needs.
+# Runs when Tools/ci/stores.txt changes.
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths: ['Tools/ci/stores.txt']
+permissions:
+  contents: read
+  actions: write
+jobs:
+  stores:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Tools/ci
+      - name: Remove outdated copies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # of every family listed as "newest NAME" only the latest copy stays
+          L() { gh api --paginate "repos/$GITHUB_REPOSITORY/actions/caches?per_page=100" --jq '.actions_caches[] | "\(.id) \(.key) \(.created_at) \(.size_in_bytes / 1048576 | floor)"'; }
+          for f in $(grep '^newest ' Tools/ci/stores.txt | cut -c8-); do
+            L | grep " $f" | sort -k3 -r | tail -n +2 | while read -r id key at mb; do
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id" >/dev/null && echo "removed $key ($mb MB)"; done
+          done
+          echo "== left"; L | sort -k2 | awk '{s+=$4; print $4 " MB  " $2 "  " $3} END {print s " MB in all"}'
+      - uses: actions/cache/restore@v4
+        with: { path: /Users/Shared/to-obj, key: mac-obj-none, restore-keys: mac-obj-, lookup-only: true }
+      - uses: actions/cache/restore@v4
+        with: { path: /Users/Shared/to-kit, key: mac-kit-none, restore-keys: mac-kit-, lookup-only: true }
+      - uses: actions/cache/restore@v4
+        with: { path: ~/.config/Epic/UnrealEngine/Common/DerivedDataCache, key: derived-mac-none, restore-keys: derived-mac-, lookup-only: true }
+      - uses: actions/cache/restore@v4
+        with: { path: /Users/Shared/to-content, key: mac-content-none, restore-keys: mac-content-, lookup-only: true }
+      - name: Uses
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/caches?per_page=100" --jq '.actions_caches[] | "\(.key)  used \(.last_accessed_at[0:16])"' | sort
