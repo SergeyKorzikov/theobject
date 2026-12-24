@@ -205,6 +205,10 @@ void App::EnterChapter(int index, bool fromSave)
 	for (int i = 0; i < 4; ++i) d->turnSum[i] = 0;
 	d->hintAlpha = 0;
 	d->hintKind = -1;
+	d->mentor.Reset(world.get());
+	d->guide = Guide();
+	d->help = d->lead = d->stay = d->ring = d->ringGood = d->gauge = d->wayAlpha = d->offer = d->upright = d->tilted = d->chapterTime = 0;
+	d->strong = false;
 	d->dripNext.assign(world->m.sounds.size(), 2.0);
 	d->loopGain.assign(world->m.sounds.size(), 0.0);
 	d->learned = learned;
@@ -383,6 +387,13 @@ void App::TickSim(const InputFrame& in)
 	prev = cur;
 	const Vec4 p0 = sim.s.p;
 	const int mode = sim.s.mode;
+	if (in.Pressed(ActHint))
+	{
+		d->learned |= 1u << HintHelp;
+		d->help = d->help > 0.0 ? 0.0 : (mode == ModeNavigation ? 25.0 : 600.0);
+		if (d->help > 0.0) d->idle = 0;
+	}
+	if (in.Held(ActStraighten) && mode == ModeNavigation) d->learned |= 1u << HintLevel;
 	sim.Step(in);
 	cur = TakeSnapshot(sim);
 	const double moved = (sim.s.p - p0).Len();
@@ -426,7 +437,15 @@ void App::TickSim(const InputFrame& in)
 		case EvContact: if (e.value > 0.5) d->contact = 0.15; break;
 		case EvCheckpoint: StoreCheckpoint(); d->idle = 0; break;
 		case EvDiscover: d->idle = 0; break;
-		case EvGateCommit: d->gatePulse = 0.2; d->pulseGate = e.id; d->idle = 0; break;
+		case EvGateCommit:
+			d->gatePulse = 6.0;
+			d->pulseGate = e.id;
+			d->idle = 0;
+			d->help = 0;
+			// the first times the way to the opened barrier is shown without asking
+			if (chapter <= 5) d->lead = 12.0;
+			d->learned |= 1u << StationHint(sim, mode == ModeInsert ? (int)ModeObject : mode);
+			break;
 		case EvGateOpened:
 			// The solved station is a safe place as well: keep the result when nothing overlaps the moving barrier.
 			if (sim.CommitHere()) StoreCheckpoint();
@@ -434,7 +453,7 @@ void App::TickSim(const InputFrame& in)
 		case EvFrameRejected:
 		case EvCompassReject: d->reject = 0.35; break;
 		case EvFitRejected: d->reject = 0.35; d->fitFlash = 1.2; d->fit = sim.KeyFit(e.id); break;
-		case EvCompassAccept: d->idle = 0; break;
+		case EvCompassAccept: d->idle = 0; d->stay = 0; break;
 		case EvGrab: d->learned |= 1u << HintInteract; break;
 		case EvLevelExit: LeaveChapter(); break;
 		default: break;
@@ -572,6 +591,7 @@ void App::Advance(double dt, double pw, double ph)
 	UpdateScene(dt);
 	UpdateMap(dt, shown);
 	UpdateHints(dt);
+	UpdateGuide(dt);
 	UpdateAudio(dt);
 	DrawUi();
 	// requests made by input callbacks and by this frame are handed over together

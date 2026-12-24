@@ -112,9 +112,18 @@ InputFrame Autopilot::Next(const Sim& sim)
 			const int act[4] = {ActMoveRPos, ActMoveUPos, ActMoveFPos, ActMoveNPos};
 			const bool slow = d.Len() < 0.45;
 			if (slow) in.held |= 1u << ActSlow;
+			// All axes at the same speed can press exactly into a face; then the longest one goes alone for a moment.
+			int alone = -1;
+			if (stuck > 0.3) single = 1.2;
+			if (single > 0.0)
+			{
+				single -= kTick;
+				for (int i = 0; i < 4; ++i) if ((i != 1 || sim.Free4()) && (alone < 0 || std::fabs(d.Dot(b.c[i])) > std::fabs(d.Dot(b.c[alone])))) alone = i;
+			}
 			for (int i = 0; i < 4; ++i)
 			{
 				if (i == 1 && !sim.Free4()) continue;
+				if (alone >= 0 && i != alone) continue;
 				const double a = d.Dot(b.c[i]), v = sim.s.vel.Dot(b.c[i]);
 				const double brake = v * std::fabs(v) / 20.0;
 				if (std::fabs(a) > MinT(0.04, tol * 0.4)) Press(in, act[i], a - brake, 0.012);
@@ -265,7 +274,7 @@ InputFrame Autopilot::Next(const Sim& sim)
 		if (timer > (st.num.empty() ? 1.0 : st.num[0])) next = true;
 	}
 	else next = true;
-	if (next) { ++index; timer = 0; stuck = 0; phase = 0; lastP = Vec4(1e9, 0, 0, 0); in = InputFrame(); }
+	if (next) { ++index; timer = 0; stuck = single = 0; phase = 0; lastP = Vec4(1e9, 0, 0, 0); in = InputFrame(); }
 	return in;
 }
 

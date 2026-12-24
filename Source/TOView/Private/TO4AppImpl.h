@@ -84,6 +84,19 @@ struct App::Impl
 	double hintQuiet;
 	double lmb, tabHint;
 
+	// guidance: what is left to do at a station, and the way when it was asked for
+	Mentor mentor;
+	Guide guide;
+	double help;                     // seconds of help that was asked for with the key
+	double lead;                     // seconds of the way shown by itself after a barrier has opened
+	double stay;                     // seconds at the present station
+	double ring, ringGood;           // shown closeness and the flash of a reached goal
+	double gauge;                    // alpha of the scales
+	double wayAlpha, offer, upright; // alpha of the way, of the help key and of the levelling key
+	double tilted;                   // seconds on foot with a tilted section
+	double chapterTime;              // seconds of play since the chapter began
+	bool strong;                     // name the keys and the direction
+
 	// audio
 	std::vector<AudioShot> queue;
 	uint64_t seed;
@@ -111,6 +124,7 @@ struct App::Impl
 		mapValid(false), scale(4), scaleTarget(4), discoveredCount(0), zoom(1), dragging(false), shiftGlow(0), upGlow(0), shiftSign(0), shiftBlocked(false), trailClock(0),
 		contact(0), gatePulse(0), pulseGate(-1), reject(0), fitFlash(0), aim(0), aimKind(0), aimDocked(false),
 		learned(0), shiftSum(0), upSum(0), walkSum(0), lookSum(0), hintCount(0), hintAlpha(0), hintKind(-1), idle(0), hintQuiet(0), lmb(0), tabHint(0),
+		help(0), lead(0), stay(0), ring(0), ringGood(0), gauge(0), wayAlpha(0), offer(0), upright(0), tilted(0), chapterTime(0), strong(false),
 		seed(0x9E3779B97F4A7C15ULL), musicDelay(0), duck(0), musicSerial(0), envFade(0), uiCool(0), reverb(0), menuAlpha(0), scroll(0), hover(-1), epiCover(0), hudFade(1)
 	{
 		for (int i = 0; i < 6; ++i) pairGlow[i] = pairArc[i] = objGlow[i] = objArc[i] = 0;
@@ -132,7 +146,17 @@ struct App::Impl
 	}
 };
 
-enum EHint { HintWalk = 0, HintShift, HintFn, HintRn, HintObject, HintUp, HintUn, HintRu, HintInteract, HintTab };
+enum EHint { HintWalk = 0, HintShift, HintFn, HintRn, HintObject, HintUp, HintUn, HintRu, HintInteract, HintTab,
+	HintFrame, HintCompass, HintKey, HintHelp, HintFrameRn, HintFrame4, HintCompass4, HintKey4, HintLevel };
+
+// Every new kind of station is explained completely until one of them has been solved.
+inline int StationHint(const Sim& sim, int mode)
+{
+	const bool four = sim.Free4();
+	if (mode == ModeFrame) return four ? HintFrame4 : ((sim.abilities & AbRotateRn) ? HintFrameRn : HintFrame);
+	if (mode == ModeCompass) return four ? HintCompass4 : HintCompass;
+	return (sim.abilities & AbObjectYW) ? HintKey4 : HintKey;
+}
 
 static const Color4 kTextMain(0.914f, 0.925f, 0.910f, 1.f);      // E9ECE8
 static const Color4 kTextSecond(0.663f, 0.702f, 0.694f, 1.f);    // A9B3B1
@@ -140,6 +164,8 @@ static const Color4 kInk(0.071f, 0.106f, 0.114f, 1.f);           // 121B1D
 static const Color4 kAccent(0.718f, 0.835f, 0.808f, 1.f);        // B7D5CE
 static const Color4 kDisabled(0.471f, 0.506f, 0.498f, 1.f);      // 78817F
 static const Color4 kPanel(0.063f, 0.098f, 0.106f, 1.f);         // 10191B
+
+static const Color4 kGood(1.f, 0.925f, 0.74f, 1.f);                // a reached goal, the colour of the warm light
 
 inline double Toward(double v, double target, double step) { return v < target ? MinT(target, v + step) : MaxT(target, v - step); }
 inline double Ease(double v, double target, double dt, double tau) { return target + (v - target) * std::exp(-dt / MaxT(1e-4, tau)); }

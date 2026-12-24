@@ -1128,3 +1128,93 @@ bool BakeWorld(World& w, const BakeParams& bp, std::string& log)
 	for (size_t g = 0; g < w.m.groups.size(); ++g) { std::snprintf(buf, sizeof(buf), " %s=%.2f", w.m.groups[g].id.c_str(), w.m.groups[g].exposure); log += buf; }
 	return true;
 }
+
+// Moves the finished light of a chapter to a new version of its manifest in which only luminous signs and similar small
+// parts have changed. Facets that did not exist take the light of the old surface in the same hyperplane.
+int RunRebase(const std::string& newJson, const std::string& oldJson, const std::string& oldBin, const std::string& out)
+{
+	std::string a, b, c, err;
+	if (!ReadFile(newJson, a) || !ReadFile(oldJson, b) || !ReadFile(oldBin, c)) { std::printf("cannot read the files\n"); return 1; }
+	World o, w;
+	Manifest m;
+	if (!o.LoadBinary(c, b, err)) { std::printf("old world: %s\n", err.c_str()); return 1; }
+	if (!Manifest::Load(a, m, err) || !w.Compile(m, err)) { std::printf("new world: %s\n", err.c_str()); return 1; }
+	if (o.m.groups.size() != w.m.groups.size() || o.m.spheres.size() != w.m.spheres.size() || o.m.keys.size() != w.m.keys.size()) { std::printf("the chapters differ in their rooms\n"); return 1; }
+	for (size_t i = 0; i < w.m.groups.size(); ++i) w.m.groups[i].exposure = o.m.groups[i].exposure;
+	for (size_t i = 0; i < w.m.spheres.size(); ++i) for (int k = 0; k < 8; ++k) w.m.spheres[i].probe[k] = o.m.spheres[i].probe[k];
+	for (size_t i = 0; i < w.m.keys.size(); ++i) for (int k = 0; k < 8; ++k) w.m.keys[i].probe[k] = o.m.keys[i].probe[k];
+	w.texels = o.texels;
+	int same = 0, moved = 0, dark = 0;
+	for (size_t i = 0; i < w.facets.size(); ++i)
+	{
+		Facet& f = w.facets[i];
+		f.texel = 0xffffffffu;
+		if (w.m.materials[f.mat].emissive.Len2() > 0.0) { ++dark; continue; }
+		int exact = -1;
+		std::vector<int> plane;
+		for (size_t k = 0; k < o.facets.size(); ++k)
+		{
+			const Facet& q = o.facets[k];
+			if (q.texel == 0xffffffffu || std::fabs(q.d - f.d) > 1e-5 || (q.n - f.n).Len2() > 1e-12) continue;
+			plane.push_back((int)k);
+			if (q.group != f.group || (q.o - f.o).Len2() > 1e-8 || q.dim[0] != f.dim[0] || q.dim[1] != f.dim[1] || q.dim[2] != f.dim[2]) continue;
+			bool ok = true;
+			for (int j = 0; j < 3; ++j) ok = ok && (q.t[j] - f.t[j]).Len2() < 1e-10 && std::fabs(q.gmin[j] - f.gmin[j]) < 1e-4f && std::fabs(q.gstep[j] - f.gstep[j]) < 1e-4f;
+			if (ok && o.m.materials[q.mat].id == w.m.materials[f.mat].id) { exact = (int)k; break; }
+		}
+		if (exact >= 0) { f.texel = o.facets[exact].texel; f.lightMax = o.facets[exact].lightMax; ++same; continue; }
+		if (plane.empty()) { std::printf("no light for a facet of %s\n", f.body >= 0 ? w.m.freeCells[f.body].name.c_str() : w.m.solids[~f.body].name.c_str()); return 1; }
+		// resample
+		const uint32_t n = (uint32_t)(f.dim[0] * f.dim[1] * f.dim[2]);
+		f.texel = (uint32_t)w.texels.size();
+		std::vector<float> rgb(n * 3), dir(n * 3);
+		float mx = 1e-4f;
+		for (uint32_t k = 0; k < n; ++k)
+		{
+			const int ix = (int)(k % (uint32_t)f.dim[0]), iy = (int)((k / (uint32_t)f.dim[0]) % (uint32_t)f.dim[1]), iz = (int)(k / (uint32_t)(f.dim[0] * f.dim[1]));
+			const Vec4 x = f.o + f.t[0] * (f.gmin[0] + ix * f.gstep[0]) + f.t[1] * (f.gmin[1] + iy * f.gstep[1]) + f.t[2] * (f.gmin[2] + iz * f.gstep[2]);
+			int best = -1;
+			double bd = 1e30;
+			double bu[3] = {0, 0, 0};
+			for (size_t p = 0; p < plane.size(); ++p)
+			{
+				const Facet& q = o.facets[plane[p]];
+				double u[3], out2 = 0;
+				for (int j = 0; j < 3; ++j)
+				{
+					u[j] = q.t[j].Dot(x - q.o);
+					const double lo = q.gmin[j], hi = q.gmin[j] + (q.dim[j] - 1) * q.gstep[j];
+					out2 += u[j] < lo ? (lo - u[j]) * (lo - u[j]) : (u[j] > hi ? (u[j] - hi) * (u[j] - hi) : 0.0);
+				}
+				if (out2 < bd) { bd = out2; best = plane[p]; for (int j = 0; j < 3; ++j) bu[j] = u[j]; }
+			}
+			float d3[3];
+			o.SampleLight(o.facets[best], bu, &rgb[k * 3], d3);
+			const Vec4 flow = o.facets[best].t[0] * d3[0] + o.facets[best].t[1] * d3[1] + o.facets[best].t[2] * d3[2];
+			for (int j = 0; j < 3; ++j) { dir[k * 3 + j] = (float)flow.Dot(f.t[j]); mx = MaxT(mx, rgb[k * 3 + j]); }
+		}
+		f.lightMax = mx;
+		for (uint32_t k = 0; k < n; ++k)
+		{
+			const float* e = &rgb[k * 3];
+			LightTexel t;
+			std::memset(&t, 0, sizeof(t));
+			const int al = ClampT((int)std::ceil(std::sqrt(MaxT(e[0], MaxT(e[1], e[2])) / mx) * 255.0f - 1e-4f), 1, 255);
+			const float inv = 1.0f / (mx * (float)al * (float)al / 65025.0f);
+			t.r = (uint8_t)ClampT((int)(std::sqrt(ClampT(e[0] * inv, 0.0f, 1.0f)) * 255.0f + 0.5f), 0, 255);
+			t.g = (uint8_t)ClampT((int)(std::sqrt(ClampT(e[1] * inv, 0.0f, 1.0f)) * 255.0f + 0.5f), 0, 255);
+			t.b = (uint8_t)ClampT((int)(std::sqrt(ClampT(e[2] * inv, 0.0f, 1.0f)) * 255.0f + 0.5f), 0, 255);
+			t.a = (uint8_t)al;
+			int8_t* dd[3] = {&t.d0, &t.d1, &t.d2};
+			for (int j = 0; j < 3; ++j) *dd[j] = (int8_t)ClampT((int)std::lround(dir[k * 3 + j] * 127.0f), -127, 127);
+			w.texels.push_back(t);
+		}
+		++moved;
+	}
+	std::string bin;
+	World check;
+	if (!w.Save(bin) || !check.LoadBinary(bin, a, err)) { std::printf("cannot save: %s\n", err.c_str()); return 1; }
+	if (!WriteFile(out, bin)) return 1;
+	std::printf("%s: %d facets keep their light, %d take it from the old surface, %d shine themselves\n", w.m.id.c_str(), same, moved, dark);
+	return 0;
+}

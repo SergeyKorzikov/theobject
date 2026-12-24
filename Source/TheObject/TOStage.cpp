@@ -372,7 +372,7 @@ void ATOStage::PumpChapters(bool bWait)
 			const std::string Manifest = ReadContent(Base + TEXT(".json")), Binary = ReadContent(Base + TEXT(".o4w"));
 			if (!Manifest.empty() && !Binary.empty())
 			{
-				Result.Chapter = LoadChapter(Manifest, Binary, Result.Error);
+				Result.Chapter = LoadChapter(Manifest, Binary, Result.Error, ReadContent(Base + TEXT(".nav")));
 			}
 			else
 			{

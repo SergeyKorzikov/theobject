@@ -1,6 +1,7 @@
 // Headless host of the application core: plays the whole campaign through the same interface as the engine module,
 // checks saves, transitions and audio requests, and dumps the vector interface for review.
 #include "tool.h"
+#include "lost.h"
 #include "render.h"
 
 #include "TO4View.h"
@@ -54,7 +55,9 @@ struct Driver
 		if (!ReadFile(root + "/Data/Production/" + ChapterId(i) + ".json", j)) return false;
 		if (ReadFile(std::string("/home/claude/work/cache/") + ChapterId(i) + ".o4w", b))
 		{
-			std::shared_ptr<const World> w = LoadChapter(j, b, e);
+			std::string places;
+			ReadFile(std::string("/home/claude/work/cache/") + ChapterId(i) + ".nav", places);
+			std::shared_ptr<const World> w = LoadChapter(j, b, e, places);
 			if (w) { cache[i] = w; return true; }
 		}
 		std::shared_ptr<World> w = std::make_shared<World>();
@@ -350,20 +353,49 @@ int RunAppTests(const std::string& root, const std::string& dump)
 }
 
 // Frames of an automatic walk exactly as the application presents them: picture and interface description per frame.
-int RunFilm(const std::string& root, const std::string& out, int level, double from, double to, double fps, int w, int h, int spp, bool trace)
+// The lost player at the keyboard of the application: real keys, the real mouse, and only the guidance that is drawn.
+struct Hands
+{
+	LostPlayer who;
+	uint32_t down;
+	int ask;
+	explicit Hands(uint32_t seed) : who(seed), down(0), ask(0) {}
+	void Play(App& app, bool confused)
+	{
+		const Sim& s = app.Simulation();
+		if (!s.world || app.Screen() != ScrPlay) return;
+		const Guide& g = app.ShownGuide();
+		InputFrame in = confused ? who.Wander(s) : who.Follow(s, g);
+		// no way on the screen: ask for it
+		if (ask > 0) --ask;
+		if (!confused && s.s.mode == ModeNavigation && g.kind == Guide::None && ask == 0) { in.pressed |= 1u << ActHint; ask = 60; }
+		in.held |= in.pressed;
+		const Settings& c = app.Config();
+		for (int a = 0; a < ActCount; ++a)
+		{
+			const bool was = (down >> a & 1u) != 0, now = (in.held >> a & 1u) != 0;
+			if (was != now) app.OnKey(c.keys.key[a][0], now);
+		}
+		down = in.held;
+		app.OnMouse(in.mouseX, in.mouseY);
+	}
+};
+
+int RunFilm(const std::string& root, const std::string& out, int level, double from, double to, double fps, int w, int h, int spp, bool trace, int bot)
 {
 	if (!LoadMaterialLibrary(root)) return 1;
 	Driver d(root);
 	d.pw = w; d.ph = h;
 	for (int i = 0; i < 400 && !d.app.Simulation().world; ++i) d.Frame(1.0 / 60.0, false);
-	d.app.SetAutopilot(true);
+	d.app.SetAutopilot(bot < 0);
 	d.app.JumpTo(level);
+	Hands hands((uint32_t)MaxT(0, bot));
 	const double dt = 1.0 / fps;
 	const int sub = MaxT(1, (int)std::ceil(60.0 / fps - 1e-6)); // the application limits the step of one frame
 	int n = 0, mode = -1, station = -2;
 	for (double t = 0; t < to; t += dt)
 	{
-		for (int i = 0; i < sub; ++i) d.Frame(dt / sub, false);
+		for (int i = 0; i < sub; ++i) { if (bot >= 0) hands.Play(d.app, false); d.Frame(dt / sub, false); }
 		const Sim& s = d.app.Simulation();
 		if (trace && (s.s.mode != mode || s.s.station != station))
 		{
@@ -397,4 +429,35 @@ int RunReview(const std::string& root, const std::string& out, int level, int co
 		std::printf("%s %s\n", f.c_str(), Picture(d, f, w, h, spp) ? "ok" : "no section");
 	}
 	return 0;
+}
+
+// The whole game through the keyboard, played by somebody who only follows the interface. Between the helped stretches he
+// is confused for a while.
+int RunHands(const std::string& root, int from, int to, int seed, double minutes)
+{
+	Driver d(root);
+	for (int i = 0; i < 400 && !d.app.Simulation().world; ++i) d.Frame(1.0 / 60.0, false);
+	d.app.JumpTo(from);
+	Hands h((uint32_t)seed);
+	int chapter = -1, phase = 0, bad = 0;
+	double t = 0, start = 0, most = 0;
+	while (t < minutes * 60.0)
+	{
+		if (d.app.Chapter() != chapter && d.app.Screen() == ScrPlay)
+		{
+			if (chapter >= 0) { std::printf("L%02d %.0f s\n", chapter, t - start); most = MaxT(most, t - start); std::fflush(stdout); }
+			chapter = d.app.Chapter();
+			start = t;
+			phase = seed ? 60 * 15 : 0;
+			if (chapter > to) break;
+		}
+		if (d.app.Screen() == ScrEpilogue) { std::printf("L%02d %.0f s, epilogue\n", chapter, t - start); most = MaxT(most, t - start); chapter = 99; break; }
+		if (seed) { if (phase > 0 && --phase == 0) phase = -60 * 40; else if (phase < 0 && ++phase == 0) phase = 60 * 8; }
+		h.Play(d.app, phase > 0);
+		d.Frame(1.0 / 60.0, false);
+		t += 1.0 / 60.0;
+	}
+	if (chapter <= to) { std::printf("L%02d not finished after %.0f s\n", chapter, t - start); ++bad; }
+	std::printf("%s, the longest chapter took %.0f s\n", bad ? "FAIL" : "PASS", most);
+	return bad;
 }

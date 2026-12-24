@@ -369,7 +369,34 @@ def unit2(e):
 
 
 # ------------------------------------------------------------------------------------------------ stations
-def dock(lv, tag, p, d, mat='ConcreteDark', top='MetalBrushed', mark='LightMark', side_h=0.34, console=True, t=None, sym=2):
+def pictogram(kind, sym, k=1.0):
+    """Outlines of the luminous sign of a station as convex polygons (up, across), half size 0.22 k.
+    frame: three nested squares, the light as it has to stand; compass: an arrow that points to the strokes of the wanted mark."""
+    out = []
+    if kind == 'frame':
+        for h in (0.22, 0.135, 0.06):
+            w = 0.022 if h > 0.1 else 0.018
+            for sg in (-1, 1):
+                c = sg * (h - w / 2)
+                out.append([(-h, c - w / 2), (h, c - w / 2), (h, c + w / 2), (-h, c + w / 2)])
+                out.append([(c - w / 2, -h + w), (c + w / 2, -h + w), (c + w / 2, h - w), (c - w / 2, h - w)])
+    else:
+        for i in range(sym):
+            c = (i - (sym - 1) / 2) * 0.11
+            out.append([(0.03, c - 0.018), (0.22, c - 0.018), (0.22, c + 0.018), (0.03, c + 0.018)])
+        tip, tail, wing, w = -0.015, -0.105, 0.095, 0.036
+        for sg in (-1, 1):
+            out.append([(tip, 0.0), (tail, sg * wing), (tail - w, sg * wing), (tip - w * 1.35, 0.0)])
+        out.append([(-0.22, -0.018), (tip - 0.03, -0.018), (tip - 0.03, 0.018), (-0.22, 0.018)])
+    r = []
+    for q in out:
+        q = [(a * k, b * k) for a, b in q]
+        area = sum(q[i][0] * q[(i + 1) % len(q)][1] - q[(i + 1) % len(q)][0] * q[i][1] for i in range(len(q)))
+        r.append(q if area > 0 else q[::-1])
+    return r
+
+
+def dock(lv, tag, p, d, mat='ConcreteDark', top='MetalBrushed', mark='LightMark', side_h=0.34, console=True, t=None, sym=2, kind='frame'):
     """U shaped low cradle that physically centres the body within 2.5 cm on every horizontal axis.
     p: feet point, d: direction of approach (the body is pushed along d into the cradle)."""
     p = np.asarray(p, float)
@@ -404,14 +431,12 @@ def dock(lv, tag, p, d, mat='ConcreteDark', top='MetalBrushed', mark='LightMark'
             q['tag'] = 'ceil' if q['a'][1] > 0.4 else normal_tag(q['a'])
             q['frame'] = None
         lv.solid(sh, {'*': mat, 'ceil': top}, name=tag + '.console', texel=0.3, station=tag)
-        # luminous notches on the sloped plate
+        # luminous sign on the sloped plate
         sl = (1.02 - side_h) / 0.50
-        for i in range(sym):
-            c = (i - (sym - 1) / 2) * 0.13
-            a0, a1 = G + 0.16, G + 0.42
-            y0, y1 = side_h + (a0 - G) * sl, side_h + (a1 - G) * sl
-            q = poly([(a0, y0 - 0.02), (a1, y1 - 0.02), (a1, y1 + 0.006), (a0, y0 + 0.006)])
-            m = prism(p, [d, EY, s, t], q, (c - 0.02, c + 0.02), (-out, out), align=False)
+        up, nrm = unit(d + EY * sl), unit(EY - d * sl)
+        c = p + d * (G + 0.265) + EY * (side_h + 0.265 * sl)
+        for q in pictogram(kind, sym):
+            m = prism(c, [up, s, nrm, t], poly(q), (-0.012, 0.006), (-out, out), align=False)
             for z in m.pl:
                 z['frame'] = None
             lv.solid(m, mark, name=tag + '.mark', collide=False, light=False, station=tag)
@@ -431,7 +456,7 @@ def frame_station(lv, fid, p, d, spec, gate, sym=2, **k):
 
 def compass_station(lv, cid, p, d, targets, tol, gate, **k):
     p = np.asarray(p, float)
-    dock(lv, cid, p, d, **k)
+    dock(lv, cid, p, d, kind='compass', **k)
     lv.compasses.append(dict(id=cid, g=lv.gidx[lv.cur], dock=list(p), center=list(p), tol=tol, dockRadius=0.05, gate=gate,
                              targets=[dict(id=t[0], p=list(map(float, t[1])), symbol=t[2]) for t in targets]))
 
@@ -626,7 +651,7 @@ class Passage4:
         return self.cell(rect(s[0], s[1], y[0], y[1]), r, t)
 
 
-def dock4(lv, tag, p, d, mark='LightMark', sym=2, mat='MetalBrushed', u=EY):
+def dock4(lv, tag, p, d, mark='LightMark', sym=2, mat='MetalBrushed', u=EY, kind='frame'):
     """Cone of six thin rods.  Pressing forward centres the spherical body on every transverse axis and stops it at p."""
     p = np.asarray(p, float)
     d = unit(d)
@@ -659,9 +684,8 @@ def dock4(lv, tag, p, d, mark='LightMark', sym=2, mat='MetalBrushed', u=EY):
         q['tag'] = 'wall'
         q['frame'] = None
     lv.solid(sh, 'ConcreteDark', tag + '.plate', light=False, station=tag, texel=0.5)
-    for i in range(sym):
-        o = (i - (sym - 1) / 2) * 0.09
-        m = prism(c, [e[2], e[1], d, e[3]], rect(o - 0.016, o + 0.016, -0.10, 0.10), (-0.006, 0.02), (-a, a), align=False)
+    for o in pictogram(kind, sym, 0.66):
+        m = prism(c, [e[1], e[2], d, e[3]], poly(o), (-0.006, 0.012), (-a, a), align=False)
         for q in m.pl:
             q['tag'] = 'wall'
             q['frame'] = None
@@ -678,7 +702,7 @@ def frame_station4(lv, fid, p, d, spec, gate, sym=2):
 
 def compass_station4(lv, cid, p, d, targets, tol, gate, sym=2):
     p = np.asarray(p, float)
-    dock4(lv, cid, p, d, sym=sym)
+    dock4(lv, cid, p, d, sym=sym, kind='compass')
     lv.compasses.append(dict(id=cid, g=lv.gidx[lv.cur], dock=list(p), center=list(p), tol=tol, dockRadius=0.05, gate=gate,
                              targets=[dict(id=t[0], p=list(map(float, t[1])), symbol=t[2]) for t in targets]))
 

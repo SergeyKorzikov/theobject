@@ -243,6 +243,19 @@ struct ExitDef
 	ExitDef() : group(-1), light(false) {}
 };
 
+// Walkable places of a chapter, compiled by Tools/native/nav.cpp with the real rules of the body.
+struct NavLink { int to; int gate; float len; };      // gate: the barrier that has to be open, or -1
+struct NavGraph
+{
+	std::vector<Vec4> nodes;
+	std::vector<uint8_t> room;          // free distance to the nearest wall in centimetres, up to 60
+	std::vector<int> first;             // links of node i: first[i] .. first[i + 1]
+	std::vector<NavLink> links;         // directed
+	bool Empty() const { return nodes.empty(); }
+	TOWORLD4_API void Save(std::string& out) const;
+	TOWORLD4_API bool Load(const std::string& data);
+};
+
 struct Manifest
 {
 	std::string id, name;
@@ -362,6 +375,7 @@ struct TOWORLD4_API World
 
 	bool Save(std::string& out) const;
 	bool LoadBinary(const std::string& data, const std::string& manifestJson, std::string& err);
+	NavGraph nav;        // optional, only for the help of the player
 	std::string HashString() const;
 };
 

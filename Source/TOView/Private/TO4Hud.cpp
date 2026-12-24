@@ -33,7 +33,7 @@ void App::UpdateMap(double dt, const Snapshot& s)
 		d->fitFlash = MaxT(0.0, d->fitFlash - dt);
 	}
 	const bool aimed = screen == ScrPlay && sim.aim.kind != AimNone && sim.s.mode == ModeNavigation;
-	if (aimed) { d->aimKind = sim.aim.kind; d->aimDocked = sim.aim.docked; }
+	if (aimed) { d->aimKind = sim.aim.kind; d->aimDocked = sim.aim.usable; }
 	d->aim = Toward(d->aim, aimed ? 1.0 : 0.0, dt / 0.14);
 	if (!world || !d->visValid) return;
 
@@ -126,7 +126,7 @@ void App::DrawMapPanel(const Snapshot& s, int plane, double x, double y, double 
 		if (g.body < 0 || i >= s.gateBits.size()) continue;
 		const int gg = world->m.solids[g.body].group;
 		if ((size_t)gg >= s.discovered.size() || !s.discovered[gg]) continue;
-		const bool pulse = d->gatePulse > 0 && d->pulseGate == (int)i;
+		const bool pulse = d->gatePulse > 0 && d->pulseGate == (int)i && (settings.access.reduceMotion || std::fmod(d->gatePulse, 0.9) < 0.6);
 		if (s.gateBits[i] && !pulse) continue;
 		const Aabb4& b = world->solidGeo[g.body].box;
 		const Vec2 q0 = to(Vec2(b.lo.v[ia], b.lo.v[ib])), q1 = to(Vec2(b.hi.v[ia], b.hi.v[ib]));
@@ -134,7 +134,8 @@ void App::DrawMapPanel(const Snapshot& s, int plane, double x, double y, double 
 		const double ex = std::fabs(q1.x - q0.x), ey = std::fabs(q1.y - q0.y);
 		const double len = MaxT(7.0, MinT(16.0, MaxT(ex, ey)));
 		const Vec2 dir = ex > ey ? Vec2(1, 0) : Vec2(0, 1);
-		ui.Line(m - dir * (len * 0.5), m + dir * (len * 0.5), kTextMain.Fade(alpha * (pulse ? 1.0 : 0.85)), pulse ? 4.0 : 2.4);
+		ui.Line(m - dir * (len * 0.5), m + dir * (len * 0.5), (pulse ? kGood : kTextMain).Fade(alpha * (pulse ? 1.0 : 0.85)), pulse ? 4.0 : 2.4);
+		if (pulse) ui.Ring(m, 11.0, kGood.Fade(alpha * 0.9), 1.6);
 	}
 	for (size_t i = 0; i < world->m.landmarks.size(); ++i)
 	{
@@ -148,6 +149,28 @@ void App::DrawMapPanel(const Snapshot& s, int plane, double x, double y, double 
 		}
 	}
 	const Vec2 p = to(Proj(s.p, plane));
+	if (s.mode == ModeCompass && s.station >= 0)
+	{
+		// the wanted mark and the straight way to it: the white arrow has to lie on this line in every panel
+		const CompassDef& cd = world->m.compasses[s.station];
+		const int t = MinT((int)cd.targets.size() - 1, s.compassProgress.empty() ? 0 : s.compassProgress[s.station]);
+		const Vec2 q = to(Proj(cd.targets[t], plane)), v = q - p;
+		const double l = v.Len();
+		if (l > 1.0)
+		{
+			const Vec2 dir = v * (1.0 / l);
+			ui.Dashed(p, p + dir * MinT(l, 2.0 * (w + h)), kGood.Fade(alpha * 0.75), 1.6, 5.0, 4.0);
+			// outside the panel an arrow head at its border keeps the direction visible
+			const double tx = dir.x > 0 ? (x + w - 9 - p.x) / dir.x : (dir.x < 0 ? (x + 9 - p.x) / dir.x : 1e9), ty = dir.y > 0 ? (y + h - 9 - p.y) / dir.y : (dir.y < 0 ? (y + 9 - p.y) / dir.y : 1e9);
+			const double pulse = settings.access.reduceMotion ? 0.5 : 0.5 + 0.5 * std::sin(clock * 4.0);
+			if (MinT(tx, ty) < l)
+			{
+				const Vec2 e = p + dir * MaxT(0.0, MinT(tx, ty)), nor(-dir.y, dir.x);
+				ui.Line(e, e - dir * 8.0 + nor * 5.0, kGood.Fade(alpha), 2.0); ui.Line(e, e - dir * 8.0 - nor * 5.0, kGood.Fade(alpha), 2.0);
+			}
+			else ui.Ring(q, 8.0 + 3.0 * pulse, kGood.Fade(alpha * (0.9 - 0.4 * pulse)), 1.8);
+		}
+	}
 	if (big)
 	{
 		// intersection of the section with the coordinate plane through p
@@ -330,7 +353,11 @@ void App::DrawHud(const Snapshot& s, double alpha)
 	const double line = alpha * (hc ? 1.0 : LerpD(0.70, 0.95, busy));
 	// at least 180 x 150 physical pixels
 	double W = free4 ? 300.0 : 230.0, H = free4 ? 220.0 : 190.0;
-	const double k = MaxT(settings.access.hudScale, MaxT(180.0 / (W * pixel), 150.0 / (H * pixel)));
+	const double k0 = MaxT(settings.access.hudScale, MaxT(180.0 / (W * pixel), 150.0 / (H * pixel)));
+	// at a station the instrument that shows the goal is larger
+	const double large = s.mode == ModeObject || s.mode == ModeInsert ? 2.0 : (s.mode == ModeCompass ? 1.9 : 1.0);
+	// but it leaves the middle of the picture free
+	const double k = MaxT(k0, LerpD(k0, MinT(k0 * large, MinT(0.27 * canvasW / W, 0.52 * 1080.0 / H)), Smooth01(d->gauge)));
 	W *= k;
 	H *= k;
 	const double x = canvasW - 24.0 - W, y = 1080.0 - 24.0 - H;
@@ -382,7 +409,7 @@ void App::DrawHud(const Snapshot& s, double alpha)
 	{
 		const double grow = d->reject > 0 ? 6.0 * std::sin(d->reject / 0.35 * kPi) : 0.0;
 		const double r = 17.0 + grow, q = 6.0;
-		const Color4 col = kTextMain.Fade(alpha * (s.mode == ModeInsert ? 0.35 : 0.9));
+		const Color4 col = kTextMain.Fade(alpha * (s.mode == ModeInsert || s.mode == ModeApproach ? 0.35 : 0.9));
 		for (int sx = -1; sx <= 1; sx += 2)
 			for (int sy = -1; sy <= 1; sy += 2)
 			{
@@ -409,6 +436,8 @@ void App::DrawHud(const Snapshot& s, double alpha)
 		ui.Rect(0, 0, canvasW, b, kTextMain.Fade(a)); ui.Rect(0, 1080 - b, canvasW, b, kTextMain.Fade(a));
 		ui.Rect(0, b, b, 1080 - 2 * b, kTextMain.Fade(a)); ui.Rect(canvasW - b, b, b, 1080 - 2 * b, kTextMain.Fade(a));
 	}
+	DrawWay(s, alpha);
+	DrawGuide(s, alpha);
 	DrawHints(alpha);
 }
 
@@ -491,6 +520,7 @@ void App::DrawKeyGlyph(double x, double y, const std::string& key, double size, 
 	{
 		// a mouse outline with the meant button filled
 		const double ww = size * 0.62, hh = size * 0.94, xx = x + (size - ww) * 0.5;
+		ui.Rect(xx - size * 0.12, y - size * 0.08, ww + size * 0.24, hh + size * 0.16, kPanel.Fade(alpha * 0.45));
 		std::vector<Vec2> p;
 		for (int i = 0; i <= 10; ++i) { const double a = kPi + kPi * i / 10; p.push_back(Vec2(xx + ww * 0.5 + std::cos(a) * ww * 0.5, y + ww * 0.5 + std::sin(a) * ww * 0.5)); }
 		for (int i = 0; i <= 10; ++i) { const double a = kPi * i / 10; p.push_back(Vec2(xx + ww * 0.5 + std::cos(a) * ww * 0.5, y + hh - ww * 0.5 + std::sin(a) * ww * 0.5)); }
@@ -501,6 +531,7 @@ void App::DrawKeyGlyph(double x, double y, const std::string& key, double size, 
 		if (key != "Mouse") ui.Disc(Vec2(xx + ww * (key == "LeftMouseButton" ? 0.27 : 0.73), y + hh * 0.24), ww * 0.13, kTextMain.Fade(alpha));
 		return;
 	}
+	ui.Rect(x, y, w, size, kPanel.Fade(alpha * 0.55));
 	if (active) ui.Rect(x, y, w, size, kAccent.Fade(alpha * 0.22));
 	std::vector<Vec2> p;
 	p.push_back(Vec2(x, y)); p.push_back(Vec2(x + w, y)); p.push_back(Vec2(x + w, y + size)); p.push_back(Vec2(x, y + size)); p.push_back(Vec2(x, y));
@@ -516,7 +547,7 @@ void App::DrawHints(double alpha)
 	const double base = 1080.0 - 24.0 - size;
 	double a = alpha * d->hintAlpha;
 	int kind = d->hintKind;
-	if (settings.access.keyGlyphs && a < 0.01)
+	if (settings.access.keyGlyphs && a < 0.01 && d->gauge < 0.01)
 	{
 		if (d->shiftGlow > 0.01) { kind = HintShift; a = alpha * d->shiftGlow; }
 		for (int i = 2; i < 6; ++i) if (d->pairGlow[i] > 0.01) { static const int q[4] = {HintFn, HintRn, HintUn, HintRu}; kind = q[i - 2]; a = alpha * d->pairGlow[i]; }
@@ -574,11 +605,6 @@ void App::DrawHints(double alpha)
 	{
 		const double q = alpha * d->lmb;
 		if (shown.mode == ModeNavigation) DrawKeyGlyph(canvasW * 0.5 - 17, 540 + 52, settings.keys.key[ActInteract][0], 34, q, false);
-		else
-		{
-			DrawKeyGlyph(canvasW * 0.5 - 44, 540 + 58, settings.keys.key[ActInteract][0], 34, q, false);
-			DrawKeyGlyph(canvasW * 0.5 + 10, 540 + 58, settings.keys.key[ActCancel][0], 34, q, false);
-		}
 	}
 }
 
@@ -627,15 +653,368 @@ void App::UpdateHints(double dt)
 			if (d->idle > 97.0) { d->idle = 45.0; d->hintQuiet = 45.0; }
 		}
 	}
+	if (sim.s.mode != ModeNavigation || d->help > 0.0 || d->lead > 0.0) want = -1; // the guidance shows the keys
 	if (want != d->hintKind && d->hintAlpha > 0.01) d->hintAlpha = MaxT(0.0, d->hintAlpha - dt / 0.25);
 	else
 	{
 		d->hintKind = want >= 0 ? want : d->hintKind;
 		d->hintAlpha = Toward(d->hintAlpha, want >= 0 ? 1.0 : 0.0, dt / 0.4);
 	}
-	const bool click = settings.access.hints && !L::Has(m, HintInteract) && sim.aim.kind != AimNone && sim.aim.docked && sim.s.mode == ModeNavigation;
-	const bool inside = settings.access.hints && sim.s.mode != ModeNavigation && sim.s.mode != ModeInsert && chapter <= 5 && d->idle < 12.0;
-	d->lmb = Toward(d->lmb, click || inside ? 1.0 : 0.0, dt / 0.25);
+	const bool click = settings.access.hints && sim.aim.kind != AimNone && sim.aim.usable && sim.s.mode == ModeNavigation;
+	d->lmb = Toward(d->lmb, click ? 1.0 : 0.0, dt / 0.25);
+}
+
+// ---------------------------------------------------------------------------
+// Guidance: what is left to do at a station, and the way to the next place when the player asks for it
+
+bool App::Project(const Vec4& v, Vec2& out) const
+{
+	const Vec4 q = scene.m.MulT(v);
+	const Vec3 z(q.v[0], q.v[1], q.v[2]), right = scene.up.Cross(scene.forward);
+	const double f = z.Dot(scene.forward), r = z.Dot(right), u = z.Dot(scene.up), k = 0.5 * canvasW / std::tan(scene.hfov * 0.5 * kDeg);
+	if (f < 0.04 * z.Len())
+	{
+		const double l = MaxT(1e-6, std::sqrt(r * r + u * u));
+		out = Vec2(canvasW * 0.5 + r / l * canvasW, 540.0 - u / l * canvasW);
+		return false;
+	}
+	out = Vec2(canvasW * 0.5 + r / f * k, 540.0 - u / f * k);
+	return true;
+}
+
+void App::UpdateGuide(double dt)
+{
+	const bool on = screen == ScrPlay && world && !d->backdrop && d->pending == PendNone && !d->waitSlice && !d->review;
+	const int mode = sim.s.mode;
+	const bool station = on && (mode == ModeFrame || mode == ModeCompass || mode == ModeObject);
+	d->gauge = Toward(d->gauge, station || (on && mode == ModeInsert) ? 1.0 : 0.0, dt / 0.35);
+	if (!on)
+	{
+		if (screen != ScrMap && screen != ScrPause) d->wayAlpha = d->offer = d->upright = 0;
+		return;
+	}
+	d->help = MaxT(0.0, d->help - dt);
+	d->lead = MaxT(0.0, d->lead - dt);
+	if (station) d->stay += dt;
+	else if (mode == ModeNavigation)
+	{
+		if (d->stay > 0.0 && d->help > 25.0) d->help = 0.0; // the help of a station ends with it
+		d->stay = 0;
+		d->strong = false;
+	}
+	const bool way = mode == ModeNavigation && (d->help > 0.0 || d->lead > 0.0);
+	if (station)
+	{
+		d->mentor.Update(sim, d->guide);
+		const bool known = (d->learned >> StationHint(sim, mode) & 1u) != 0;
+		d->strong = d->help > 0.0 || (settings.access.hints && (!known || d->stay > 22.0));
+		d->ring = Ease(d->ring, d->guide.closeness, dt, 0.10);
+		d->ringGood = Toward(d->ringGood, d->guide.click ? 1.0 : 0.0, dt / 0.15);
+	}
+	else if (way) d->mentor.Update(sim, d->guide);
+	else if (d->wayAlpha <= 0.0 && d->gauge <= 0.0) d->guide = Guide();
+	d->wayAlpha = Toward(d->wayAlpha, way && d->guide.kind == Guide::Walk ? 1.0 : 0.0, dt / 0.3);
+	// a tilted section on foot
+	const double tilt = std::acos(ClampT(sim.s.b.c[BN].v[AW], -1.0, 1.0)) / kDeg;
+	const bool canTurn = (sim.abilities & (AbRotateFn | AbRotateRn | AbRotateUn)) != 0;
+	double turning = 0;
+	for (int i = 2; i < 6; ++i) turning = MaxT(turning, d->pairGlow[i]);
+	d->tilted = mode == ModeNavigation && canTurn && tilt > 5.0 && turning < 0.01 ? d->tilted + dt : (tilt > 5.0 ? MinT(d->tilted, 0.5) : 0.0);
+	const bool levelKnown = (d->learned >> HintLevel & 1u) != 0;
+	d->upright = Toward(d->upright, settings.access.hints && !way && d->tilted > (levelKnown ? 14.0 : 1.2) ? 1.0 : 0.0, dt / 0.3);
+	// the help key offers itself after a long time without progress
+	const bool helpKnown = (d->learned >> HintHelp & 1u) != 0;
+	const double wait = helpKnown ? 80.0 : 40.0;
+	// it introduces itself once at the beginning of a chapter as well
+	const bool introduce = !helpKnown && chapter >= 1 && d->chapterTime > 9.0 && d->chapterTime < 18.0;
+	const bool lost = mode == ModeNavigation && d->help <= 0.0 && d->lead <= 0.0 && (introduce || (d->idle > wait && std::fmod(d->idle - wait, 30.0) < 14.0));
+	d->chapterTime += dt;
+	const bool stuck = station && !d->strong && d->stay > 12.0;
+	d->offer = Toward(d->offer, settings.access.hints && d->hintAlpha < 0.05 && (lost || stuck) ? 1.0 : 0.0, dt / 0.4);
+}
+
+const Guide& App::ShownGuide() const
+{
+	static const Guide none;
+	return screen == ScrPlay && (d->gauge > 0.5 || d->wayAlpha > 0.5) ? d->guide : none;
+}
+
+double App::KeyWidth(const std::string& key, double size)
+{
+	if (key == "LeftMouseButton" || key == "RightMouseButton" || key == "Mouse") return size;
+	return MaxT(size, host.TextWidth(KeyLabel(key, settings.language), size * 0.46, 400) + size * 0.5);
+}
+
+// The marks of the guidance have a dark edge: they stay visible on lit walls and in the dark alike.
+template <class U> static void MarkLine(U& ui, const Vec2& a, const Vec2& b, const Color4& c, double w) { ui.Line(a, b, kPanel.Fade(c.a * 0.55), w + 3.0); ui.Line(a, b, c, w); }
+template <class U> static void MarkRing(U& ui, const Vec2& o, double r, const Color4& c, double w) { ui.Ring(o, r, kPanel.Fade(c.a * 0.55), w + 3.0); ui.Ring(o, r, c, w); }
+template <class U> static void MarkDisc(U& ui, const Vec2& o, double r, const Color4& c) { ui.Disc(o, r + 1.7, kPanel.Fade(c.a * 0.55)); ui.Disc(o, r, c); }
+
+// A level: the pin has to come to the middle, the key on the side it has to move to is lit. at: -1 .. 1.
+void App::DrawGauge(const Vec2& c, double w, int action, double at, bool need, double a)
+{
+	const double size = 40.0, half = w * 0.5, tol = 6.0;
+	const std::string &kp = settings.keys.key[action][0], &kn = settings.keys.key[action + 1][0];
+	const bool centred = std::fabs(at) * half < tol;
+	const double q = ClampT(at, -1.0, 1.0) * half;
+	const double beat = settings.access.reduceMotion ? 1.0 : 0.72 + 0.28 * std::sin(clock * 6.0);
+	const double wn = KeyWidth(kn, size), wp = KeyWidth(kp, size);
+	ui.Rect(c.x - half - 34.0 - wn, c.y - size * 0.5 - 7.0, w + 68.0 + wn + wp, size + 14.0, kPanel.Fade(a * 0.72));
+	const bool left = need && at > 0.0, right = need && at < 0.0;
+	// the pin stands on the side opposite to the asked key: pressing it pushes the pin to the middle
+	DrawKeyGlyph(c.x - half - 22.0 - wn, c.y - size * 0.5, kn, size, a * (left ? beat : 0.55), left || KeyHeld(action + 1));
+	DrawKeyGlyph(c.x + half + 22.0, c.y - size * 0.5, kp, size, a * (right ? beat : 0.55), right || KeyHeld(action));
+	ui.Line(Vec2(c.x - half, c.y), Vec2(c.x + half, c.y), kTextSecond.Fade(a * 0.55), 1.4);
+	for (int sg = -1; sg <= 1; sg += 2)
+	{
+		ui.Line(Vec2(c.x + sg * half, c.y - 5), Vec2(c.x + sg * half, c.y + 5), kTextSecond.Fade(a * 0.55), 1.4);
+		ui.Line(Vec2(c.x + sg * (tol + 5.0), c.y - 11), Vec2(c.x + sg * (tol + 5.0), c.y + 11), (centred ? kGood : kTextMain).Fade(a * 0.9), 1.8);
+	}
+	if (!centred) ui.Line(Vec2(c.x + q, c.y), Vec2(c.x + (q > 0 ? tol + 5.0 : -tol - 5.0), c.y), kGood.Fade(a * (need ? 0.85 : 0.4)), need ? 3.4 : 2.2);
+	ui.Disc(Vec2(c.x + q, c.y), 7.0, (centred ? kGood : kTextMain).Fade(a));
+}
+
+// A leaning line that comes back to the horizontal, and its key.
+void App::DrawLevelKey(const Vec2& c, double a, bool lit)
+{
+	const double k = 40.0, t = settings.access.reduceMotion ? 0.4 : MaxT(0.0, 1.0 - std::fmod(clock * 0.7, 1.6)) * 0.55;
+	ui.Rect(c.x - 82.0, c.y - k * 0.5 - 7.0, 150.0, k + 14.0, kPanel.Fade(a * 0.72));
+	DrawKeyGlyph(c.x + 14.0, c.y - k * 0.5, settings.keys.key[ActStraighten][0], k, a, lit);
+	const Vec2 m(c.x - 40.0, c.y), v(std::cos(t) * 26.0, -std::sin(t) * 26.0);
+	ui.Dashed(Vec2(m.x - 28.0, m.y), Vec2(m.x + 28.0, m.y), kTextSecond.Fade(a * 0.7), 1.4, 4.0, 4.0);
+	ui.Line(m - v, m + v, kGood.Fade(a), 2.4);
+}
+
+void App::DrawGuide(const Snapshot& s, double alpha)
+{
+	const double a = alpha * Smooth01(d->gauge);
+	const Vec2 c(canvasW * 0.5, 540.0);
+	const Guide& g = d->guide;
+	const double beat = settings.access.reduceMotion ? 0.8 : 0.65 + 0.35 * std::sin(clock * 5.0);
+	if (a > 0.01 && (s.mode == ModeFrame || s.mode == ModeCompass || s.mode == ModeObject) && g.kind != Guide::None && g.kind != Guide::Walk)
+	{
+		// how close the present state is: the ring closes at the goal
+		const double r = 31.0;
+		ui.Ring(c, r, kPanel.Fade(a * 0.45), 6.0);
+		ui.Ring(c, r, kTextSecond.Fade(a * 0.35), 2.0);
+		if (d->ring > 0.01) ui.Ring(c, r, (d->ringGood > 0.5 ? kGood : kTextMain).Fade(a * LerpD(0.8, 1.0, d->ringGood)), LerpD(2.4, 4.2, d->ringGood), 0.0, d->ring >= 0.995 ? 1.0 : d->ring);
+		// the outline that the light has to fill: the same three squares as they stand in the solved section
+		if (s.mode == ModeFrame && s.station >= 0 && presented.valid)
+		{
+			const FrameDef& f = world->m.frames[s.station];
+			const Vec4 n = scene.m.c[BN], eye = s.p + Vec4(0, sim.Free4() ? 0.0 : sim.Shape().eye + s.eyeLift, 0, 0);
+			Vec4 e[3];
+			bool ok = true;
+			static const int order[3] = {BF, BU, BR};
+			for (int i = 0; i < 3; ++i)
+			{
+				e[i] = f.target.c[order[i]];
+				e[i] -= n * e[i].Dot(n);
+				for (int k = 0; k < i; ++k) e[i] -= e[k] * e[i].Dot(e[k]);
+				ok = ok && e[i].Len() > 0.05;
+				if (ok) e[i] = e[i].Unit();
+			}
+			Vec4 mid = f.center - eye;
+			mid -= n * mid.Dot(n);
+			const double k0 = a * (1.0 - d->ringGood) * (d->strong ? 0.85 : 0.45);
+			Vec2 q[3][4];
+			bool see[3][4];
+			for (int k = 0; ok && k < 3; ++k)
+				for (int i = 0; i < 4; ++i)
+				{
+					static const double sx[4] = {-1, 1, 1, -1}, sy[4] = {-1, -1, 1, 1};
+					see[k][i] = Project(mid + e[0] * (2.2 + 1.35 * k) + e[2] * (1.05 * sx[i]) + e[1] * (1.05 * sy[i]), q[k][i]);
+				}
+			for (int k = 0; ok && k < 3; ++k)
+				for (int i = 0; i < 4; ++i)
+				{
+					const int j = (i + 1) % 4;
+					if (see[k][i] && see[k][j]) ui.Dashed(q[k][i], q[k][j], kGood.Fade(k0 * (1.0 - 0.2 * k)), 1.8, 11.0, 8.0);
+					if (k && see[k][i] && see[k - 1][i]) ui.Dashed(q[k - 1][i], q[k][i], kGood.Fade(k0 * 0.5), 1.4, 7.0, 9.0);
+				}
+		}
+		// where to look
+		if (g.look)
+		{
+			Vec4 v = g.dir;
+			if (!sim.Free4()) v = v * std::cos(s.pitch) + Vec4(0, std::sin(s.pitch), 0, 0);
+			Vec2 q;
+			const bool front = Project(v, q);
+			const double miss = (q - c).Len();
+			if ((g.lookOn || !front || miss > 60.0) && (d->strong || g.lookOn))
+			{
+				const double k = a * (d->strong ? 1.0 : 0.45);
+				if (front && miss < canvasW * 0.46 && std::fabs(q.y - 540.0) < 480.0)
+				{
+					MarkRing(ui, q, 19.0, kGood.Fade(k * 0.95), 2.4);
+					ui.Ring(q, 19.0 + 9.0 * beat, kGood.Fade(k * 0.45 * (1.4 - beat)), 1.6);
+					MarkDisc(ui, q, 3.0, kGood.Fade(k));
+				}
+				if (miss > 46.0)
+				{
+					// arrows beside the reticle say where to move the mouse
+					const Vec2 u = (q - c) * (1.0 / miss), n(-u.y, u.x);
+					for (int i = 0; i < 3; ++i)
+					{
+						const Vec2 e = c + u * (62.0 + i * 17.0);
+						const double f = k * (settings.access.reduceMotion ? 0.9 : ClampT(1.0 - std::fabs(std::fmod(clock * 3.0, 4.0) - i), 0.25, 1.0));
+						MarkLine(ui, e, e - u * 11.0 + n * 13.0, kGood.Fade(f), 3.4); MarkLine(ui, e, e - u * 11.0 - n * 13.0, kGood.Fade(f), 3.4);
+					}
+				}
+			}
+		}
+		if (g.mouse && d->strong)
+		{
+			const Vec2 u = g.mouse == 1 ? Vec2(g.mouseAmount > 0 ? 1 : -1, 0) : Vec2(0, (g.mouseAmount > 0) != settings.sim.invertY ? -1 : 1), n(-u.y, u.x);
+			for (int i = 0; i < 3; ++i)
+			{
+				const Vec2 e = c + u * (62.0 + i * 17.0);
+				const double f = a * (settings.access.reduceMotion ? 0.9 : ClampT(1.0 - std::fabs(std::fmod(clock * 3.0, 4.0) - i), 0.25, 1.0));
+				MarkLine(ui, e, e - u * 11.0 + n * 13.0, kGood.Fade(f), 3.4); MarkLine(ui, e, e - u * 11.0 - n * 13.0, kGood.Fade(f), 3.4);
+			}
+			DrawKeyGlyph(c.x + u.x * 146.0 - 17.0, c.y + u.y * 146.0 - 17.0, "Mouse", 34.0, a, false);
+		}
+		// scales of the turns
+		const double w = 360.0, step = 56.0, y0 = 1080.0 - 58.0 - step * (g.cues - 1);
+		for (int i = 0; i < g.cues; ++i)
+			if (g.cue[i].action == ActStraighten) DrawLevelKey(Vec2(c.x, y0 + step * i), a, true);
+			else DrawGauge(Vec2(c.x, y0 + step * i), w, g.cue[i].action, -g.cue[i].amount / g.cue[i].range, d->strong && g.cue[i].on, a);
+		// confirm and leave
+		if (d->ringGood > 0.01) DrawKeyGlyph(c.x - 17.0, c.y + 58.0, settings.keys.key[ActInteract][0], 34.0, a * d->ringGood, false);
+		DrawKeyGlyph(c.x - w * 0.5 - 132.0, y0 - 17.0, settings.keys.key[ActCancel][0], 34.0, a * (d->stay < 9.0 || d->stay > 40.0 ? 0.8 : 0.35), false);
+	}
+	const double k = 40.0;
+	if (d->upright > 0.01) DrawLevelKey(Vec2(c.x, 1080.0 - 84.0), alpha * d->upright, KeyHeld(ActStraighten));
+	if (d->offer > 0.01)
+	{
+		const double b = alpha * d->offer, y = s.mode == ModeNavigation ? 1080.0 - 84.0 : 540.0 + 150.0;
+		const std::string& key = settings.keys.key[ActHint][0];
+		DrawKeyGlyph(c.x - k - 4.0, y - k * 0.5, key, k, b, false);
+		ui.Text(c.x + 22.0, y + 11.0, "?", 34, kGood.Fade(b * (0.7 + 0.3 * beat)), 1);
+	}
+}
+
+// The way that was asked for: marks on the floor up to the next place, its direction and the keys that lead there.
+void App::DrawWay(const Snapshot& s, double alpha)
+{
+	const double a = alpha * d->wayAlpha;
+	const Guide& g = d->guide;
+	if (a <= 0.01 || g.kind != Guide::Walk || !presented.valid) return;
+	const bool free4 = sim.Free4();
+	const Vec4 eye = s.p + Vec4(0, free4 ? 0.0 : sim.Shape().eye + s.eyeLift, 0, 0), n = scene.m.c[BN];
+	const Vec2 c(canvasW * 0.5, 540.0);
+	const double beat = settings.access.reduceMotion ? 0.8 : 0.65 + 0.35 * std::sin(clock * 5.0);
+	double side = 0;
+	bool turn = false;
+	Vec2 to;
+	if (g.go)
+	{
+		// dots along the way as far as it lies in the visible section
+		Vec4 from = s.p;
+		double carry = 0.7, run = 0;
+		std::vector<Vec4> pts(1, g.point);
+		for (size_t i = 1; i < g.path.size(); ++i) pts.push_back(g.path[i]);
+		const double phase = settings.access.reduceMotion ? 0.0 : std::fmod(clock * 0.9, 0.6);
+		carry += phase;
+		for (size_t i = 0; i < pts.size() && run < 14.0; ++i)
+		{
+			const Vec4 v = pts[i] - from;
+			const double l = v.Len();
+			for (double t = carry; t < l; t += 0.6)
+			{
+				const Vec4 q = from + v * (t / l) + Vec4(0, free4 ? 0.0 : 0.03, 0, 0) - eye;
+				const double h = std::fabs(q.Dot(n)), z = q.Len(), k = ClampT(1.0 - h / 0.5, 0.0, 1.0) * ClampT((14.0 - run - t) / 4.0, 0.0, 1.0);
+				Vec2 e;
+				if (k < 0.02 || z < 0.8 || !Project(q, e) || e.x < 0 || e.x > canvasW || e.y < 0 || e.y > 1080) continue;
+				MarkDisc(ui, e, ClampT(16.0 / z, 1.8, 7.0), kGood.Fade(a * k * 0.9));
+			}
+			carry = std::fmod(MaxT(0.0, carry + std::ceil(MaxT(0.0, l - carry) / 0.6) * 0.6 - l), 0.6);
+			run += l;
+			from = pts[i];
+		}
+		const Vec4 v = g.point - eye;
+		side = v.Dot(n);
+		// a post at the next place
+		Vec2 foot, top;
+		const Vec4 post = v - n * side;
+		if (post.Len() > 1.2 && Project(post, foot) && Project(post + (free4 ? s.b.c[BU] * 0.5 : Vec4(0, 1.5, 0, 0)), top))
+		{
+			MarkLine(ui, foot, top, kGood.Fade(a * 0.7), 1.8);
+			MarkRing(ui, top, 9.0 + 3.0 * beat, kGood.Fade(a * 0.95), 2.4);
+			MarkDisc(ui, foot, 3.6, kGood.Fade(a * 0.95));
+		}
+	}
+	if (g.look)
+	{
+		Vec4 v = g.dir;
+		const bool flat = !free4 && std::fabs(v.v[1]) < 1e-6; // a direction on the floor: the height of the view does not matter
+		if (flat) v = v * std::cos(s.pitch) + Vec4(0, std::sin(s.pitch), 0, 0);
+		const bool front = Project(v, to);
+		const double miss = (to - c).Len();
+		turn = !front || miss > 120.0;
+		if (turn || (!g.go && miss > 30.0))
+		{
+			const Vec2 u = (to - c) * (1.0 / MaxT(1.0, miss)), m(-u.y, u.x);
+			for (int i = 0; i < 3; ++i)
+			{
+				const Vec2 e = c + u * (62.0 + i * 17.0);
+				const double f = a * (settings.access.reduceMotion ? 0.9 : ClampT(1.0 - std::fabs(std::fmod(clock * 3.0, 4.0) - i), 0.25, 1.0));
+				MarkLine(ui, e, e - u * 11.0 + m * 13.0, kGood.Fade(f), 3.4); MarkLine(ui, e, e - u * 11.0 - m * 13.0, kGood.Fade(f), 3.4);
+			}
+		}
+		if (!g.go && front) MarkRing(ui, to, 17.0 + 4.0 * beat, kGood.Fade(a * 0.95), 2.4);
+	}
+	// the keys: hidden axis first, then the floor
+	double y = 1080.0 - 64.0;
+	bool level = false;
+	for (int i = 0; i < g.cues; ++i)
+	{
+		if (g.cue[i].action == ActStraighten) { level = true; continue; }
+		if (!g.cue[i].on) continue;
+		// metres on a scale that opens towards the middle
+		const double m = -g.cue[i].amount / g.cue[i].range;
+		DrawGauge(Vec2(c.x, y), 360.0, g.cue[i].action, m < 0 ? -std::sqrt(-m) : std::sqrt(m), !level, a);
+		y -= 58.0;
+	}
+	if (level) { DrawLevelKey(Vec2(c.x, y), a, true); y -= 58.0; }
+	if (g.go && g.walk && !level && !turn) DrawKeyGlyph(c.x - 20.0, y - 20.0, settings.keys.key[ActMoveFPos][0], 40.0, a, true);
+}
+
+// Reminder of the controls that exist in the present chapter, on the pause screen.
+void App::DrawControls(double x, double y, double a)
+{
+	const std::string& L = settings.language;
+	struct Row { int act[4]; const char* text; const char* key; };
+	const uint32_t ab = sim.abilities;
+	std::vector<Row> rows;
+	struct Mk { static Row R(const char* t, int a0, int a1, int a2 = -1, int a3 = -1, const char* key = nullptr) { Row r; r.act[0] = a0; r.act[1] = a1; r.act[2] = a2; r.act[3] = a3; r.text = t; r.key = key; return r; } };
+	rows.push_back(Mk::R("walk", ActMoveFPos, ActMoveRNeg, ActMoveFNeg, ActMoveRPos));
+	if (ab & AbMoveN) rows.push_back(Mk::R("a_shift", ActMoveNNeg, ActMoveNPos));
+	if (sim.Free4()) rows.push_back(Mk::R("a_updown", ActMoveUPos, ActMoveUNeg));
+	if (ab & AbRotateFn) rows.push_back(Mk::R("a_tilt_fn", ActRotFnPos, ActRotFnNeg));
+	if (ab & AbRotateRn) rows.push_back(Mk::R("a_tilt_rn", ActRotRnPos, ActRotRnNeg));
+	if (sim.Free4()) { rows.push_back(Mk::R("a_tilt_un", ActRotUnPos, ActRotUnNeg)); rows.push_back(Mk::R("a_roll", ActRotRuPos, ActRotRuNeg)); }
+	if (ab & AbRotateFn) rows.push_back(Mk::R("a_straighten", ActStraighten, -1));
+	if (!world->m.frames.empty() || !world->m.compasses.empty() || !world->m.keys.empty()) { rows.push_back(Mk::R("a_interact", ActInteract, -1)); rows.push_back(Mk::R("a_cancel", ActCancel, -1)); }
+	rows.push_back(Mk::R("map", -1, -1, -1, -1, "Tab"));
+	rows.push_back(Mk::R("a_hint", ActHint, -1));
+	const double size = 27.0, step = 38.0;
+	y -= step * rows.size() * 0.5;
+	for (size_t i = 0; i < rows.size(); ++i, y += step)
+	{
+		double e = x;
+		if (rows[i].key) { const double w = KeyWidth(rows[i].key, size); DrawKeyGlyph(e - w, y, rows[i].key, size, a * 0.9, false); }
+		else
+			for (int k = 3; k >= 0; --k)
+			{
+				if (rows[i].act[k] < 0) continue;
+				const std::string& key = settings.keys.key[rows[i].act[k]][0];
+				const double w = KeyWidth(key, size);
+				DrawKeyGlyph(e - w, y, key, size, a * 0.9, false);
+				e -= w + 6.0;
+			}
+		ui.Text(x + 18.0, y + 19.0, Tr(L, rows[i].text), 18, kTextSecond.Fade(a));
+	}
 }
 
 } // namespace to4

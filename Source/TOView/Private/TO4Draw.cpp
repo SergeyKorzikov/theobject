@@ -195,10 +195,11 @@ const char* ChapterId(int i)
 	return i >= 0 && i < kChapters ? n[i] : "";
 }
 
-std::shared_ptr<const World> LoadChapter(const std::string& manifest, const std::string& binary, std::string& err)
+std::shared_ptr<const World> LoadChapter(const std::string& manifest, const std::string& binary, std::string& err, const std::string& places)
 {
 	std::shared_ptr<World> w = std::make_shared<World>();
 	if (!w->LoadBinary(binary, manifest, err)) return std::shared_ptr<const World>();
+	w->nav.Load(places); // without it only the way to the next place cannot be shown
 	return w;
 }
 

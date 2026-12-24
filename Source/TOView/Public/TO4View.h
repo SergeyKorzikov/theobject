@@ -241,7 +241,7 @@ struct Host
 };
 
 // Loads a chapter, safe to call from a worker thread. manifest and binary are the two files of the chapter.
-TOVIEW_API std::shared_ptr<const World> LoadChapter(const std::string& manifest, const std::string& binary, std::string& err);
+TOVIEW_API std::shared_ptr<const World> LoadChapter(const std::string& manifest, const std::string& binary, std::string& err, const std::string& places = std::string());
 
 static const int kChapters = 13;
 TOVIEW_API const char* ChapterId(int i);
@@ -318,6 +318,8 @@ public:
 	int Chapter() const { return chapter; }
 	const Settings& Config() const { return settings; }
 	const Sim& Simulation() const { return sim; }
+	// What the interface tells the player at this moment.
+	const Guide& ShownGuide() const;
 	bool Finale() const { return save.finale; }
 	// Replays drive the simulation with the same entry point as the keyboard.
 	void SetAutopilot(bool on) { autopilot = on; }
@@ -361,6 +363,12 @@ private:
 	void DrawTesseract(const Vec2& c, double r, const Mat4& b, double alpha);
 	void DrawKeyInset(const Snapshot& s, const Vec2& c, double r, double alpha);
 	void DrawHints(double alpha);
+	void DrawGuide(const Snapshot& s, double alpha);
+	void DrawWay(const Snapshot& s, double alpha);
+	void DrawGauge(const Vec2& c, double w, int action, double at, bool need, double alpha);
+	void DrawControls(double x, double y, double alpha);
+	void DrawLevelKey(const Vec2& c, double alpha, bool lit);
+	double KeyWidth(const std::string& key, double size);
 	void List(std::vector<Item>& items, double x, double y, double step, double size);
 	void DrawKeyGlyph(double x, double y, const std::string& key, double size, double alpha, bool active);
 
@@ -370,6 +378,9 @@ private:
 	void UpdateMap(double dt, const Snapshot& s);
 	void BuildLoose(const Snapshot& s);
 	void UpdateHints(double dt);
+	void UpdateGuide(double dt);
+	// Direction in the presented section -> canvas. False behind the eye, the point then shows only the side.
+	bool Project(const Vec4& v, Vec2& out) const;
 	void StepEpilogue(double dt);
 	const Snapshot& Shown() const { return shown; }
 

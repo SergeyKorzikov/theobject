@@ -10,7 +10,7 @@ void Bindings::Defaults()
 		"W", "S", "D", "A", "E", "Q", "SpaceBar", "LeftShift",
 		"R", "F", "Z", "X", "T", "G", "C", "V",
 		"R", "F", "Z", "X", "T", "G", "C", "V",
-		"LeftControl", "LeftAlt", "LeftMouseButton", "RightMouseButton", "BackSpace"};
+		"LeftControl", "LeftAlt", "LeftMouseButton", "RightMouseButton", "BackSpace", "B", "H"};
 	for (int i = 0; i < ActCount; ++i) key[i][0] = d[i];
 	key[ActSlow][1] = "RightControl";
 	key[ActFine][1] = "RightAlt";
@@ -235,6 +235,17 @@ const Entry kText[] = {
 	{"a_interact", "interact", "взаимодействие"},
 	{"a_cancel", "release", "отпустить"},
 	{"a_reset", "hold: last safe point", "удерживать: последняя точка"},
+	{"a_straighten", "level the tilt", "выровнять наклон"},
+	{"a_hint", "hint", "подсказка"},
+	{"map", "map", "карта"},
+	{"walk", "walk", "ходьба"},
+	{"look", "look", "обзор"},
+	{"a_shift", "hidden axis", "скрытая ось"},
+	{"a_updown", "up / down", "вверх / вниз"},
+	{"a_tilt_fn", "tilt forward", "наклон вперёд"},
+	{"a_tilt_rn", "tilt sideways", "наклон вбок"},
+	{"a_tilt_un", "tilt upwards", "наклон вверх"},
+	{"a_roll", "roll", "крен"},
 };
 struct Label { const char* key; const char* en; const char* ru; };
 const Label kKeys[] = {

@@ -118,7 +118,7 @@ void App::DrawPause()
 	for (int i = 0; i < 4; ++i) { if (d->outside && rows[i].id == ItRestart) continue; Item q; q.label = Tr(L, rows[i].t); q.id = rows[i].id; v.push_back(q); }
 	List(v, x, 446, 48, 27);
 	// orientation at the moment of the pause, frozen
-	if (!d->outside) DrawTesseract(Vec2(canvasW * 0.745, 520), 205, shown.b, 0.95 * a);
+	if (!d->outside && world) { DrawTesseract(Vec2(canvasW * 0.53, 520), 150, shown.b, 0.8 * a); DrawControls(canvasW * 0.80, 520, a); }
 }
 
 void App::DrawConfirm()
