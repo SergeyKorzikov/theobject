@@ -1,16 +1,21 @@
 #!/bin/bash
-# What does the engine need for a Windows game that is planned and cooked on Linux?
+# What has to be known before the engine is compiled on a Windows machine?
 set -u
 A="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"; echo "::add-mask::$A"
 export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $A"
+H=$PWD
 git clone -q --depth=1 --single-branch --branch 4.27.2-release https://github.com/EpicGames/UnrealEngine.git /tmp/ue 2>&1 | tail -1
+mkdir -p /tmp/manifest && gh release download 4.27.2-release --repo EpicGames/UnrealEngine --pattern Commit.gitdeps.xml --dir /tmp/manifest --clobber
+echo "== A deps"; python3 $H/Tools/ci/mac/gitdeps.py /tmp/manifest/Commit.gitdeps.xml /tmp/ue $H/Tools/ci/win/deps.txt --list
 cd /tmp/ue/Engine/Source
-echo "== A files"; ls Developer/Windows Developer/Windows/WindowsTargetPlatform/* Developer/Windows/WindowsNoEditorTargetPlatform/* Developer/Windows/ShaderFormatD3D/*; wc -l Developer/Windows/WindowsTargetPlatform/*/*
-echo "== B target platform"; cat Developer/Windows/WindowsTargetPlatform/Private/GenericWindowsTargetPlatform.h | sed -n 1,420p
-echo "== C module"; cat Developer/Windows/WindowsNoEditorTargetPlatform/Private/*.cpp Developer/Windows/WindowsNoEditorTargetPlatform/*.cs Developer/Windows/WindowsTargetPlatform/*.cs
-echo "== D worker"; grep -n 'ParentProcess' -B2 -A14 Programs/ShaderCompileWorker/Private/ShaderCompileWorker.cpp | sed -n 1,120p
-echo "== E formats"; grep -n 'UE_SHADER\|GetVersion\|NAME_\|Version' Developer/Windows/ShaderFormatD3D/Private/ShaderFormatD3D.cpp | head -60
-echo "== F compilers"; grep -n 'VisualStudio2022\|VisualStudio2019\|14\.2\|14\.3' Programs/UnrealBuildTool/Platform/Windows/UEBuildWindows.cs | head -60
-echo "== G worker name"; grep -n 'ShaderCompileWorkerName' Runtime/Engine/Private/ShaderCompiler/ShaderCompiler.cpp | head -20
-echo "== H info"; cat ../Config/Windows/DataDrivenPlatformInfo.ini | head -40
-echo "== I warp"; grep -n 'Software\|0x1414\|Basic Render' Runtime/Windows/D3D11RHI/Private/Windows/WindowsD3D11Device.cpp | head -40
+echo "== B sizes"; du -sm /tmp/ue/Engine/* 2>/dev/null | sort -rn | head -20; du -sm * | sort -rn | head; find . -type f | wc -l; du -sm Runtime/* | sort -rn | head -5
+echo "== C RHI"; cat Runtime/RHI/RHI.Build.cs | sed -n 1,90p
+echo "== D launch"; sed -n 1,190p Runtime/Launch/Launch.Build.cs
+echo "== E worker"; cat Programs/ShaderCompileWorker/*.cs; sed -n 1,140p Developer/TargetPlatform/TargetPlatform.Build.cs
+echo "== F cores"; grep -n 'ProcessorCount' -r Programs/UnrealBuildTool --include=*.cs | cut -c1-200 | head -30
+echo "== G warnings"; grep -n '/WX\|/wd4\|TreatWarnings\|bEnableUndefined' Programs/UnrealBuildTool/Platform/Windows/VCToolChain.cs | cut -c1-160 | head -50
+echo "== H xml"; grep -n 'XmlConfigFile' -A6 Programs/UnrealBuildTool/Platform/Windows/UEBuildWindows.cs | grep -E 'public|Xml' | head -40
+echo "== I uht"; grep -n 'IsHeaderToolUpToDate\|UnrealHeaderTool\|NoBuildUHT\|bBuildUHT\|IgnoreUHT\|SkipUHT' -r Programs/UnrealBuildTool/System/ExternalExecution.cs Programs/UnrealBuildTool/Configuration/*.cs | cut -c1-200 | head -30
+echo "== J local device"; sed -n 1,60p Developer/Windows/WindowsTargetPlatform/Private/LocalPcTargetDevice.h
+echo "== K prereq"; grep -rn 'AppLocalPrereq\|XAudio2_9\|XAudio2_7' Runtime/Windows/XAudio2/*.cs Runtime/Windows/AudioMixerXAudio2/*.cs ThirdParty/Windows/XAudio2_9/*.cs Runtime/Windows/XAudio2/Private/*.cpp Runtime/Windows/AudioMixerXAudio2/Private/*.cpp 2>/dev/null | cut -c1-200 | head -30
+ls ../Binaries/ThirdParty 2>/dev/null | head -60

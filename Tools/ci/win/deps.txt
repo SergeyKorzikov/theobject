@@ -1,0 +1,18 @@
+# tools that run the build
++ ^Engine/Binaries/DotNET/
++ ^Engine/Binaries/ThirdParty/Newtonsoft/
++ ^Engine/Binaries/ThirdParty/(IOS|Ionic|ICSharpCode)
++ VisualStudio\.Setup\.Configuration
++ ^Engine/Build/Windows/
+# headers of third party code
++ ^Engine/Source/.*\.(h|hpp|hh|hxx|inl|inc|ipp|c|cc|cpp|cxx|tcc|def|natvis|cs|tps|usf|ush)$
+- ^Engine/Source/ThirdParty/(llvm|Perforce|FBX|CEF3|WebRTC|GoogleTest|nvTextureTools|openexr|Alembic|VHACD|libSampleRate|Android|Qualcomm|GoogleVR|Oculus|SpeedTree|OpenVR|heapprofd|Facebook|Breakpad|libOpenVR|ResonanceAudio|libPhonon|Vivox|Steamworks|LibTiff)/
++ ^Engine/Source/ThirdParty/Eigen/
+# Windows libraries of the runtime and of the shader compiler
++ ^Engine/(Source|Binaries)/ThirdParty/.*/(Win64|x64|VS2015|VS2017|VS2019|Windows)/
++ ^Engine/(Source|Binaries)/ThirdParty/Windows/
++ ^Engine/Binaries/ThirdParty/(AppLocalDependencies|DbgHelp|PhysX3|ShaderConductor|Ogg|Vorbis|Windows)/.*(Win64|x64)
+- ^Engine/(Source|Binaries)/ThirdParty/(CEF3|svn|Python|Python3|Perforce|FBX|Phonon|libPhonon|EOSSDK|Vivox|FreeImage|Qualcomm|ARM|GoogleInstantPreview|GoogleVR|GoogleTest|Steamworks|VHACD|SpeedTree|coremod|nvTriStrip|nvTextureTools|libstrophe|Breakpad|Mono|llvm|USD|Alembic|libsndfile|WebRTC|heapprofd|openexr|Oculus|OpenVR|MsQuic|DatasmithSDK|QtQuick|Intel/Embree|Embree|OpenVDB|Kiss_FFT/lib/HTML5)(/|$)
+- /(Win32|x86|arm|arm64|HoloLens|Android|IOS|TVOS|Mac|Linux|HTML5|PS4|XboxOne|Lumin|UWP64|UWP32)/
+- (DEBUG|CHECKED)[^/]*\.(lib|dll|pdb)$
+- \.pdb$
