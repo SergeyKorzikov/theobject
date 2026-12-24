@@ -13,6 +13,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: win-worker
+          key: win-worker-none
+          restore-keys: win-worker-
+          enableCrossOsArchive: true
       - env:
           GH_TOKEN: ${{ secrets.UE_REPO_TOKEN }}
           OWN_TOKEN: ${{ github.token }}
