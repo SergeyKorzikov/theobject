@@ -13,5 +13,10 @@ public class TheObjectEditorTarget : TargetRules
 		{
 			ExtraModuleNames.AddRange(new string[] { "MacTargetPlatform", "MacNoEditorTargetPlatform", "MetalShaderFormat" });
 		}
+		// and Tools/ci/win_kit.sh these when it cooks for Windows
+		if (ProjectFile != null && System.IO.Directory.Exists(System.IO.Path.Combine(ProjectFile.Directory.FullName, "Source", "WinKit")))
+		{
+			ExtraModuleNames.AddRange(new string[] { "WindowsNoEditorTargetPlatform", "ShaderFormatD3D" });
+		}
 	}
 }

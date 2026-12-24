@@ -1,5 +1,5 @@
-name: Mac content
-# Linux job: compiles the editor with the Mac target platform, builds and cooks the content for macOS, packs it.
+name: Content
+# Linux job: compiles the editor with the target platforms of macOS and Windows, builds and cooks the content, packs it.
 # Runs when Tools/ci/content.txt changes; the file lists the stages of Tools/ci/stages.sh.
 on:
   workflow_dispatch:
@@ -29,13 +29,21 @@ jobs:
           time Tools/ci/fetch_engine.sh "$UE" --exclude='Engine/Plugins/*/Content' --exclude='Engine/Documentation' --exclude='*DebugGame*' --exclude='*.debug' --exclude='Engine/Binaries/Linux/CrashReportClient*'
           df -h / | tail -1
           sed -i -E 's/^(NumUnusedShaderCompilingThreads|NumUnusedShaderCompilingThreadsDuringGame|PercentageUnusedShaderCompilingThreads)=.*/\1=0/' "$UE/Engine/Config/BaseEngine.ini"; grep -nE 'UnusedShaderCompilingThreads' "$UE/Engine/Config/BaseEngine.ini"
+      - name: Shader worker for Windows
+        uses: actions/cache/restore@v4
+        with:
+          path: win-worker
+          key: win-worker-none
+          restore-keys: win-worker-
+          enableCrossOsArchive: true
       - name: Project
         env:
           GH_TOKEN: ${{ secrets.UE_REPO_TOKEN }}
         run: |
-          mkdir -p /home/ue4/TheObject && rsync -a --exclude .git --exclude .github ./ /home/ue4/TheObject/
+          mkdir -p /home/ue4/TheObject && rsync -a --exclude .git --exclude .github --exclude /win-worker ./ /home/ue4/TheObject/
           git fetch -q --depth=1 origin worlds && git show FETCH_HEAD:worlds.tar.xz > /home/ue4/worlds.tar.xz || true
           if grep -q '^cook' Tools/ci/content.txt; then bash Tools/ci/mac_kit.sh "$UE" /home/ue4/TheObject; fi
+          if grep -q '^wincook' Tools/ci/content.txt; then bash Tools/ci/win_kit.sh "$UE" /home/ue4/TheObject "$PWD/win-worker"; fi
       - name: Derived data
         uses: actions/cache/restore@v4
         with:
@@ -63,6 +71,12 @@ jobs:
         with:
           path: /Users/Shared/to-content
           key: mac-content-${{ github.run_id }}
+      - name: Store Windows content
+        uses: actions/cache/save@v4
+        with:
+          path: win-content
+          key: win-content-${{ github.run_id }}
+          enableCrossOsArchive: true
       - name: Store Metal sources
         if: always()
         uses: actions/cache/save@v4

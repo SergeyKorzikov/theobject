@@ -31,6 +31,28 @@ for s in "$@"; do
       grep -E 'LogCook|LogTargetPlatformManager|LogMetal|LogShaderCompilers|Error|error|Fatal|Assertion' $R/cook.log | grep -vE 'Cooked packages [0-9]+ Packages' | cut -c1-300 | head -${MAXERR:-120}
       [ $code = 0 ] || { tail -60 $R/cook.log | cut -c1-300; say "cook failed $code"; exit 1; }
       (cd $P/Saved/Cooked/MacNoEditor && du -sh . && find . -type f | sed 's/.*\.//' | sort | uniq -c | sort -rn | head -20 && find . -type f -size +2M -exec ls -la {} + | awk '{print $5,$9}' | sort -rn | head -20) ;;
+    wincook) # cooked content of the Windows game, see win_kit.sh
+      rm -rf $P/Saved/Cooked/WindowsNoEditor
+      # Direct3D is compiled by the worker only; it has its own Metal format, whose version need not be the one of the Mac kit
+      sed -i -E 's/^bAllowCompilingThroughWorkers=.*/bAllowCompilingThroughWorkers=True/' "$UE/Engine/Config/BaseEngine.ini"; grep -n '^bAllowCompilingThroughWorkers' "$UE/Engine/Config/BaseEngine.ini"
+      python3 - "$P/Binaries/Linux/UE4Editor.modules" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+for m in ("MetalShaderFormat", "MacTargetPlatform", "MacNoEditorTargetPlatform"):
+    d["Modules"].pop(m, None)
+json.dump(d, open(sys.argv[1], "w"), indent=1)
+print("modules:", " ".join(sorted(d["Modules"])))
+PY
+      run_editor UE4Editor-Cmd -run=Cook -TargetPlatform=WindowsNoEditor -unversioned -nullrhi "$SHADERS" > $R/wincook.log; code=$?
+      grep -E 'LogCook|LogTargetPlatformManager|LogShaderCompilers|Error|error|Fatal|Assertion' $R/wincook.log | grep -vE 'Cooked packages [0-9]+ Packages' | cut -c1-300 | head -${MAXERR:-140}
+      [ $code = 0 ] || { tail -60 $R/wincook.log | cut -c1-300; say "cook failed $code"; exit 1; }
+      (cd $P/Saved/Cooked/WindowsNoEditor && du -sh . && find . -type f | sed 's/.*\.//' | sort | uniq -c | sort -rn | head -20 && find . -type f -size +2M -exec ls -la {} + | awk '{print $5,$9}' | sort -rn | head -20) ;;
+    winpak) # content of the Windows game as one file
+      python3 $P/Tools/ci/pack.py "$UE" "$P" WindowsNoEditor Windows /home/ue4/win.txt || exit 1
+      W=${GITHUB_WORKSPACE:-/home/ue4}/win-content; rm -rf $W; mkdir -p $W
+      "$UE/Engine/Binaries/Linux/UnrealPak" $W/TheObject-WindowsNoEditor.pak -create=/home/ue4/win.txt -platform=Windows -compressionformats=Zlib -compressed -multiprocess > $R/winpak.log 2>&1; code=$?
+      grep -E 'Error|error|LogPakFile: Display: (Added|Compression|Encryption|Unreal pak|Writer|Total)' $R/winpak.log | cut -c1-200 | head -20; ls -la $W
+      [ $code = 0 ] || { tail -30 $R/winpak.log; say "pak failed $code"; exit 1; } ;;
     linuxgame) # complete packaged game for Linux made by AutomationTool; the reference for the Mac package
       "$UE/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$PROJECT" -noP4 -platform=Linux -clientconfig=Development -build -cook -stage -pak -archive -archivedirectory=/home/ue4/linuxgame -unattended -utf8output -nodebuginfo -AdditionalCookerOptions="-nullrhi $SHADERS" > $R/uat.log 2>&1; code=$?
       grep -E 'error|Error|ERROR|WARNING|AutomationTool exiting|LogCook: Display: (Cook|Finish)' $R/uat.log | cut -c1-260 | sort -u | head -${MAXERR:-80}
