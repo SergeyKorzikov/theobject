@@ -15,15 +15,17 @@ Ctrl                 идти медленно
 E  Q                 сдвиг вдоль скрытой оси
 R F   Z X   T G      наклон обычного направления к скрытому
 C V                  крен
+B                    удерживать: вернуть обычный наклон (а предмет — в первое положение)
 Alt (Option)         поворачивать точнее
-левая кнопка мыши    взаимодействие: взять объект, нажать
-правая кнопка мыши   отпустить
+левая кнопка мыши    взаимодействие: подойти к стойке, взять предмет
+правая кнопка мыши   отпустить (или просто отойти)
+H                    подсказка: куда идти и что нажимать
 Tab                  карта
 Backspace            удерживать: вернуться к последней безопасной точке
 Esc                  пауза и настройки, там же меняются клавиши
 Пробел, Shift        вверх и вниз, только в последнем разделе
 
-Если взять объект, те же клавиши R F, Z X, T G, C V вращают его.
+Если взять предмет, те же клавиши R F, Z X, T G, C V вращают его.
 
 
 How to open
@@ -40,9 +42,11 @@ Ctrl                 walk slowly
 E  Q                 shift along the hidden axis
 R F   Z X   T G      tilt an ordinary direction towards the hidden one
 C V                  roll
+B                    hold: level the tilt again (an object: back to its first pose)
 Alt (Option)         turn more finely
-left mouse button    interact: take an object, press
-right mouse button   release
+left mouse button    interact: step to a stand, take an object
+right mouse button   release (or simply walk away)
+H                    hint: where to go and what to press
 Tab                  map
 Backspace            hold: back to the last safe point
 Esc                  pause and settings, the keys can be changed there

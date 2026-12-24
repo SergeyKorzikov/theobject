@@ -1,3 +1,7 @@
-# parts of the Windows build: worker game
-game
-# 3
+# what the Windows job does, see .github/workflows/win.yml
+#   compile PART...   worker = shader compiler for the cook, game = the program
+#   app               puts the program, its libraries and the cooked content together
+#   test TEST...      play, views:LEVELS, start, see run.ps1
+#   ship vX.Y.Z       zip file in the releases
+compile game
+# 4

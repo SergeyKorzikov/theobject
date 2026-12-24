@@ -12,6 +12,7 @@ public:
 	virtual bool WriteUser(const std::string& Name, const std::string& Data) override;
 	virtual void ApplyDisplay(const to4::DisplaySettings& Display) override;
 	virtual std::vector<to4::Resolution> Resolutions() override;
+	virtual to4::Resolution FirstPicture() override;
 	virtual void Quit() override;
 	virtual double TextWidth(const std::string& Text, double Size, int Weight) override;
 

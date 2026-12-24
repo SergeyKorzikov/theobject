@@ -4,6 +4,7 @@
 /DerivedDataCache/
 /Build/*
 !/Build/Mac/
+!/Build/Windows/
 *.o4w
 /Content/TheObject/Textures/
 /Content/TheObject/Materials/

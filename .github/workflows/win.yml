@@ -1,11 +1,12 @@
 name: Windows game
-# Compiles the shader worker and the game. Runs when Tools/ci/win/build.txt changes; the file names the parts.
+# Windows job: compiles the shader worker and the game, puts the finished application together, tests it and stores it in
+# the releases. Runs when Tools/ci/win/build.txt changes; the lines of the file say what to do.
 on:
   push:
     branches: [dev]
     paths: ['Tools/ci/win/build.txt']
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: windows-game
   cancel-in-progress: false
@@ -29,30 +30,67 @@ jobs:
           key: win-tree-none
           restore-keys: win-tree-
       - name: Compile
+        id: compile
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.UE_REPO_TOKEN }}
         run: |
-          $parts = (Get-Content Tools/ci/win/build.txt | Where-Object { $_ -and $_ -notmatch '^#' }) -split '\s+' | Where-Object { $_ }
+          # build.txt: compile PART...; app; test TEST...; ship TAG
+          $line = Get-Content Tools/ci/win/build.txt | Where-Object { $_ -match '^compile ' } | Select-Object -First 1
+          $parts = "$line" -split '\s+' | Select-Object -Skip 1 | Where-Object { $_ }
+          if (-not $parts) { 'nothing to compile'; exit 0 }
+          "done=1" >> $env:GITHUB_OUTPUT
           & Tools/ci/win/build.ps1 -Parts $parts
       - name: Keep tree
-        if: always()
+        if: ${{ always() && steps.compile.outputs.done == '1' }}
         uses: actions/cache/save@v4
         with:
           path: D:\to
           key: win-tree-${{ github.run_id }}
       - name: Keep worker
-        if: always()
+        if: ${{ always() && steps.compile.outputs.done == '1' && hashFiles('win-worker/**') != '' }}
         uses: actions/cache/save@v4
         with:
           path: win-worker
           key: win-worker-${{ github.run_id }}
           enableCrossOsArchive: true
+      - name: Content
+        uses: actions/cache/restore@v4
+        with:
+          path: win-content
+          key: win-content-none
+          restore-keys: win-content-
+          enableCrossOsArchive: true
+      - name: Application
+        id: app
+        shell: pwsh
+        run: |
+          if (-not (Select-String -Quiet -Path Tools/ci/win/build.txt -Pattern '^app')) { 'no application'; exit 0 }
+          $v = (Get-Content Tools/ci/win/build.txt | Where-Object { $_ -match '^ship ' } | Select-Object -First 1) -replace '^ship\s+', ''
+          & Tools/ci/win/app.ps1 -Version "$(if ($v) { $v } else { 'v0.0.0' })"
+          "made=1" >> $env:GITHUB_OUTPUT
+      - name: Test
+        if: steps.app.outputs.made == '1'
+        timeout-minutes: 40
+        shell: pwsh
+        run: |
+          $t = (Get-Content Tools/ci/win/build.txt | Where-Object { $_ -match '^test ' } | Select-Object -First 1) -replace '^test\s+', ''
+          if ($t) { & Tools/ci/win/run.ps1 -Tests ($t -split '\s+') } else { 'no test' }
+      - name: Ship
+        if: ${{ !cancelled() && steps.app.outputs.made == '1' }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = (Get-Content Tools/ci/win/build.txt | Where-Object { $_ -match '^ship ' } | Select-Object -First 1) -replace '^ship\s+', ''
+          if ($v) { & Tools/ci/win/ship.ps1 -Tag $v } else { 'nothing to ship' }
       - name: Logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: win-log
-          path: D:\to\out\*.log
+          path: |
+            D:\to\out\*.log
+            D:\to\out\views
           if-no-files-found: ignore
           retention-days: 2

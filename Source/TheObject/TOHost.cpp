@@ -4,8 +4,10 @@
 #include "TOConvert.h"
 #include "TOOverlay.h"
 
+#include "DynamicRHI.h"
 #include "Engine/Engine.h"
 #include "GameFramework/GameUserSettings.h"
+#include "GenericPlatform/GenericApplication.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -134,6 +136,31 @@ std::vector<to4::Resolution> FTOHost::Resolutions()
 		Result.push_back(to4::Resolution(1920, 1080));
 	}
 	return Result;
+}
+
+// The game starts with a small picture. On Windows a graphics card with memory of its own gets the one of the screen,
+// up to 1920 x 1080.
+to4::Resolution FTOHost::FirstPicture()
+{
+#if PLATFORM_WINDOWS
+	FTextureMemoryStats Memory;
+	if (GDynamicRHI)
+	{
+		RHIGetTextureMemoryStats(Memory);
+	}
+	FDisplayMetrics Screen;
+	FDisplayMetrics::RebuildDisplayMetrics(Screen);
+	UE_LOG(LogTheObject, Display, TEXT("first start: video memory %lld MB, screen %d x %d"), Memory.DedicatedVideoMemory / (1024 * 1024), Screen.PrimaryDisplayWidth, Screen.PrimaryDisplayHeight);
+	if (Memory.DedicatedVideoMemory >= 1800ll * 1024 * 1024 && Screen.PrimaryDisplayWidth >= 1280 && Screen.PrimaryDisplayHeight >= 720)
+	{
+		if (Screen.PrimaryDisplayWidth > 1920 || Screen.PrimaryDisplayHeight > 1200)
+		{
+			return to4::Resolution(1920, 1080);
+		}
+		return to4::Resolution(Screen.PrimaryDisplayWidth, Screen.PrimaryDisplayHeight);
+	}
+#endif
+	return to4::Resolution();
 }
 
 void FTOHost::Quit()
