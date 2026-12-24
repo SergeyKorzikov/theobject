@@ -18,3 +18,12 @@
 - /(Win32|x86|arm|arm64|HoloLens|Android|IOS|TVOS|Mac|Linux|HTML5|PS4|XboxOne|Lumin|UWP64|UWP32)/
 - (DEBUG|CHECKED)[^/]*\.(lib|dll|pdb)$
 - \.pdb$
+# libraries that live in folders with other names
++ ^Engine/Source/ThirdParty/(zlib|libPNG)/.*/Win64-llvm/Release/
++ ^Engine/Source/ThirdParty/mimalloc/.*x64/Release/.*\.lib$
++ ^Engine/Source/ThirdParty/openexr/Deploy/OpenEXR-2\.3\.0/OpenEXR/lib/VS2015/x64/StaticRelease/.*\.lib$
++ ^Engine/Source/ThirdParty/openexr/Deploy/OpenEXR-2\.3\.0/OpenEXR/include/
++ ^Engine/Source/ThirdParty/hlslcc/hlslcc/lib/Win64/VS2015/hlslcc_64\.lib$
++ ^Engine/(Source|Binaries)/ThirdParty/Intel/ISPCTexComp/.*Win64-Release/.*\.(lib|dll)$
++ ^Engine/Source/ThirdParty/Qualcomm/TextureConverter/Lib/vs2015/x64/TextureConverter\.lib$
++ ^Engine/Source/ThirdParty/Intel/MetricsDiscovery/MetricsDiscoveryHelper/build/lib/x64-md-release/

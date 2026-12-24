@@ -1,3 +1,3 @@
-# parts of Tools/ci/win/build.ps1; a change of this file starts the Windows compilation
+# parts of the Windows build: worker game
 worker game
-# 1798111389
+# 2

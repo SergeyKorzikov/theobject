@@ -27,12 +27,21 @@ def change(path, old, new):
     DONE += 1
 
 
+def store(path, text):
+    """Writes only another content, so that the file keeps its time."""
+    global DONE
+    p = ROOT / path
+    if p.read_text(encoding="utf-8", errors="surrogateescape") != text:
+        p.write_text(text, encoding="utf-8", errors="surrogateescape", newline="")
+        DONE += 1
+
+
 # the game has shaders for Direct3D 11 only
 R = "Engine/Source/Runtime/RHI/RHI.Build.cs"
 t = (ROOT / R).read_text(encoding="utf-8", errors="surrogateescape")
 for name in ("D3D12RHI", "VulkanRHI", "OpenGLDrv"):
     t = re.sub(r'(?<!//TO )DynamicallyLoadedModuleNames\.Add\("%s"\);' % name, '//TO DynamicallyLoadedModuleNames.Add("%s");' % name, t)
-(ROOT / R).write_text(t, encoding="utf-8", errors="surrogateescape", newline="")
+store(R, t)
 
 # the worker compiles for Direct3D only, the other formats are compiled where the content is cooked
 R = "Engine/Source/Programs/UnrealBuildTool/Platform/Windows/UEBuildWindows.cs"
@@ -41,7 +50,7 @@ for name in ("ShaderFormatOpenGL", "VulkanShaderFormat"):
     t, n = re.subn(r'(?<!//TO )Rules\.DynamicallyLoadedModuleNames\.Add\("%s"\);' % name, '//TO Rules.DynamicallyLoadedModuleNames.Add("%s");' % name, t)
     if not n and '//TO Rules.DynamicallyLoadedModuleNames.Add("%s")' % name not in t:
         sys.exit("fix_engine: %s not found in UEBuildWindows.cs" % name)
-(ROOT / R).write_text(t, encoding="utf-8", errors="surrogateescape", newline="")
+store(R, t)
 
 # the shader worker is started under Wine by a cooker that runs on Linux: it cannot see that process
 change("Engine/Source/Programs/ShaderCompileWorker/Private/ShaderCompileWorker.cpp",

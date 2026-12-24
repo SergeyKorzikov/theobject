@@ -24,6 +24,7 @@ if (-not (Test-Path "$UE\ready.txt")) {
   Native gh @('release', 'download', '4.27.2-release', '--repo', 'EpicGames/UnrealEngine', '--pattern', 'Commit.gitdeps.xml', '--dir', "$Root\manifest", '--clobber')
   Native python @("$Repo\Tools\ci\mac\gitdeps.py", "$Root\manifest\Commit.gitdeps.xml", $UE, "$Repo\Tools\ci\win\deps.txt")
   Native python @("$Repo\Tools\ci\win\fix_engine.py", $UE)
+  Copy-Item "$Repo\Tools\ci\win\deps.txt" "$Root\manifest\deps.txt"
   # old time stamps: everything made from now on is newer
   Say 'time stamps'
   $old = (Get-Date).AddDays(-30); foreach ($f in [IO.Directory]::EnumerateFiles($UE, '*', 'AllDirectories')) { [IO.File]::SetLastWriteTime($f, $old) }
@@ -33,6 +34,12 @@ if (-not (Test-Path "$UE\ready.txt")) {
   Native $msbuild.FullName @("$UE\Engine\Source\Programs\UnrealBuildTool\UnrealBuildTool.csproj", '/t:Build', '/p:Configuration=Development', '/p:Platform=AnyCPU', '/p:TargetFrameworkVersion=v4.6.2', '/verbosity:quiet', '/nologo', '/nodeReuse:false')
   'ready' | Set-Content "$UE\ready.txt"
 }
+if ((Get-FileHash "$Repo\Tools\ci\win\deps.txt").Hash -ne (Get-FileHash "$Root\manifest\deps.txt" -ErrorAction SilentlyContinue).Hash) {
+  Say 'more libraries'
+  Native python @("$Repo\Tools\ci\mac\gitdeps.py", "$Root\manifest\Commit.gitdeps.xml", $UE, "$Repo\Tools\ci\win\deps.txt")
+  Copy-Item "$Repo\Tools\ci\win\deps.txt" "$Root\manifest\deps.txt"
+}
+Native python @("$Repo\Tools\ci\win\fix_engine.py", $UE)
 Say 'project'
 $cfg = "$env:APPDATA\Unreal Engine\UnrealBuildTool"; New-Item -ItemType Directory -Force $cfg | Out-Null
 @'
@@ -45,10 +52,21 @@ $cfg = "$env:APPDATA\Unreal Engine\UnrealBuildTool"; New-Item -ItemType Director
 # only files with another content are copied, so the others keep their time
 Native python @("$Repo\Tools\ci\win\sync.py", $Repo, $P)
 
+# a failure for a library or a header that was not downloaded: fetch it and go on
 function Ubt([string[]]$A, [string]$Log) {
+  for ($try = 1; $true; $try++) {
+    try { UbtOnce $A $Log; return } catch {
+      if ($try -ge 5) { throw }
+      python "$Repo\Tools\ci\win\missing.py" "$Repo\Tools\ci\mac\gitdeps.py" "$Root\manifest\Commit.gitdeps.xml" $UE "$Out\$Log" | Out-Host
+      if ($LASTEXITCODE -ne 0) { throw }
+      Say "again: $Log" | Out-Host
+    }
+  }
+}
+function UbtOnce([string[]]$A, [string]$Log) {
   Push-Location "$UE\Engine\Source"
-  & "$UE\Engine\Binaries\DotNET\UnrealBuildTool.exe" @A -NoHotReload -Progress 2>&1 | Tee-Object -FilePath "$Out\$Log" | Where-Object { $_ -notmatch '^@progress' } | ForEach-Object -Begin { $n = 0; $last = Get-Date } -Process {
-    if ($_ -match '^\[(\d+)/(\d+)\]') { if (((Get-Date) - $last).TotalSeconds -gt 120) { $last = Get-Date; "{0:N0} s  {1}" -f ((Get-Date) - $T0).TotalSeconds, $_ } } elseif ($n++ -lt 400) { "$_".Substring(0, [Math]::Min(300, "$_".Length)) } }
+  & "$UE\Engine\Binaries\DotNET\UnrealBuildTool.exe" @A -NoHotReload -NoUBTMakefiles -Progress 2>&1 | Tee-Object -FilePath "$Out\$Log" | Where-Object { $_ -notmatch '^\s*@progress|assuming it is a filename' } | ForEach-Object -Begin { $n = 0; $last = Get-Date } -Process {
+    if ($_ -match '^\s*\[(\d+)/(\d+)\]') { if (((Get-Date) - $last).TotalSeconds -gt 120) { $last = Get-Date; "{0:N0} s  {1}" -f ((Get-Date) - $T0).TotalSeconds, $_ } } elseif ($n++ -lt 400) { "$_".Substring(0, [Math]::Min(300, "$_".Length)) } }
   $code = $LASTEXITCODE; Pop-Location; if ($code -ne 0) { throw "UnrealBuildTool: $code" }
 }
 $Failed = @()
