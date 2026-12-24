@@ -1,0 +1,58 @@
+name: Windows game
+# Compiles the shader worker and the game. Runs when Tools/ci/win/build.txt changes; the file names the parts.
+on:
+  push:
+    branches: [dev]
+    paths: ['Tools/ci/win/build.txt']
+permissions:
+  contents: read
+concurrency:
+  group: windows-game
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Source
+            Shaders
+            Config
+            Build
+            Tools/ci
+      - name: Tree
+        uses: actions/cache/restore@v4
+        with:
+          path: D:\to
+          key: win-tree-none
+          restore-keys: win-tree-
+      - name: Compile
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.UE_REPO_TOKEN }}
+        run: |
+          $parts = (Get-Content Tools/ci/win/build.txt | Where-Object { $_ -and $_ -notmatch '^#' }) -split '\s+' | Where-Object { $_ }
+          & Tools/ci/win/build.ps1 -Parts $parts
+      - name: Keep tree
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: D:\to
+          key: win-tree-${{ github.run_id }}
+      - name: Keep worker
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: win-worker
+          key: win-worker-${{ github.run_id }}
+          enableCrossOsArchive: true
+      - name: Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: win-log
+          path: D:\to\out\*.log
+          if-no-files-found: ignore
+          retention-days: 2

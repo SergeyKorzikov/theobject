@@ -8,9 +8,9 @@ public class TheObjectTarget : TargetRules
 		Type = TargetType.Game;
 		DefaultBuildSettings = BuildSettingsVersion.V2;
 		ExtraModuleNames.AddRange(new string[] { "TOShaders", "TheObject" });
-		if (Target.Platform == UnrealTargetPlatform.Mac)
+		if (Target.Platform == UnrealTargetPlatform.Mac || Target.Platform == UnrealTargetPlatform.Win64)
 		{
-			// The Mac game is compiled together with the engine: leave out what it never uses.
+			// The finished games are compiled together with the engine: leave out what they never use.
 			BuildEnvironment = TargetBuildEnvironment.Unique;
 			bCompileAPEX = false;
 			bCompileNvCloth = false;
