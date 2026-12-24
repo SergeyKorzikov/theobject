@@ -6,6 +6,7 @@ on:
     paths: ['Tools/ci/probe.sh']
 permissions:
   contents: read
+  actions: read
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -14,4 +15,5 @@ jobs:
       - uses: actions/checkout@v4
       - env:
           GH_TOKEN: ${{ secrets.UE_REPO_TOKEN }}
+          OWN_TOKEN: ${{ github.token }}
         run: bash Tools/ci/probe.sh
