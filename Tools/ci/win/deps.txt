@@ -27,3 +27,4 @@
 + ^Engine/(Source|Binaries)/ThirdParty/Intel/ISPCTexComp/.*Win64-Release/.*\.(lib|dll)$
 + ^Engine/Source/ThirdParty/Qualcomm/TextureConverter/Lib/vs2015/x64/TextureConverter\.lib$
 + ^Engine/Source/ThirdParty/Intel/MetricsDiscovery/MetricsDiscoveryHelper/build/lib/x64-md-release/
++ ^Engine/Source/ThirdParty/Intel/ISPC/bin/Windows/

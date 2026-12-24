@@ -19,6 +19,8 @@ def main():
     ask += re.findall(r"LNK1181: cannot open input file '([^']+)'", text)
     ask += re.findall(r"LNK1104: cannot open file '([^']+)'", text)
     ask += re.findall(r"C1083: Cannot open include file: '([^']+)'", text)
+    # a tool that could not be started
+    ask += [re.sub(r"^.*[\\\\/](Engine[\\\\/])", r"\1", m) for m in re.findall(r"while launching (\S+\.exe)", text)]
     ends = {re.sub("/+", "/", a.replace("\\", "/")).lstrip("./").lower() for a in ask}
     if not ends:
         print("missing: the log names no files")
@@ -26,7 +28,7 @@ def main():
     names = [f.get("Name") for f in ET.parse(manifest).getroot().find("Files")]
     take = []
     for end in sorted(ends):
-        hit = [n for n in names if n.lower().endswith("/" + end) and not re.search("/(Win32|Mac|Linux|Android|IOS|TVOS|HoloLens|PS4|XboxOne)/", n)]
+        hit = [n for n in names if ("/" + n.lower()).endswith("/" + end) and not re.search("/(Win32|Mac|Linux|Android|IOS|TVOS|HoloLens|PS4|XboxOne)/", n)]
         if not hit:
             base = end.rsplit("/", 1)[-1]
             near = [n for n in names if n.lower().endswith("/" + base)]
