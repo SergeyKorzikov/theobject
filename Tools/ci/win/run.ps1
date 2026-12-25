@@ -9,7 +9,7 @@ function Log-Of([string]$Name) {
   $l = Get-ChildItem -Recurse "$Saved\Logs", "$Game\TheObject\Saved\Logs" -Filter *.log -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
   if (-not $l) { "no log file"; Get-ChildItem -Recurse "$env:LOCALAPPDATA\TheObject", "$Game\TheObject\Saved" -ErrorAction SilentlyContinue | Select-Object -First 20 | ForEach-Object FullName; return }
   Copy-Item $l.FullName "$Out\$Name.log"
-  Get-Content "$Out\$Name.log" | Select-String -Pattern 'TORUN|LogAudio|LogTheObject|LogD3D11RHI|Error|Fatal|Assertion|LogInit: (OS|CPU|Build|Display)' | Select-Object -First 90 | ForEach-Object { $s = $_.Line; $s.Substring(0, [Math]::Min(260, $s.Length)) }
+  Get-Content "$Out\$Name.log" | Where-Object { $_ -notmatch 'LogStreaming: Error|NavigationSystem|foreign component' } | Select-String -Pattern 'TORUN|LogAudio|LogTheObject|LogD3D11RHI|Error|Fatal|Assertion|LogInit: (OS|CPU|Build|Display)' | Select-Object -First 90 | ForEach-Object { $s = $_.Line; $s.Substring(0, [Math]::Min(260, $s.Length)) }
 }
 foreach ($t in $Tests) {
   Say $t; $name = $t.Split(':')[0]; Remove-Item -Recurse -Force "$Saved\Logs" -ErrorAction SilentlyContinue
@@ -29,6 +29,8 @@ foreach ($t in $Tests) {
   } elseif ($p.WaitForExit($limit * 1000)) { $code = $p.ExitCode } else { Stop-Process -Id $p.Id -Force; $code = 'time' }
   Say "exit code $code"
   Log-Of $name
+  $lost = @(Get-Content "$Out\$name.log" -ErrorAction SilentlyContinue | Select-String 'Missing global shader|Failed to find shader|Missing shader')
+  if ($lost.Count) { "missing shaders: $($lost.Count)"; $lost | Select-Object -First 60 | ForEach-Object { $_.Line }; $code = 'shaders' }
   if ("$code" -ne '0') {
     $Fail = 1; if (Test-Path "$Out\$name.log") { Get-Content "$Out\$name.log" -Tail 25 }
     Get-ChildItem -Recurse "$Saved\Crashes" -Filter *.xml -ErrorAction SilentlyContinue | Select-Object -First 1 | ForEach-Object { Get-Content $_.FullName | Select-String 'ErrorMessage|CallStack|CrashType' | Select-Object -First 8 }
