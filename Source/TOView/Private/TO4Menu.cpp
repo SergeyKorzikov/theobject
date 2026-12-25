@@ -1,5 +1,6 @@
 // Title, pause, settings, confirmations. One list, one focus, no cards.
 #include "TO4AppImpl.h"
+#include "TO4Version.h"
 
 #include <cstdio>
 
@@ -97,6 +98,7 @@ void App::DrawTitle()
 	List(v, x, 446, 48, 27);
 	Mat4 b;
 	DrawTesseract(Vec2(canvasW * 0.745, 552), 205, b, 0.85 * a);
+	ui.Text(x, 1010, TO4_VERSION, 17, kTextSecond.Fade(0.6 * a));
 }
 
 void App::DrawPause()
@@ -135,7 +137,7 @@ void App::DrawConfirm()
 	case AskRestart: q = "q_restart"; break;
 	case AskTitle: q = "q_title"; q2 = "q_title2"; break;
 	case AskSaveFailed: q = "q_savefail"; yes = "retry"; break;
-	case AskLoadNotice: q = "q_loadfail"; yes = "ok"; no = nullptr; break;
+	case AskLoadNotice: q = d->notice == "q_updated" ? "q_updated" : "q_loadfail"; yes = "ok"; no = nullptr; break;
 	case AskDataFailed: q = "q_datafail"; yes = "retry"; no = "quit"; break;
 	default: break;
 	}

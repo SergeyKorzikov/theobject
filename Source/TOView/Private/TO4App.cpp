@@ -182,7 +182,7 @@ void App::EnterChapter(int index, bool fromSave)
 	if (fromSave && save.level == world->m.id)
 	{
 		std::string why;
-		if (!SaveCodec::Apply(save, sim, why)) d->notice = "q_loadfail";
+		if (!SaveCodec::Apply(save, sim, why)) d->notice = why == "manifest" ? "q_updated" : "q_loadfail";
 	}
 	prev = cur = d->vis = TakeSnapshot(sim);
 	d->visValid = true;
@@ -550,7 +550,7 @@ void App::Advance(double dt, double pw, double ph)
 	}
 	if (!d->notice.empty() && d->cover < 0.5 && confirm == AskNone && (screen == ScrPlay || screen == ScrTitle))
 	{
-		confirm = d->notice == "q_loadfail" ? AskLoadNotice : (d->notice == "q_datafail" ? AskDataFailed : AskSaveFailed);
+		confirm = d->notice == "q_loadfail" || d->notice == "q_updated" ? AskLoadNotice : (d->notice == "q_datafail" ? AskDataFailed : AskSaveFailed);
 		returnTo = screen;
 		screen = ScrConfirm;
 		focus = 0;

@@ -2,6 +2,9 @@ editor
 worlds
 music
 content
+cook
+metal
+pak
 wincook
 winpak
-# win 1
+# 1798168177 both systems

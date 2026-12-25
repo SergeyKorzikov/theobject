@@ -198,6 +198,7 @@ const Entry kText[] = {
 	{"q_title", "return to title?", "выйти в главное меню?"},
 	{"q_title2", "progress since the last safe point is not kept", "путь после последней точки не сохранится"},
 	{"q_savefail", "the game could not be saved", "не удалось сохранить игру"},
+	{"q_updated", "the game was updated and this section has changed, it starts again", "игра обновилась, этот раздел изменился и начнётся сначала"},
 	{"q_loadfail", "the saved place is not available, the section starts again", "место сохранения недоступно, раздел начнётся сначала"},
 	{"q_datafail", "game data could not be read", "не удалось прочитать данные игры"},
 	{"retry", "retry", "повторить"},
