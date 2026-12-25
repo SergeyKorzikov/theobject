@@ -220,10 +220,14 @@ FTOMeshPtr UTOMeshComponent::Prepare(const std::vector<to4::MeshSection>& Sectio
 	}
 	FTOMeshPtr Result(new FTOMeshData(), [](FTOMeshData* Unused) { DestroyMeshData(Unused); });
 	FTOMeshData& Out = *Result;
-	Out.Vertices.PositionVertexBuffer.Init(NumVertices);
+	// The Metal renderer reads these buffers as textures of at most 16384 rows. The width of a row is the largest power of
+	// two that divides the number of elements, and what does not fit is cut off: with an odd number of vertices the last
+	// surfaces lost their coordinates and turned black. A multiple of 64 leaves room for a million vertices.
+	const uint32 NumStored = Align(NumVertices, 64u);
+	Out.Vertices.PositionVertexBuffer.Init(NumStored);
 	Out.Vertices.StaticMeshVertexBuffer.SetUseFullPrecisionUVs(true);
-	Out.Vertices.StaticMeshVertexBuffer.Init(NumVertices, 4);
-	Out.Vertices.ColorVertexBuffer.Init(NumVertices);
+	Out.Vertices.StaticMeshVertexBuffer.Init(NumStored, 4);
+	Out.Vertices.ColorVertexBuffer.Init(NumStored);
 	Out.Index.Indices.Reserve(NumIndices);
 
 	uint32 Base = 0;
@@ -265,6 +269,17 @@ FTOMeshPtr UTOMeshComponent::Prepare(const std::vector<to4::MeshSection>& Sectio
 		}
 		Out.Parts.Add(Part);
 		Base += (uint32)Source.v.size();
+	}
+	// no triangle uses the added vertices
+	for (uint32 Id = NumVertices; Id < NumStored; ++Id)
+	{
+		Out.Vertices.PositionVertexBuffer.VertexPosition(Id) = FVector::ZeroVector;
+		Out.Vertices.StaticMeshVertexBuffer.SetVertexTangents(Id, FVector::ForwardVector, FVector::RightVector, FVector::UpVector);
+		for (uint32 k = 0; k < 4; ++k)
+		{
+			Out.Vertices.StaticMeshVertexBuffer.SetVertexUV(Id, k, FVector2D::ZeroVector);
+		}
+		Out.Vertices.ColorVertexBuffer.VertexColor(Id) = FColor(0, 0, 0, 0);
 	}
 	return Result;
 }

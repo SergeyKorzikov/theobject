@@ -455,6 +455,10 @@ def export(M, I, light):
     M['Trees'] = [('Trees', P, np.tile([0, 0, -1.0], (len(P), 1)), np.array([(u + (.0015 if i % 4 in (0, 3) else -.0015), 1 - v) for i, (u, v) in enumerate(U)]), top, np.concatenate([[(a, b, c), (a, c, d)] for a, b, c, d in F]))]
     M['Sky'] = exterior.sky_dome().arrays()
     light['Trees'], light['Sky'] = np.repeat(np.array(S)[:, None], 3, 1), np.ones((len(M['Sky'][0][1]), 3))
+    I = dict(I)
+    for a, b in exterior.SPLIT.items():
+        n = len(M[a][0][1])
+        M[a], M[b], light[a], light[b], I[b] = M[a][:1], M[a][1:], light[a][:n], light[a][n:], I[a]
     with open(os.path.join(ROOT, 'SourceAssets', 'epilogue.tom'), 'wb') as f:
         f.write(b'TOM2' + struct.pack('<I', len(M)))
         for name, parts in M.items():

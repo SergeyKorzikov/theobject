@@ -144,6 +144,11 @@ def frame(x, z, yaw=0.0, y=0.0):
 
 
 # --------------------------------------------------------------------------------------------- tower
+# The first material stays in the mesh, the others get a mesh of their own: the Metal renderer can lose the end of a mesh with
+# more than 16384 vertices (see TOMeshComponent.cpp).
+SPLIT = {'Tower': 'TowerMetal'}
+
+
 def tower():
     t = Mesh('Tower')
     C, S = 'TowerConcrete', 'TowerSteel'
@@ -157,7 +162,8 @@ def tower():
     core = [(-1.72, -1.1), (1.72, -1.1), (-1.72, 1.1), (1.72, 1.1)]
     for x, z in core:
         t.bar(C, (x, 0.4, z), (x, lev[-1], z), 0.30, cell=0.8)
-    o = H + w / 2
+    # what ends in a column stops a little before its outer face, two surfaces in one plane would flicker
+    o = H + w / 2 - 0.012
     for k, y in enumerate(lev):
         # slab with a well for the stairs
         hx, hz = 1.95, 1.25
@@ -166,11 +172,11 @@ def tower():
         if last:
             rects.append(((-hx, 0.4), (-hz, hz)))
         for (x0, x1), (z0, z1) in rects:
-            t.box(C, ((x0 + x1) / 2, y - 0.09, (z0 + z1) / 2), np.eye(3), ((x1 - x0) / 2, 0.09, (z1 - z0) / 2), 0.55)
+            t.box(C, ((x0 + x1) / 2, y - 0.09, (z0 + z1) / 2), np.eye(3), ((x1 - x0) / 2, 0.09, (z1 - z0) / 2), 0.547)
         for s in (-1, 1):      # edge beams and one beam across
             t.bar(C, (-o, y - 0.36, s * H), (o, y - 0.36, s * H), 0.32, 0.46, cell=0.6)
             t.bar(C, (s * H, y - 0.36, -o), (s * H, y - 0.36, o), 0.32, 0.46, cell=0.6)
-            t.bar(C, (-o, y - 0.30, s * 1.1), (o, y - 0.30, s * 1.1), 0.22, 0.34, cell=0.8)
+            t.bar(C, (-o + 0.018, y - 0.30, s * 1.1), (o - 0.018, y - 0.30, s * 1.1), 0.22, 0.34, cell=0.8)
         # rails
         h = 1.1
         mat = 'TowerGreen' if k == 4 else 'TowerRail'
@@ -178,7 +184,7 @@ def tower():
             for ax in (0, 2):
                 a, b = np.zeros(3), np.zeros(3)
                 a[ax], b[ax] = -o, o
-                a[2 - ax] = b[2 - ax] = s * (o - 0.06)
+                a[2 - ax] = b[2 - ax] = s * (H + w / 2 - 0.06)
                 a[1] = b[1] = y
                 up = np.array([0, 1.0, 0])
                 for q in ((0.55, 1.1) if k != 4 else (1.1,)):
@@ -231,6 +237,7 @@ def tower():
     # a cylinder of ribbed metal at the foot, ropes
     ring = [(1.35 * math.cos(q), 1.35 * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 41)]
     t.tube('TowerSheet', [(0.9, 0.5, -0.9), (0.9, 1.3, -0.9), (0.9, 2.1, -0.9), (0.9, 2.55, -0.9)], 1.15, 28)
+    o = H + w / 2
     for x, z in ((-2.4, -o - 0.1), (-1.2, -o - 0.12), (1.8, -o - 0.1), (o + 0.1, -1.4), (o + 0.12, 1.1), (-o - 0.1, 0.8)):
         t.bar('TowerRail', (x, 2.0, z), (x, 30.2, z), 0.018, cell=9.0, caps=False)
     t.bar('TowerRail', (2.4, top - 0.7, 2.2), (2.4, top + 4.0, 2.2), 0.04, cell=3.0)
