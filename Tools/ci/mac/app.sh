@@ -1,6 +1,7 @@
 #!/bin/bash
 # app.sh : runs on the Mac after build.sh. Puts the program, its libraries and the cooked content together: "The Object.app".
 set -euo pipefail
+VERSION=$(grep -oE '^ship v[0-9.]+' "$(dirname "$0")/build.txt" | cut -c7- || true); VERSION=${VERSION:-0.0.0}
 ROOT=/Users/Shared/to; CONTENT=/Users/Shared/to-content; OUT=/Users/Shared/to-out; APP="$OUT/The Object.app"
 SRC=$(ls -d $ROOT/TheObject/Binaries/Mac/TheObject*.app | head -1); BIN=$(basename "$SRC" .app)
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/UE4/TheObject/Binaries/Mac" "$APP/Contents/UE4/TheObject/Content/Paks"
@@ -24,7 +25,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 	<key>CFBundleName</key><string>The Object</string>
 	<key>CFBundleDisplayName</key><string>The Object</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
-	<key>CFBundleShortVersionString</key><string>${VERSION:-1.0.0}</string>
+	<key>CFBundleShortVersionString</key><string>$VERSION</string>
 	<key>CFBundleVersion</key><string>${BUILD:-1}</string>
 	<key>CFBundleLocalizations</key><array><string>en</string><string>ru</string></array>
 	<key>LSApplicationCategoryType</key><string>public.app-category.puzzle-games</string>
