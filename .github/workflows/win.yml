@@ -39,16 +39,17 @@ jobs:
           $line = Get-Content Tools/ci/win/build.txt | Where-Object { $_ -match '^compile ' } | Select-Object -First 1
           $parts = "$line" -split '\s+' | Select-Object -Skip 1 | Where-Object { $_ }
           if (-not $parts) { 'nothing to compile'; exit 0 }
-          "done=1" >> $env:GITHUB_OUTPUT
-          & Tools/ci/win/build.ps1 -Parts $parts
+          # storing the tree takes five minutes, the few files of the game compile faster than that
+          $t = Get-Date
+          try { & Tools/ci/win/build.ps1 -Parts $parts } finally { if (((Get-Date) - $t).TotalMinutes -gt 4) { "store=1" >> $env:GITHUB_OUTPUT } }
       - name: Keep tree
-        if: ${{ always() && steps.compile.outputs.done == '1' }}
+        if: ${{ always() && steps.compile.outputs.store == '1' }}
         uses: actions/cache/save@v4
         with:
           path: D:\to
           key: win-tree-${{ github.run_id }}
       - name: Keep worker
-        if: ${{ always() && steps.compile.outputs.done == '1' && hashFiles('win-worker/**') != '' }}
+        if: ${{ always() && steps.compile.outputs.store == '1' && hashFiles('win-worker/**') != '' }}
         uses: actions/cache/save@v4
         with:
           path: win-worker
@@ -77,7 +78,7 @@ jobs:
           $t = (Get-Content Tools/ci/win/build.txt | Where-Object { $_ -match '^test ' } | Select-Object -First 1) -replace '^test\s+', ''
           if ($t) { & Tools/ci/win/run.ps1 -Tests ($t -split '\s+') } else { 'no test' }
       - name: Ship
-        if: ${{ !cancelled() && steps.app.outputs.made == '1' }}
+        if: steps.app.outputs.made == '1'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
