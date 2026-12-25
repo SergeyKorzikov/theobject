@@ -8,6 +8,6 @@ for i in 1 2 3; do hdiutil create -quiet -volname "The Object" -srcfolder $D -fs
 ls -la "$F"; shasum -a 256 "$F" | tee $OUT/sha256.txt
 [ -n "${GH_TOKEN:-}" ] || { echo "no token"; exit 0; }
 SIZE=$(stat -f %z "$F"); [ $SIZE -lt 2100000000 ] || { echo "larger than a release file may be"; exit 1; }
-gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "The Object $TAG" --notes-file "$HERE/Build/Mac/README.txt"
+gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "The Object $TAG" --notes-file "$HERE/Tools/ci/release_notes.md"
 gh release upload "$TAG" "$F" -R "$GITHUB_REPOSITORY" --clobber
 gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json url,assets --jq '.url, (.assets[]|"\(.name) \(.size)")'

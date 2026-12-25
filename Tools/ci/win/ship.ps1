@@ -6,6 +6,6 @@ Push-Location 'D:\game'; & 7z a -tzip -mx=5 -mcu=on $F 'The Object' | Select-Obj
 $s = (Get-Item $F).Length; "{0:N0} bytes  sha256 {1}" -f $s, (Get-FileHash $F).Hash
 if ($s -ge 2100000000) { throw 'larger than a release file may be' }
 gh release view $Tag -R $env:GITHUB_REPOSITORY *> $null
-if ($LASTEXITCODE -ne 0) { gh release create $Tag -R $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title "The Object $Tag" --notes-file "$Repo\Build\Windows\README.txt" }
+if ($LASTEXITCODE -ne 0) { gh release create $Tag -R $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title "The Object $Tag" --notes-file "$Repo\Tools\ci\release_notes.md" }
 gh release upload $Tag $F -R $env:GITHUB_REPOSITORY --clobber; if ($LASTEXITCODE -ne 0) { throw 'upload' }
 gh release view $Tag -R $env:GITHUB_REPOSITORY --json 'url,assets' --jq '.url, (.assets[]|"\(.name) \(.size)")'
