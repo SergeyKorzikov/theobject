@@ -1,6 +1,6 @@
 # what to compile: "match:REGEX" a part, "all" everything; "test ..." starts the application (play, views:LEVELS, see run.sh);
 # "pack vX.Y.Z" makes the disk image and keeps it for a week; the owner publishes it, see Tools/ci/publish.txt
 all
-test views:3,12
+test views:3,11,12,13
 pack v0.10.1
-# 1
+# 2
