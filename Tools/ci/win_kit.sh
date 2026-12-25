@@ -114,6 +114,8 @@ cat > "$L" <<SH
 # The shader worker for Windows in place of the one for Linux, see win_kit.sh. The second argument is the process of the
 # editor: Wine does not know it, the worker would take the editor for closed and leave after every batch.
 A=("\$@"); [ \${#A[@]} -gt 1 ] && A[1]=0
+# the first jobs are kept for win_diag.sh
+S=$HOME/scw; mkdir -p \$S; if [ "\$(ls \$S | wc -l)" -lt 8 ] && [ -f "\$1\$4" ]; then cp "\$1\$4" \$S/\$\$.in; printf '%s\n' "\$@" > \$S/\$\$.args; fi
 export WINEDEBUG=-all WINEPREFIX=$HOME/wine WINEARCH=win64 WINEDLLOVERRIDES="d3dcompiler_47,msvcp140,msvcp140_1,msvcp140_2,vcruntime140,vcruntime140_1,concrt140=n,b;mscoree,mshtml,winemenubuilder.exe=d"
 exec "$WINE" "$UE/Engine/Binaries/Win64/ShaderCompileWorker.exe" "\${A[@]}" < /dev/null > /dev/null 2>&1
 SH

@@ -2,8 +2,6 @@ editor
 worlds
 music
 content
-cook
-pak
 wincook
 winpak
-# 1798169869 both systems without the precompiled Metal
+# 1798170725 windows, with a diagnosis of the shader worker
