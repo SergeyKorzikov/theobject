@@ -1,0 +1,49 @@
+name: Publish
+# Puts the packed and tested games into the releases. Started by the owner alone: remove the # before "publish" in
+# Tools/ci/publish.txt on the site of GitHub and commit the change.
+on:
+  push:
+    branches: [dev]
+    paths: ['Tools/ci/publish.txt']
+permissions:
+  contents: write
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        id: v
+        run: |
+          V=$(grep -oE '^publish v[0-9.]+' Tools/ci/publish.txt | cut -c9- | tail -1); echo "version: ${V:-none}"; echo "version=$V" >> "$GITHUB_OUTPUT"
+          sudo mkdir -p /Users/Shared && sudo chown "$(id -u)" /Users/Shared
+      - name: Mac
+        if: steps.v.outputs.version != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: /Users/Shared/to-ship
+          key: ship-mac-none
+          restore-keys: ship-mac-${{ steps.v.outputs.version }}-
+      - name: Windows
+        if: steps.v.outputs.version != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: ship-win
+          key: ship-win-none
+          restore-keys: ship-win-${{ steps.v.outputs.version }}-
+          enableCrossOsArchive: true
+      - name: Release
+        if: steps.v.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          shopt -s nullglob; F=(/Users/Shared/to-ship/*.dmg ship-win/*.zip); [ ${#F[@]} -gt 0 ] || { echo "no packed games of $V"; exit 1; }
+          ls -la "${F[@]}"; sha256sum "${F[@]}"
+          gh release view "$V" >/dev/null 2>&1 || gh release create "$V" --target "$GITHUB_SHA" --prerelease --title "The Object $V" --notes-file Tools/ci/release_notes.md
+          gh release upload "$V" "${F[@]}" --clobber
+          gh release view "$V" --json url,assets --jq '.url, (.assets[]|"\(.name) \(.size)")'

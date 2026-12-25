@@ -7,7 +7,7 @@ on:
     branches: [dev]
     paths: ['Tools/ci/mac/build.txt']
 permissions:
-  contents: write   # the finished game goes into the releases
+  contents: read
 concurrency:
   group: mac-game
   cancel-in-progress: false
@@ -80,13 +80,17 @@ jobs:
         run: |
           T=$(grep '^test ' Tools/ci/mac/build.txt | cut -c6-); [ -n "$T" ] && [ -d "/Users/Shared/to-out/The Object.app" ] || { echo "no test"; exit 0; }
           bash Tools/ci/mac/run.sh $T
-      - name: Ship
-        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Pack
+        id: pack
         run: |
-          V=$(grep '^ship ' Tools/ci/mac/build.txt | cut -c6-); [ -n "$V" ] && [ -d "/Users/Shared/to-out/The Object.app" ] || { echo "nothing to ship"; exit 0; }
-          bash Tools/ci/mac/ship.sh $V
+          V=$(grep '^pack ' Tools/ci/mac/build.txt | cut -c6-); [ -n "$V" ] && [ -d "/Users/Shared/to-out/The Object.app" ] || { echo "nothing to pack"; exit 0; }
+          bash Tools/ci/mac/ship.sh $V && echo "version=$V" >> "$GITHUB_OUTPUT"
+      - name: Keep the packed game
+        if: steps.pack.outputs.version != ''
+        uses: actions/cache/save@v4
+        with:
+          path: /Users/Shared/to-ship
+          key: ship-mac-${{ steps.pack.outputs.version }}-${{ github.run_id }}
       - name: Keep objects
         if: always()
         uses: actions/cache/save@v4

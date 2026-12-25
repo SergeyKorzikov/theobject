@@ -1,7 +1,7 @@
 #!/bin/bash
 # app.sh : runs on the Mac after build.sh. Puts the program, its libraries and the cooked content together: "The Object.app".
 set -euo pipefail
-VERSION=$(grep -oE '^ship v[0-9.]+' "$(dirname "$0")/build.txt" | cut -c7- || true); VERSION=${VERSION:-0.0.0}
+VERSION=$(grep -oE '^pack v[0-9.]+' "$(dirname "$0")/build.txt" | cut -c7- || true); VERSION=${VERSION:-0.0.0}
 ROOT=/Users/Shared/to; CONTENT=/Users/Shared/to-content; OUT=/Users/Shared/to-out; APP="$OUT/The Object.app"
 SRC=$(ls -d $ROOT/TheObject/Binaries/Mac/TheObject*.app | head -1); BIN=$(basename "$SRC" .app)
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/UE4/TheObject/Binaries/Mac" "$APP/Contents/UE4/TheObject/Content/Paks"
