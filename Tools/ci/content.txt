@@ -3,8 +3,7 @@ worlds
 music
 content
 cook
-metal
 pak
 wincook
 winpak
-# 1798169119 both systems, order of the headers
+# 1798169869 both systems without the precompiled Metal
