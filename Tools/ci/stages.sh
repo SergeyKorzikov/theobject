@@ -43,7 +43,10 @@ for m in ("MetalShaderFormat", "MacTargetPlatform", "MacNoEditorTargetPlatform")
 json.dump(d, open(sys.argv[1], "w"), indent=1)
 print("modules:", " ".join(sorted(d["Modules"])))
 PY
+      W=$UE/Engine/Binaries/Linux/ShaderCompileWorker; [ -f $W.linux ] || cp $W $W.linux; cp $W.win $W
+      (while sleep 120; do echo "[$(( $(date +%s) - T0 )) s] $(grep -oE 'Cooked packages [0-9]+ Packages Remain [0-9]+' $R/wincook.log | tail -1), $(ps aux | grep -c '[S]haderCompileWorker.exe') workers, $(grep -oE 'Shaders? (left|remaining).*' $R/wincook.log | tail -1)"; done) & B=$!
       run_editor UE4Editor-Cmd -run=Cook -TargetPlatform=WindowsNoEditor -unversioned -nullrhi "$SHADERS" > $R/wincook.log; code=$?
+      kill $B 2>/dev/null; cp $W.linux $W
       grep -E 'LogCook|LogTargetPlatformManager|LogShaderCompilers|Error|error|Fatal|Assertion' $R/wincook.log | grep -vE 'Cooked packages [0-9]+ Packages' | cut -c1-300 | head -${MAXERR:-140}
       [ $code = 0 ] || { tail -60 $R/wincook.log | cut -c1-300; say "cook failed $code"; exit 1; }
       (cd $P/Saved/Cooked/WindowsNoEditor && du -sh . && find . -type f | sed 's/.*\.//' | sort | uniq -c | sort -rn | head -20 && find . -type f -size +2M -exec ls -la {} + | awk '{print $5,$9}' | sort -rn | head -20) ;;
@@ -52,7 +55,8 @@ PY
       W=${GITHUB_WORKSPACE:-/home/ue4}/win-content; rm -rf $W; mkdir -p $W
       "$UE/Engine/Binaries/Linux/UnrealPak" $W/TheObject-WindowsNoEditor.pak -create=/home/ue4/win.txt -platform=Windows -compressionformats=Zlib -compressed -multiprocess > $R/winpak.log 2>&1; code=$?
       grep -E 'Error|error|LogPakFile: Display: (Added|Compression|Encryption|Unreal pak|Writer|Total)' $R/winpak.log | cut -c1-200 | head -20; ls -la $W
-      [ $code = 0 ] || { tail -30 $R/winpak.log; say "pak failed $code"; exit 1; } ;;
+      [ $code = 0 ] || { tail -30 $R/winpak.log; say "pak failed $code"; exit 1; }
+      echo "WIN_CONTENT=1" >> "${GITHUB_ENV:-/dev/null}" ;;
     linuxgame) # complete packaged game for Linux made by AutomationTool; the reference for the Mac package
       "$UE/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$PROJECT" -noP4 -platform=Linux -clientconfig=Development -build -cook -stage -pak -archive -archivedirectory=/home/ue4/linuxgame -unattended -utf8output -nodebuginfo -AdditionalCookerOptions="-nullrhi $SHADERS" > $R/uat.log 2>&1; code=$?
       grep -E 'error|Error|ERROR|WARNING|AutomationTool exiting|LogCook: Display: (Cook|Finish)' $R/uat.log | cut -c1-260 | sort -u | head -${MAXERR:-80}
@@ -78,7 +82,8 @@ PY
       sudo mkdir -p /Users/Shared/to-content && sudo chown "$(id -u)" /Users/Shared/to-content && rm -f /Users/Shared/to-content/*
       "$UE/Engine/Binaries/Linux/UnrealPak" /Users/Shared/to-content/TheObject-MacNoEditor.pak -create=/home/ue4/mac.txt -platform=Mac -compressionformats=Zlib -compressed -multiprocess > $R/pak.log 2>&1; code=$?
       grep -E 'Error|error|LogPakFile: Display: (Added|Compression|Encryption|Unreal pak|Writer|Total)' $R/pak.log | cut -c1-200 | head -20; ls -la /Users/Shared/to-content
-      [ $code = 0 ] || { tail -30 $R/pak.log; say "pak failed $code"; exit 1; } ;;
+      [ $code = 0 ] || { tail -30 $R/pak.log; say "pak failed $code"; exit 1; }
+      echo "MAC_CONTENT=1" >> "${GITHUB_ENV:-/dev/null}" ;;
     play) timeout 1500 "$UE/Engine/Binaries/Linux/UE4Editor" "$PROJECT" -game -nullrhi -nosound -TORun=play -TOSpeed=12 -unattended -nosplash -stdout -FullStdOutLogOutput -NoLogTimes 2>&1 | awk '$0!=p{print} {p=$0}' > $R/play.log; code=${PIPESTATUS[0]}
       grep -E 'TORUN|LogTheObject|Error|Fatal|Assertion' $R/play.log | head -${MAXERR:-150}
       [ $code = 0 ] || { tail -40 $R/play.log; say "play failed $code"; exit 1; } ;;

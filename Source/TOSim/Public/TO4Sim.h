@@ -169,6 +169,8 @@ public:
 	// Longest feasible prefix of p -> p + d. Never tunnels: intervals are exact for the eroded cells.
 	void Sweep(const Vec4& p, const Vec4& d, const std::vector<Vec4>& gateOffset, SweepHit& h) const;
 	bool Inside(const Vec4& p, const std::vector<Vec4>& gateOffset, double eps = 1e-6) const;
+	// Moves a body that lies inside of a wall to the free place beside it; false when there is none within reach.
+	bool Free(Vec4& p, const std::vector<Vec4>& gateOffset, double reach) const;
 	// Geometric line query against the unmodified world; returns the distance to the first surface.
 	double Ray(const World& w, const Vec4& o, const Vec4& dir, double maxDist, const std::vector<Vec4>& gateOffset, int& solid, int& cell, int& sphere) const;
 
@@ -259,6 +261,7 @@ private:
 	void Straighten(const InputFrame& in);
 	void StepApproach();
 	Vec4 Stride(const Vec4& from, const Vec4& d, const std::vector<Vec4>& go, bool grounded, bool& blocked, Vec4& normal, int& mat) const;
+	Vec4 PassEdge(const Vec4& from, const Vec4& dir, const std::vector<Vec4>& go) const;
 	void StepObject(const InputFrame& in);
 	void StepInsert();
 	void Interact(const InputFrame& in);

@@ -67,11 +67,13 @@ jobs:
           path: ~/.config/Epic/UnrealEngine/Common/DerivedDataCache
           key: derived-mac-${{ github.run_id }}
       - name: Store content
+        if: ${{ always() && env.MAC_CONTENT == '1' }}
         uses: actions/cache/save@v4
         with:
           path: /Users/Shared/to-content
           key: mac-content-${{ github.run_id }}
       - name: Store Windows content
+        if: ${{ always() && env.WIN_CONTENT == '1' }}
         uses: actions/cache/save@v4
         with:
           path: win-content

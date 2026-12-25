@@ -291,6 +291,53 @@ bool CollisionWorld::Inside(const Vec4& p, const std::vector<Vec4>& go, double e
 	return true;
 }
 
+bool CollisionWorld::Free(Vec4& p, const std::vector<Vec4>& go, double reach) const
+{
+	const double gap = 1e-6;
+	Vec4 q = p;
+	for (int it = 0; it < 16 && (q - p).Len() <= reach; ++it)
+	{
+		if (Inside(q, go, 1e-8)) { p = q; return true; }
+		// into the cell that is missed by the least
+		int best = -1;
+		double least = 1e30;
+		for (size_t i = 0; i < cells.size(); ++i)
+		{
+			double out = 0.0;
+			for (size_t k = 0; k < cells[i].planes.size(); ++k) out = MaxT(out, cells[i].planes[k].Dist(q));
+			if (out < least) { least = out; best = (int)i; }
+		}
+		if (best >= 0 && least > 0.0)
+			for (size_t k = 0; k < cells[best].planes.size(); ++k)
+			{
+				const double t = cells[best].planes[k].Dist(q);
+				if (t > 0.0) q -= cells[best].planes[k].a * (t + gap);
+			}
+		// out of the solids through their nearest faces
+		for (size_t i = 0; i < solids.size(); ++i)
+		{
+			Vec4 p0 = q;
+			if (solids[i].gate >= 0 && solids[i].gate < (int)go.size()) p0 -= go[solids[i].gate];
+			double most = -1e30;
+			int face = -1;
+			for (size_t k = 0; k < solids[i].planes.size() && most < 0.0; ++k)
+			{
+				const double t = solids[i].planes[k].Dist(p0);
+				if (t > most) { most = t; face = (int)k; }
+			}
+			if (face >= 0 && most < 0.0) q += solids[i].planes[face].a * (gap - most);
+		}
+		for (size_t i = 0; i < balls.size(); ++i)
+		{
+			Vec4 o = q - balls[i].c;
+			if (!shape.sphere) o.v[1] = o.v[1] - ClampT(o.v[1], -(shape.height - shape.radius), -shape.radius);
+			const double l = o.Len(), need = balls[i].r + shape.radius;
+			if (l < need && l > 1e-6) q += o * ((need + gap - l) / l);
+		}
+	}
+	return false;
+}
+
 double CollisionWorld::Ray(const World& w, const Vec4& o, const Vec4& dir, double maxDist, const std::vector<Vec4>& go, int& solid, int& cell, int& sphere) const
 {
 	solid = cell = sphere = -1;

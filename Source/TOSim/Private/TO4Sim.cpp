@@ -208,15 +208,15 @@ Vec4 Sim::Stride(const Vec4& from, const Vec4& d, const std::vector<Vec4>& go, b
 	const double want2 = d.Len();
 	if (grounded && blocked && want2 > 1e-9 && n.v[1] > -kFloorNormal)
 	{
-		// Try the same motion 0.20 m higher, every segment is swept.
-		SweepHit up;
-		const Vec4 lift(0, kStep + 1e-4, 0, 0);
-		col.Sweep(from, lift, go, up);
-		Vec4 q = from + lift * up.t;
+		// Try the same motion 0.20 m higher, every segment is swept. A wall that leans over the stairs moves the body
+		// aside while it rises.
+		Vec4 q = from, n2;
 		bool b2 = false;
-		Vec4 n2;
+		for (int i = 0; i < 3 && from.v[1] + kStep + 1e-4 - q.v[1] > 1e-3; ++i) q = Slide(q, Vec4(0, from.v[1] + kStep + 1e-4 - q.v[1], 0, 0), go, b2, n2, false);
+		const Vec4 lifted = q;
+		b2 = false;
 		q = Slide(q, d, go, b2, n2, true);
-		const double flatGain = (q - from).Dot(d) - (p - from).Dot(d);
+		const double flatGain = (q - lifted).Dot(d) - (p - from).Dot(d);
 		if (Drop(q, kStep + 0.03, go, &mat) && q.v[1] - from.v[1] <= kStep + 1e-3 && flatGain > 1e-7 * want2)
 		{
 			p = q;
@@ -225,6 +225,56 @@ Vec4 Sim::Stride(const Vec4& from, const Vec4& d, const std::vector<Vec4>& go, b
 		}
 	}
 	return p;
+}
+
+// A body that is held by less than three centimetres of an edge glides past it: such a lip is invisible for the player.
+// Returns the step to the side for this tick, nothing when there is no free way beside the edge.
+Vec4 Sim::PassEdge(const Vec4& from, const Vec4& dir, const std::vector<Vec4>& go) const
+{
+	const double reach = 0.03, ahead = 0.12;
+	// orthogonal directions across the motion, horizontal ones in the chapters with gravity
+	Vec4 side[3];
+	int n = 0;
+	const int need = body.sphere ? 3 : 2;
+	bool used[4] = {false, !body.sphere, false, false};
+	while (n < need)
+	{
+		int best = -1;
+		double most = -1.0;
+		Vec4 v;
+		for (int a = 0; a < 4; ++a)
+		{
+			if (used[a]) continue;
+			Vec4 x = Vec4::Axis(a);
+			x -= dir * dir.v[a];
+			for (int k = 0; k < n; ++k) x -= side[k] * side[k].v[a];
+			if (x.Len() > most) { most = x.Len(); best = a; v = x; }
+		}
+		used[best] = true;
+		side[n++] = v.Unit();
+	}
+	for (int pass = 0; pass < 2; ++pass)             // the axes first, then the diagonals
+		for (int c = 0; c < 27; ++c)
+		{
+			const int k[3] = {c % 3 - 1, c / 3 % 3 - 1, c / 9 - 1};
+			const int sum = std::abs(k[0]) + std::abs(k[1]) + std::abs(k[2]);
+			if (sum == 0 || (n < 3 && k[2] != 0) || (pass == 0) != (sum == 1)) continue;
+			Vec4 e = side[0] * k[0] + side[1] * k[1];
+			if (n == 3) e += side[2] * k[2];
+			e = e.Unit();
+			SweepHit h;
+			col.Sweep(from, e * reach, go, h);
+			const double free = reach * h.t - (h.hit ? 1e-4 : 0.0);
+			if (free < 5e-4) continue;
+			const Vec4 q = from + e * free;
+			bool b = false;
+			Vec4 m;
+			int mat = 0;
+			Vec4 t = body.sphere ? Slide(q, dir * ahead, go, b, m, false) : Stride(q, dir * ahead, go, true, b, m, mat);
+			if ((t - q).Dot(dir) < 0.8 * ahead || (!body.sphere && !Drop(t, kStep + 0.02, go, &mat))) continue;
+			return e * MinT(free, 0.6 * kTick);
+		}
+	return Vec4();
 }
 
 Vec4 Sim::Walk(const Vec4& from, const Vec4& to, const std::vector<Vec4>& go, bool& arrived, bool& fell, double step) const
@@ -331,12 +381,39 @@ bool Sim::PlanApproach(const Vec4& dock, const std::string& station, std::vector
 	return false;
 }
 
+// The motion nearest to d that enters none of the half spaces; n points into them. Every subset of the planes is tried,
+// so wedges between walls at any angle are passed along their common direction.
+static Vec4 Clip(const Vec4& d, const Vec4* n, int count)
+{
+	Vec4 best;
+	double most = 0.0;
+	const double eps = 1e-10 * d.Len() + 1e-16;
+	for (int set = 0; set < (1 << count); ++set)
+	{
+		Vec4 e[4], q = d;
+		int m = 0;
+		bool ok = true;
+		for (int k = 0; k < count && ok; ++k)
+		{
+			if (!(set >> k & 1)) continue;
+			Vec4 v = n[k];
+			for (int a = 0; a < m; ++a) v -= e[a] * e[a].Dot(n[k]);
+			ok = m < 4 && v.Len() > 1e-5;
+			if (ok) { e[m] = v.Unit(); q -= e[m] * e[m].Dot(d); ++m; }
+		}
+		for (int k = 0; k < count && ok; ++k) ok = q.Dot(n[k]) <= eps;
+		if (ok && q.Len2() > most) { most = q.Len2(); best = q; }
+	}
+	return best;
+}
+
 Vec4 Sim::Slide(const Vec4& from, const Vec4& disp, const std::vector<Vec4>& go, bool& blocked, Vec4& normal, bool flat) const
 {
 	Vec4 p = from, d = disp;
 	blocked = false;
-	Vec4 planes[4];
-	int np = 0;
+	Vec4 walls[5], floors[5];          // floors: rise per metre, in the horizontal directions
+	double leans[5];
+	int nw = 0, nf = 0;
 	for (int it = 0; it < 5 && d.Len2() > 1e-18; ++it)
 	{
 		SweepHit h;
@@ -348,30 +425,48 @@ Vec4 Sim::Slide(const Vec4& from, const Vec4& disp, const std::vector<Vec4>& go,
 		const bool floorLike = n.v[1] < -kFloorNormal;
 		// On a slope the floor is always met first; what stops the body is the face behind it.
 		if (it == 0 || (flat && !floorLike && normal.v[1] < -kFloorNormal)) normal = n;
-		if (flat && !floorLike)
-		{
-			// steep faces act as walls in gravity chapters
-			n.v[1] = 0.0;
-			if (n.Len() < 0.05) break;
-			n = n.Unit();
-		}
 		const double into = h.n.Dot(d);
 		double t = h.t;
 		if (!floorLike && into > 1e-12) t = MaxT(0.0, t - kSkin / into);
 		p += d * t;
 		d = d * (1.0 - t);
-		if (np < 4) planes[np++] = n;
-		// Remove every active plane component (Gram-Schmidt over the planes that are still violated).
-		Vec4 q = d;
-		for (int pass = 0; pass < 3; ++pass)
-			for (int k = 0; k < np; ++k)
+		Vec4 q;
+		if (!flat)
+		{
+			walls[nw++] = n;
+			q = Clip(d, walls, nw);
+			for (int k = 0; k < nw; ++k) q -= walls[k] * 1e-12;
+		}
+		else
+		{
+			// Steep faces act as walls in gravity chapters; one that leans over the body gives way while the floor rises.
+			// A floor lifts the motion: slopes are climbed with the horizontal speed of the level floor.
+			Vec4 a = n;
+			a.v[1] = 0.0;
+			if (floorLike) floors[nf++] = a * (-1.0 / n.v[1]);
+			else
 			{
-				const double c = q.Dot(planes[k]);
-				if (c > 0.0) q -= planes[k] * (c + 1e-12);
+				if (a.Len() < 0.05) break;
+				leans[nw] = MaxT(0.0, n.v[1] / a.Len());
+				walls[nw++] = a.Unit();
 			}
-		bool bad = false;
-		for (int k = 0; k < np; ++k) bad |= q.Dot(planes[k]) > 1e-9;
-		if (bad || q.Dot(disp) <= 0.0) break;
+			d.v[1] = 0.0;
+			Vec4 g;
+			for (int k = 0; k < nf; ++k) if (floors[k].Dot(d) > MaxT(0.0, g.Dot(d))) g = floors[k];
+			for (int pass = 0; pass < 2; ++pass)
+			{
+				Vec4 w[5];
+				for (int k = 0; k < nw; ++k) w[k] = (walls[k] + g * leans[k]).Unit();
+				q = Clip(d, w, nw);
+				for (int k = 0; k < nw; ++k) q -= w[k] * 1e-12;
+				if (g.Dot(q) >= 0.0) break;
+				g = Vec4();
+			}
+			double rise = 0.0;
+			for (int k = 0; k < nf; ++k) rise = MaxT(rise, floors[k].Dot(q) + 1e-12);
+			q.v[1] = rise;
+		}
+		if (q.Len2() < 1e-18 || q.Dot(disp) <= 0.0) break;
 		d = q;
 	}
 	return p;
@@ -419,6 +514,12 @@ void Sim::MoveGravity(const InputFrame& in)
 	int underfoot = surface;
 	const double want2 = d.Len();
 	Vec4 p = Stride(s.p, d, go, s.grounded, blocked, n, underfoot);
+	if (blocked && s.grounded && l > 0.0 && (p - s.p).Dot(want) <= 0.3 * d.Dot(want))
+	{
+		const Vec4 e = PassEdge(p, want.Unit(), go);
+		SweepHit h;
+		if (e.Len2() > 0.0) { col.Sweep(p, e, go, h); p += e * h.t; }
+	}
 	if (s.grounded)
 	{
 		int mat = surface;
@@ -501,6 +602,12 @@ void Sim::MoveFree(const InputFrame& in)
 	bool blocked = false;
 	Vec4 n;
 	s.p = Slide(s.p, d, go, blocked, n, false);
+	if (blocked && want.Len2() > 1e-6 && (s.p - p0).Dot(want) <= 0.3 * d.Dot(want))
+	{
+		const Vec4 e = PassEdge(s.p, want.Unit(), go);
+		SweepHit h;
+		if (e.Len2() > 0.0) { col.Sweep(s.p, e, go, h); s.p += e * h.t; }
+	}
 	lastMove = s.p - p0;
 	if (blocked)
 	{
@@ -913,6 +1020,7 @@ void Sim::Interact(const InputFrame& in)
 	}
 	if (leave)
 	{
+		if (s.mode == ModeObject && !KeyPoseFree(s.station, s.keys[s.station].o, KeyCenter(s.station))) s.keys[s.station].o = Mat4();
 		events.push_back(SimEvent(EvRelease, s.station, 0, s.p));
 		s.mode = ModeNavigation;
 		s.station = -1;
@@ -984,9 +1092,10 @@ void Sim::StepObject(const InputFrame& in)
 	}
 	static const int pi[6] = {AX, AY, AZ, AX, AY, AX}, pj[6] = {AZ, AZ, AW, AW, AW, AY};
 	const Vec4 c = KeyCenter(s.station);
-	if (in.Held(ActStraighten))
+	if (in.Held(ActStraighten) || !KeyPoseFree(s.station, k.o, c))
 	{
-		// Back to the pose in which the key was found, always by the plane that brings it nearest.
+		// Back to the pose in which the key was found, always by the plane that brings it nearest. Where every such turn is
+		// blocked the key passes through the obstacle; it never rests inside of it.
 		for (int i = 0; i < 6; ++i) a[i] = 0.0;
 		double gain[6], turn[6];
 		int order[6] = {0, 1, 2, 3, 4, 5};
@@ -999,16 +1108,16 @@ void Sim::StepObject(const InputFrame& in)
 		std::sort(order, order + 6, [&](int x, int y) { return gain[x] > gain[y]; });
 		if (gain[order[0]] < 1e-9) { if (KeyPoseFree(s.station, Mat4(), c)) k.o = Mat4(); return; }
 		const double most = Rate(130.0, in) * kTick;
-		for (int i = 0; i < 6; ++i)
+		for (int i = 0; i < 12; ++i)
 		{
-			if (gain[order[i]] < 1e-9) break;
-			const double t = ClampT(turn[order[i]], -most, most);
+			if (gain[order[i % 6]] < 1e-9) { if (i < 6) i = 5; continue; }
+			const double t = ClampT(turn[order[i % 6]], -most, most);
 			Mat4 o = k.o;
-			RotateRows(o, pi[order[i]], pj[order[i]], t * kDeg);
+			RotateRows(o, pi[order[i % 6]], pj[order[i % 6]], t * kDeg);
 			Orthonormalize(o);
-			if (!KeyPoseFree(s.station, o, c)) continue;
+			if (i < 6 && !KeyPoseFree(s.station, o, c)) continue;
 			k.o = o;
-			activeObj[order[i]] = t;
+			activeObj[order[i % 6]] = t;
 			break;
 		}
 		return;
@@ -1208,6 +1317,11 @@ void Sim::Step(const InputFrame& in)
 	{
 	case ModeNavigation:
 		Turn(in, true);
+		{
+			// a gate that moves or a chapter that was changed after the save may press into the body
+			const std::vector<Vec4> go = GateOffsets();
+			if (!col.Inside(s.p, go, 1.5e-7)) col.Free(s.p, go, 0.25);
+		}
 		if (body.sphere) MoveFree(in); else MoveGravity(in);
 		break;
 	case ModeFrame:

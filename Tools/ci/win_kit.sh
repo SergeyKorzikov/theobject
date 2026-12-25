@@ -101,18 +101,26 @@ CS
 [ -f "$W/Binaries/Win64/ShaderCompileWorker.exe" ] || { echo "win_kit: no worker in $W"; exit 1; }
 cp -r "$W/Binaries/." "$UE/Engine/Binaries/"
 ls "$UE/Engine/Binaries/Win64" | wc -l
-(sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends wine64 wine) > /tmp/wine.log 2>&1 || { tail -20 /tmp/wine.log; exit 1; }
+# without a terminal and without questions: the installer once waited here for an answer until the job ended
+T=$(date +%s); export DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1
+{ sudo timeout 120 apt-get update -q && sudo -E timeout 300 apt-get install -y -q --no-install-recommends wine64 wine; } < /dev/null > /tmp/wine.log 2>&1 || { tail -20 /tmp/wine.log; exit 1; }
+echo "wine installed after $(( $(date +%s) - T )) s"
 WINE=$(command -v wine64 || command -v wine || ls /usr/lib/wine/wine64 2>/dev/null | head -1); echo "wine: $WINE $($WINE --version 2>/dev/null)"
-L=$UE/Engine/Binaries/Linux/ShaderCompileWorker; [ -f "$L.linux" ] || mv "$L" "$L.linux"
+L=$UE/Engine/Binaries/Linux/ShaderCompileWorker.win   # the stage wincook puts it in the place of the one for Linux
 cat > "$L" <<SH
 #!/bin/bash
-# the shader worker for Windows in place of the one for Linux, see win_kit.sh
+# The shader worker for Windows in place of the one for Linux, see win_kit.sh. The second argument is the process of the
+# editor: Wine does not know it, the worker would take the editor for closed and leave after every batch.
+A=("\$@"); [ \${#A[@]} -gt 1 ] && A[1]=0
 export WINEDEBUG=-all WINEPREFIX=/home/ue4/wine WINEARCH=win64 WINEDLLOVERRIDES="d3dcompiler_47,msvcp140,msvcp140_1,msvcp140_2,vcruntime140,vcruntime140_1,concrt140=n,b;mscoree,mshtml,winemenubuilder.exe=d"
-exec "$WINE" "$UE/Engine/Binaries/Win64/ShaderCompileWorker.exe" "\$@"
+exec "$WINE" "$UE/Engine/Binaries/Win64/ShaderCompileWorker.exe" "\${A[@]}" < /dev/null > /dev/null 2>&1
 SH
 chmod +x "$L"
 export WINEDEBUG=-all WINEPREFIX=/home/ue4/wine WINEARCH=win64 WINEDLLOVERRIDES="mscoree,mshtml,winemenubuilder.exe=d"
-T=$(date +%s); timeout 240 "$WINE" wineboot -i >/tmp/wineboot.log 2>&1 || tail -5 /tmp/wineboot.log; echo "wine prefix $(( $(date +%s) - T )) s"
+T=$(date +%s); timeout 240 "$WINE" wineboot -i < /dev/null > /tmp/wineboot.log 2>&1 || tail -5 /tmp/wineboot.log; echo "wine prefix $(( $(date +%s) - T )) s"
 # without its arguments the worker only says who calls it: enough to know that it starts
-T=$(date +%s); timeout 120 "$L" 2>&1 | tr -d '\r' | tail -5; echo "worker answered after $(( $(date +%s) - T )) s, code ${PIPESTATUS[0]}"
+# (into a file: the servers of Wine would keep a pipe open)
+T=$(date +%s); timeout 120 "$WINE" "$UE/Engine/Binaries/Win64/ShaderCompileWorker.exe" < /dev/null > /tmp/worker.log 2>&1 || true
+tr -d '\r' < /tmp/worker.log | tail -5; echo "worker answered after $(( $(date +%s) - T )) s"
+grep -q 'called by UE4' /tmp/worker.log || { echo "win_kit: the worker does not start"; exit 1; }
 echo "windows kit ready: $(find "$K" -type f | wc -l) files"

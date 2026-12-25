@@ -4,7 +4,9 @@
 
 #include "TO4View.h"
 
+#include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <map>
 #include <random>
 
@@ -590,6 +592,332 @@ void Saves(const World& w)
 	Check(wild == 0, "a save never puts the player inside a wall");
 }
 
+// ---------------------------------------------------------------------------
+// What a player without any knowledge meets: stands, keys, slopes, the way back to the ordinary directions.
+
+// Section without a tilt whose view points along d.
+Mat4 Facing(const Vec4& d, bool free4)
+{
+	Vec3 f(d.v[0], free4 ? d.v[1] : 0.0, d.v[2]);
+	f = f.Unit();
+	const Vec3 r = Vec3(0, 1, 0).Cross(f).Unit(), u = f.Cross(r);
+	Mat4 b;
+	b.c[BR] = Vec4(r.x, r.y, r.z, 0);
+	b.c[BU] = Vec4(u.x, u.y, u.z, 0);
+	b.c[BF] = Vec4(f.x, f.y, f.z, 0);
+	b.c[BN] = Vec4::Axis(AW);
+	return b;
+}
+
+void Stands(const std::vector<std::shared_ptr<const World>>& worlds)
+{
+	std::printf("stands\n");
+	int places = 0, offered = 0, taken = 0, left = 0, leavers = 0, wall = 0, lonely = 0, stands = 0;
+	double longest = 0;
+	Rng g(11);
+	for (int l = 0; l < kChapters; ++l)
+	{
+		const World& w = *worlds[l];
+		if (w.m.frames.empty() && w.m.compasses.empty()) continue;
+		Sim sim;
+		sim.Enter(&w, AbilityMask(w.m.abilities));
+		const SimState first = sim.s;
+		uint64_t tick = 0;
+		const int nf = (int)w.m.frames.size(), nc = (int)w.m.compasses.size();
+		for (int i = 0; i < nf + nc; ++i)
+		{
+			const Vec4 dock = i < nf ? w.m.frames[i].dock : w.m.compasses[i - nf].dock;
+			const std::string id = i < nf ? w.m.frames[i].id : w.m.compasses[i - nf].id;
+			const int kind = i < nf ? ModeFrame : ModeCompass;
+			int here = 0, seen = 0;
+			++stands;
+			std::vector<Vec4> from;
+			for (size_t k = 0; k < w.nav.nodes.size(); ++k) if ((w.nav.nodes[k] - dock).Len() < 3.2 && std::fabs(w.nav.nodes[k].v[3] - dock.v[3]) < 0.3) from.push_back(w.nav.nodes[k]);
+			std::shuffle(from.begin(), from.end(), g);
+			if (from.size() > 60) from.resize(60);
+			for (size_t k = 0; k < from.size(); ++k)
+			{
+				sim.s = first;
+				sim.s.tick = tick;
+				sim.s.p = from[k];
+				Vec4 to = dock - from[k];
+				if (!w.m.free4) to.v[1] = 0;
+				if (Vec3(to.v[0], to.v[1], to.v[2]).Len() < 0.05) to = Vec4(1, 0, 0, 0);
+				sim.s.b = Facing(to, w.m.free4);
+				Vec4 d;
+				if (!sim.AimAt(id, -1, d)) continue;
+				sim.s.b = Facing(d, w.m.free4);
+				sim.s.pitch = w.m.free4 ? 0.0 : std::asin(ClampT(d.v[1], -1.0, 1.0));
+				InputFrame none, click, walk;
+				click.pressed = 1u << ActInteract;
+				walk.pressed = walk.held = 1u << ActMoveFNeg;
+				sim.Step(none);
+				++places; ++here;
+				if (!sim.aim.usable) continue;
+				++offered; ++seen;
+				sim.Step(click);
+				const bool leave = k % 5 == 0 && sim.s.mode == ModeApproach;
+				double t = 0;
+				for (; t < 7 && sim.s.mode == ModeApproach; t += kTick)
+				{
+					if (!sim.Collision().Inside(sim.s.p, sim.GateOffsets(), 1e-3)) ++wall;
+					sim.Step(leave && t > 0.1 ? walk : none);
+				}
+				if (leave) { ++leavers; if (sim.s.mode == ModeNavigation || t < 0.2) ++left; }
+				else if (sim.s.mode == kind) { ++taken; longest = MaxT(longest, t); }
+				tick = sim.s.tick + 100;
+			}
+			if (here < 3 || seen * 10 < here * 8) { ++lonely; std::printf("    %s %s: %d places, the stand can be taken from %d of them\n", w.m.id.c_str(), id.c_str(), here, seen); }
+		}
+	}
+	Check(lonely == 0, "every stand can be taken from where its console is seen", F("%.0f stands, %.0f places, %.0f of them usable", stands, places, offered));
+	Check(taken == offered - leavers && wall == 0, "a click brings the body to the place of the stand", F("%.0f of %.0f, longest way %.1f s", taken, offered - leavers, longest));
+	Check(left == leavers && leavers > 0, "a step cancels the way to the stand", F("%.0f of %.0f", left, leavers));
+}
+
+void Levelling(const std::vector<std::shared_ptr<const World>>& worlds)
+{
+	std::printf("the way back\n");
+	Rng g(12);
+	int bad = 0, moved = 0, runs = 0;
+	for (int l = 1; l < kChapters; ++l)
+	{
+		const World& w = *worlds[l];
+		const uint32_t ab = AbilityMask(w.m.abilities);
+		if (!(ab & (AbRotateFn | AbRotateRn | AbRotateUn))) continue;
+		Sim sim;
+		sim.Enter(&w, ab);
+		for (int k = 0; k < 40; ++k)
+		{
+			sim.s.b = w.m.free4 ? RandomRotation(g) : RandomGravity(g);
+			const Vec4 p = sim.s.p;
+			InputFrame in;
+			in.held = 1u << ActStraighten;
+			for (int i = 0; i < 60 * 6; ++i) sim.Step(in);
+			++runs;
+			if ((sim.s.b.c[BN] - Vec4::Axis(AW)).Len() > 1e-7 || (sim.s.b.c[BU] - Vec4::Axis(AY)).Len() > 1e-7 || sim.s.b.OrthoError() > 1e-9) ++bad;
+			if ((sim.s.p - p).Len() > 1e-6) ++moved;
+		}
+	}
+	Check(bad == 0 && moved == 0, "six seconds of the key bring back the ordinary section from any tilt", F("%.0f tilts", runs));
+}
+
+void Keys(const std::vector<std::shared_ptr<const World>>& worlds)
+{
+	std::printf("keys\n");
+	Rng g(13);
+	int settled = 0, tries = 0, home = 0, trips = 0, count = 0, lone = 0;
+	for (int l = 0; l < kChapters; ++l)
+	{
+		const World& w = *worlds[l];
+		for (size_t q = 0; q < w.m.keys.size(); ++q)
+		{
+			++count;
+			Sim sim;
+			sim.Enter(&w, AbilityMask(w.m.abilities));
+			const SimState first = sim.s;
+			const std::vector<Mat4> fit = sim.KeyPoses((int)q);
+			if (fit.empty()) { ++lone; continue; }
+			for (int k = 0; k < 60; ++k)
+			{
+				sim.s = first;
+				sim.s.mode = ModeObject;
+				sim.s.station = (int)q;
+				Mat4 o = fit[(size_t)U(g, 0, (double)fit.size() - .001)];
+				// a turn of 0.5 to 3.4 degrees in a random plane
+				const int a = (int)U(g, 0, 3.999);
+				int b = (int)U(g, 0, 2.999);
+				if (b >= a) ++b;
+				RotateRows(o, a, b, U(g, .5, 3.4) * (k & 1 ? 1 : -1) * kDeg);
+				if (!sim.KeyPoseFree((int)q, o, sim.KeyCenter((int)q))) continue;
+				sim.s.keys[q].o = o;
+				++tries;
+				InputFrame none;
+				for (int i = 0; i < 60 * 6 && !sim.s.keys[q].inserted; ++i) sim.Step(none);
+				if (sim.s.keys[q].inserted) ++settled;
+			}
+			for (int k = 0; k < 30; ++k)
+			{
+				sim.s = first;
+				sim.s.mode = ModeObject;
+				sim.s.station = (int)q;
+				InputFrame in;
+				for (int i = 0; i < 60 * 8 && sim.s.mode == ModeObject; ++i)
+				{
+					if (i % 40 == 0) { in.held = 0; for (int c = 0; c < 4; ++c) if (U(g) < .5) in.held |= 1u << (ActObjZWPos + 2 * c + (U(g) < .5 ? 0 : 1)); in.mouseX = U(g, -9, 9); in.mouseY = U(g, -9, 9); }
+					sim.Step(in);
+				}
+				if (sim.s.mode != ModeObject) continue; // it slipped into the socket
+				++trips;
+				in = InputFrame();
+				in.held = 1u << ActStraighten;
+				const Mat4 id;
+				double miss = 1;
+				for (int i = 0; i < 60 * 12 && miss > 1e-6; ++i) { sim.Step(in); miss = 0; for (int c = 0; c < 4; ++c) miss += (sim.s.keys[q].o.c[c] - id.c[c]).Len(); }
+				if (miss <= 1e-6) ++home;
+				else if (std::getenv("TO_TRACE")) std::printf("    %s key %d trial %d: %.4f left, free %d\n", w.m.id.c_str(), (int)q, k, miss, sim.KeyPoseFree((int)q, sim.s.keys[q].o, sim.KeyCenter((int)q)));
+			}
+		}
+	}
+	Check(lone == 0, "every key has poses that go into its socket", F("%.0f keys", count));
+	Check(settled == tries && tries > 0, "a key that is let go near such a pose slides in by itself", F("%.0f of %.0f", settled, tries));
+	Check(home == trips && trips > 0, "the key for levelling returns it to the first pose after any turns", F("%.0f of %.0f", home, trips));
+}
+
+// Slopes are left at their upper end in any direction that leads up.
+void Slopes(const std::vector<std::shared_ptr<const World>>& worlds)
+{
+	std::printf("slopes\n");
+	Rng g(14);
+	int tries = 0, up = 0, ramps = 0;
+	for (int l = 0; l < kChapters; ++l)
+	{
+		const World& w = *worlds[l];
+		if (w.m.free4) continue;
+		Sim sim;
+		sim.Enter(&w, AbilityMask(w.m.abilities));
+		const SimState first = sim.s;
+		for (size_t i = 0; i < w.m.solids.size(); ++i)
+		{
+			// the walking face of a ramp: neither level nor too steep
+			Vec4 n;
+			for (size_t k = 0; k < w.m.solids[i].planes.size(); ++k) { const Vec4 q = w.m.solids[i].planes[k].p.a; if (q.v[1] > 0.75 && q.v[1] < 0.995) n = q; }
+			if (n.Len2() < 0.5 || w.m.solids[i].gate >= 0) continue;
+			Vec4 rise(-n.v[0], 0, -n.v[2], -n.v[3]);
+			rise = rise.Unit();
+			const Aabb4 box = w.solidGeo[i].box;
+			if (box.hi.v[1] - box.lo.v[1] < 0.6) continue;
+			Aabb4 wide = box;
+			wide.Grow(0.6);
+			int here = 0;
+			for (int k = 0; k < 400 && here < 40; ++k)
+			{
+				// somewhere on the upper half of the ramp, away from its sides
+				Vec4 p;
+				for (int c = 0; c < 4; ++c) p.v[c] = U(g, box.lo.v[c], box.hi.v[c]);
+				p.v[1] = box.hi.v[1] + 0.3;
+				if (!sim.Collision().Inside(p, sim.GateOffsets(), 1e-6)) continue;
+				if (!sim.Ground(p, sim.GateOffsets(), box.hi.v[1] - box.lo.v[1] + 0.3)) continue;
+				const double below = box.hi.v[1] - p.v[1];
+				if (below < 0.12 || below > 0.6 * (box.hi.v[1] - box.lo.v[1])) continue;
+				// the way straight up has to be free: the reference walks it without inertia
+				bool arrived, fell;
+				const double run = below / std::sqrt(1.0 - n.v[1] * n.v[1]) * n.v[1];
+				Vec4 top = p + rise * (run + 0.7);
+				top.v[1] = box.hi.v[1];
+				const Vec4 end = sim.Walk(p, top, sim.GateOffsets(), arrived, fell);
+				if (!arrived || fell || std::fabs(end.v[1] - box.hi.v[1]) > 0.02 || rise.v[3] * rise.v[3] > 0.01) continue;
+				++here; ++tries;
+				sim.s = first;
+				sim.s.p = p;
+				const double a = U(g, -30, 30) * kDeg;
+				const Vec4 side = Facing(rise, false).c[BR];
+				sim.s.b = Facing(rise * std::cos(a) + side * std::sin(a), false);
+				InputFrame in;
+				in.held = 1u << ActMoveFPos;
+				// up, or over an open side of the ramp: only a rest on the way is wrong
+				bool ok = false;
+				double quiet = 0;
+				for (int q = 0; q < 60 * 10 && !ok && quiet < 1; ++q)
+				{
+					const Vec4 before = sim.s.p;
+					sim.Step(in);
+					quiet = (sim.s.p - before).Len() < 0.2 * kTick ? quiet + kTick : 0;
+					ok = sim.s.p.v[1] > box.hi.v[1] - 0.02 || sim.s.p.v[1] < p.v[1] - 0.4 || !wide.Contains(sim.s.p);
+				}
+				if (!ok)
+				{
+					// a wall in front of the face is a reason to stop, then the way straight up is closed too
+					Vec4 on = sim.s.p + rise * 0.5;
+					on.v[1] = box.hi.v[1];
+					ok = (sim.Walk(sim.s.p, on, sim.GateOffsets(), arrived, fell) - sim.s.p).Len() < 0.05;
+				}
+				if (ok) ++up;
+				else if (std::getenv("TO_TRACE")) std::printf("    %s solid_%d: from (%.2f %.2f %.2f %.2f) heading %.0f to (%.2f %.2f %.2f %.2f), top %.2f, slope %.3f\n", w.m.id.c_str(), (int)i, p.v[0], p.v[1], p.v[2], p.v[3], a / kDeg, sim.s.p.v[0], sim.s.p.v[1], sim.s.p.v[2], sim.s.p.v[3], box.hi.v[1], n.v[1]);
+			}
+			if (here) ++ramps;
+		}
+	}
+	Check(up == tries && ramps > 0, "walking up a ramp ends on the floor above it", F("%.0f ramps, %.0f of %.0f walks", ramps, up, tries));
+}
+
+// A body that was pressed into a wall comes free by itself; gates that open never hold anybody.
+void Pressed(const std::vector<std::shared_ptr<const World>>& worlds)
+{
+	std::printf("pressed bodies\n");
+	Rng g(16);
+	int tries = 0, freed = 0, near = 0, held = 0, gates = 0;
+	double farthest = 0;
+	for (int l = 0; l < kChapters; ++l)
+	{
+		const World& w = *worlds[l];
+		Sim sim;
+		sim.Enter(&w, AbilityMask(w.m.abilities));
+		const SimState first = sim.s;
+		const std::vector<Vec4> go = sim.GateOffsets();
+		for (int k = 0, found = 0; k < 20000 && found < 60; ++k)
+		{
+			const Vec4 at = w.nav.nodes[(size_t)U(g, 0, (double)w.nav.nodes.size() - .001)];
+			if (!sim.Collision().Inside(at, go, 1e-9)) continue;
+			// to a wall and up to four centimetres into it
+			Vec4 d(U(g, -1, 1), w.m.free4 ? U(g, -1, 1) : 0, U(g, -1, 1), U(g, -1, 1));
+			d = d.Unit();
+			SweepHit h;
+			sim.Collision().Sweep(at, d * 0.6, go, h);
+			if (!h.hit || h.n.Dot(d) < 0.5) continue;
+			sim.s = first;
+			sim.s.p = at + d * (0.6 * h.t + U(g, 0.0005, 0.04));
+			if (sim.Collision().Inside(sim.s.p, go, 2e-7)) continue;
+			++tries; ++found;
+			const Vec4 from = sim.s.p;
+			InputFrame none;
+			sim.Step(none);
+			if (sim.Collision().Inside(sim.s.p, go, 2e-7)) { ++freed; farthest = MaxT(farthest, (sim.s.p - from).Len()); }
+		}
+		for (size_t q = 0; q < w.m.gates.size(); ++q)
+		{
+			++gates;
+			Aabb4 box = w.solidGeo[w.m.gates[q].body].box;
+			box.Grow(1.2);
+			int here = 0;
+			for (int k = 0; k < 60000 && here < 40; ++k)
+			{
+				const Vec4 at = w.nav.nodes[(size_t)U(g, 0, (double)w.nav.nodes.size() - .001)];
+				if (!box.Contains(at) || !sim.Collision().Inside(at, go, 1e-9)) continue;
+				++here; ++near;
+				sim.s = first;
+				sim.s.p = at;
+				sim.s.gateBits[q] = 1;
+				InputFrame none;
+				const int n = (int)((w.m.gates[q].seconds + 1.0) / kTick);
+				for (int i = 0; i < n; ++i) sim.Step(none);
+				if (!sim.Collision().Inside(sim.s.p, sim.GateOffsets(), 2e-7)) ++held;
+			}
+		}
+	}
+	Check(tries > 300 && freed == tries, "a body inside of a wall comes free at once", F("%.0f of %.0f, farthest %.3f m", freed, tries, farthest));
+	Check(held == 0 && near > 0, "an opening gate never holds the body", F("%.0f gates, %.0f places beside them", gates, near));
+}
+
+// The compiled graph of places: written and read without a change, refused when damaged.
+void Places(const std::vector<std::shared_ptr<const World>>& worlds)
+{
+	std::printf("graph of places\n");
+	int same = 0, refused = 0, tries = 0;
+	double nodes = 0;
+	Rng g(15);
+	for (int l = 0; l < kChapters; ++l)
+	{
+		std::string a, b;
+		worlds[l]->nav.Save(a);
+		nodes += (double)worlds[l]->nav.nodes.size();
+		NavGraph n;
+		if (n.Load(a)) { n.Save(b); if (a == b && !n.Empty()) ++same; }
+		for (int k = 0; k < 20; ++k) { NavGraph x; ++tries; if (!x.Load(a.substr(0, (size_t)U(g, 0, (double)a.size() - 1)))) ++refused; }
+	}
+	Check(same == kChapters && refused == tries, "the graphs survive reading and writing, cut files are refused", F("%.0f places in 13 chapters", nodes));
+}
+
 } // namespace
 
 int RunUnitTests(const std::string& root, const std::string& cache)
@@ -601,15 +929,23 @@ int RunUnitTests(const std::string& root, const std::string& cache)
 	if (ReadFile(root + "/Data/Production/EPILOGUE.json", t)) site.Load(t);
 	for (int i = 0; i < kChapters; ++i)
 	{
-		std::string j, b, e;
+		std::string j, b, e, n;
 		std::shared_ptr<const World> w;
-		if (ReadFile(root + "/Data/Production/" + ChapterId(i) + ".json", j) && ReadFile(cache + "/" + ChapterId(i) + ".o4w", b)) w = LoadChapter(j, b, e);
+		ReadFile(cache + "/" + ChapterId(i) + ".nav", n);
+		if (ReadFile(root + "/Data/Production/" + ChapterId(i) + ".json", j) && ReadFile(cache + "/" + ChapterId(i) + ".o4w", b)) w = LoadChapter(j, b, e, n);
 		if (!w) { std::printf("%s: %s\n", ChapterId(i), e.c_str()); return 1; }
 		worlds.push_back(w);
 	}
 	std::printf("sections and collisions of the chapters\n");
 	Rng g(2026);
-	for (int i = 0; i < kChapters; ++i) { Sections(*worlds[i], g); Bodies(*worlds[i], g); }
+	if (!std::getenv("TO_TRACE")) for (int i = 0; i < kChapters; ++i) { Sections(*worlds[i], g); Bodies(*worlds[i], g); }
+	if (std::getenv("TO_TRACE")) { Keys(worlds); Slopes(worlds); Pressed(worlds); return 0; }
+	Stands(worlds);
+	Levelling(worlds);
+	Keys(worlds);
+	Slopes(worlds);
+	Pressed(worlds);
+	Places(worlds);
 	Saves(*worlds[3]);
 	Timing(worlds, site);
 	Music(worlds, site);
