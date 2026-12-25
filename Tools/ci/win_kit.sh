@@ -52,10 +52,12 @@ E=$(get Developer/Windows/ShaderFormatD3D/Private/ShaderFormatD3D.cpp | grep -oE
 cat > "$D/Private/ShaderFormatD3D.cpp" <<CPP
 // The editor only has to know the format, the compiler itself is the worker for Windows.
 #include "CoreMinimal.h"
+#include "RHI.h"
+#include "ShaderCore.h"
+#include "ShaderCompilerCore.h"
 #include "Interfaces/IShaderFormat.h"
 #include "Interfaces/IShaderFormatModule.h"
 #include "Modules/ModuleManager.h"
-#include "ShaderCompilerCore.h"
 
 static FName SM5(TEXT("PCD3D_SM5"));
 static FName ES31(TEXT("PCD3D_ES31"));
