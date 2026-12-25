@@ -20,7 +20,8 @@ jobs:
         id: v
         run: |
           read -r MODE V < <(grep -E '^(check|publish) v[0-9.]+$' Tools/ci/publish.txt | tail -1) || true; echo "$MODE ${V:-nothing}"; echo "mode=$MODE" >> "$GITHUB_OUTPUT"; echo "version=$V" >> "$GITHUB_OUTPUT"
-          sudo mkdir -p /Users/Shared && sudo chown "$(id -u)" /Users/Shared
+          # the store keeps paths relative to the folder of the job: what the Mac put into /Users/Shared arrives in /home/Shared
+          sudo mkdir -p /Users/Shared /home/Shared && sudo chown "$(id -u)" /Users/Shared /home/Shared
       - name: Mac
         if: steps.v.outputs.version != ''
         uses: actions/cache/restore@v4
@@ -39,7 +40,7 @@ jobs:
       - name: Files
         if: steps.v.outputs.version != ''
         run: |
-          shopt -s nullglob; F=(/Users/Shared/to-ship/*.dmg ship-win/*.zip); [ ${#F[@]} -gt 0 ] || { echo "no packed games"; exit 1; }
+          shopt -s nullglob; F=(/home/Shared/to-ship/*.dmg ship-win/*.zip); [ ${#F[@]} -gt 0 ] || { echo "no packed games"; exit 1; }
           ls -la "${F[@]}"; sha256sum "${F[@]}"
       - name: Release
         if: steps.v.outputs.mode == 'publish'
@@ -47,7 +48,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           V: ${{ steps.v.outputs.version }}
         run: |
-          shopt -s nullglob; F=(/Users/Shared/to-ship/*.dmg ship-win/*.zip)
+          shopt -s nullglob; F=(/home/Shared/to-ship/*.dmg ship-win/*.zip)
           gh release view "$V" >/dev/null 2>&1 || gh release create "$V" --target "$GITHUB_SHA" --prerelease --title "The Object $V" --notes-file Tools/ci/release_notes.md
           gh release upload "$V" "${F[@]}" --clobber
           gh release view "$V" --json url,assets --jq '.url, (.assets[]|"\(.name) \(.size)")'

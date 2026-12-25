@@ -1,5 +1,5 @@
 # Выпуск готовых сборок на странице Releases. Чтобы выпустить: замените слово check на publish и нажмите «Commit changes».
-# Готовы и проверены 25.12.2026:
+# Готовы и проверены 25 декабря 2026:
 #   TheObject-v0.10.1-macOS-Intel.dmg  sha256 2703f3d2a684d10ccc7e01f551d87d3ec2fd0323db32c7f2e486d87376c7e3d4
 #   TheObject-v0.10.1-Windows.zip      sha256 8ba18ee4b480b68e0863768821ffe1ac4e5951bfd13fc6d5ca82be83c2defcda
 check v0.10.1
