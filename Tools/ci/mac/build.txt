@@ -1,5 +1,6 @@
-# what to compile: "match:REGEX" a part, "all" everything; "test ..." starts the application; "ship TAG" makes a release
+# what to compile: "match:REGEX" a part, "all" everything; "test ..." starts the application (play, views:LEVELS, see run.sh);
+# "pack vX.Y.Z" makes the disk image and keeps it for a week; the owner publishes it, see Tools/ci/publish.txt
 all
-test play views:3,4,11
-ship v0.10.0
-# 1798170765 new image of the build machine
+test views:3,12
+pack v0.10.1
+# 1
