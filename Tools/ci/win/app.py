@@ -15,6 +15,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 tree, content, repo, out, crt = (Path(a) for a in sys.argv[1:6])
 ue, project = tree / "UE", tree / "TheObject"
 exe = project / "Binaries/Win64/TheObject-Win64-Shipping.exe"
