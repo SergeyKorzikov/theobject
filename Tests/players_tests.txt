@@ -1,9 +1,9 @@
 Игроки, которые ничего не знают: 30 на каждый раздел бродят и нажимают клавиши наугад, потом просят подсказку (H) и идут по ней.
 L00 with help from the start: exit in 45 s;  confused players: 30 of 30 reach the exit, longest time with help 50 s  (1 s)
 L01 with help from the start: exit in 28 s;  confused players: 30 of 30 reach the exit, longest time with help 38 s  (1 s)
-L02 with help from the start: exit in 62 s;  confused players: 30 of 30 reach the exit, longest time with help 66 s  (2 s)
+L02 with help from the start: exit in 62 s;  confused players: 30 of 30 reach the exit, longest time with help 66 s  (3 s)
 L03 with help from the start: exit in 76 s;  confused players: 30 of 30 reach the exit, longest time with help 95 s  (3 s)
-L04 with help from the start: exit in 51 s;  confused players: 30 of 30 reach the exit, longest time with help 61 s  (2 s)
+L04 with help from the start: exit in 51 s;  confused players: 30 of 30 reach the exit, longest time with help 61 s  (1 s)
 L05 with help from the start: exit in 50 s;  confused players: 30 of 30 reach the exit, longest time with help 58 s  (2 s)
 L06 with help from the start: exit in 49 s;  confused players: 30 of 30 reach the exit, longest time with help 54 s  (2 s)
 L07 with help from the start: exit in 53 s;  confused players: 30 of 30 reach the exit, longest time with help 63 s  (4 s)

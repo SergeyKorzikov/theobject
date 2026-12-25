@@ -29,7 +29,7 @@ bool WriteFile(const std::string& path, const std::string& data)
 
 int RunAppTests(const std::string& root, const std::string& dump);
 int RunUnitTests(const std::string& root, const std::string& cache);
-int RunRebase(const std::string& newJson, const std::string& oldJson, const std::string& oldBin, const std::string& out);
+int RunRebase(const std::string& newJson, const std::string& oldJson, const std::string& oldBin, const std::string& out, double relight);
 int RunNav(const std::string& root, const std::string& outDir, int only, double grid);
 int RunLost(const std::string& root, const std::string& cache, int only, int seeds, double minutes, double trace);
 int RunFilm(const std::string& root, const std::string& out, int level, double from, double to, double fps, int w, int h, int spp, bool trace, int bot);
@@ -52,7 +52,7 @@ int main(int argc, char** argv)
 	if (cmd == "unit") return RunUnitTests(jsonPath, argc > 3 ? argv[3] : jsonPath + "/Content/TheObject/Worlds");
 	if (cmd == "nav") return RunNav(jsonPath, argv[3], std::atoi(Opt(argc, argv, "--level", "-1").c_str()), std::atof(Opt(argc, argv, "--grid", "0").c_str()));
 	if (cmd == "lost") return RunLost(jsonPath, argv[3], std::atoi(Opt(argc, argv, "--level", "-1").c_str()), std::atoi(Opt(argc, argv, "--seeds", "6").c_str()), std::atof(Opt(argc, argv, "--minutes", "20").c_str()), std::atof(Opt(argc, argv, "--trace", "-1").c_str()));
-	if (cmd == "rebase") return RunRebase(argv[2], argv[3], argv[4], argv[5]);
+	if (cmd == "rebase") return RunRebase(argv[2], argv[3], argv[4], argv[5], std::atof(Opt(argc, argv, "--relight", "0").c_str()));
 	if (cmd == "review") return RunReview(jsonPath, argv[3], std::atoi(Opt(argc, argv, "--level", "0").c_str()), std::atoi(Opt(argc, argv, "--count", "3").c_str()), 640, 360, 2);
 	if (cmd == "film") return RunFilm(jsonPath, argv[3], std::atoi(Opt(argc, argv, "--level", "3").c_str()), std::atof(Opt(argc, argv, "--from", "0").c_str()), std::atof(Opt(argc, argv, "--to", "20").c_str()), std::atof(Opt(argc, argv, "--fps", "24").c_str()), std::atoi(Opt(argc, argv, "--w", "960").c_str()), std::atoi(Opt(argc, argv, "--h", "540").c_str()), std::atoi(Opt(argc, argv, "--spp", "4").c_str()), Opt(argc, argv, "--trace", "0") == "1", std::atoi(Opt(argc, argv, "--bot", "-1").c_str()));
 	if (cmd == "hands") return RunHands(jsonPath, std::atoi(Opt(argc, argv, "--from", "0").c_str()), std::atoi(Opt(argc, argv, "--to", "12").c_str()), std::atoi(Opt(argc, argv, "--seed", "0").c_str()), std::atof(Opt(argc, argv, "--minutes", "60").c_str()));

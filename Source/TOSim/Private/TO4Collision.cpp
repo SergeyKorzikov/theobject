@@ -335,6 +335,15 @@ bool CollisionWorld::Free(Vec4& p, const std::vector<Vec4>& go, double reach) co
 			if (l < need && l > 1e-6) q += o * ((need + gap - l) / l);
 		}
 	}
+	// Between faces that push against each other: the nearest free place on growing distances, 80 directions.
+	for (double r = 0.01; r <= reach; r += 0.01)
+		for (int c = 1; c < 81; ++c)
+		{
+			Vec4 d(c % 3 - 1, c / 3 % 3 - 1, c / 9 % 3 - 1, c / 27 - 1);
+			if (d.Len2() < 0.5) continue;
+			q = p + d.Unit() * r;
+			if (Inside(q, go, 1e-8)) { p = q; return true; }
+		}
 	return false;
 }
 

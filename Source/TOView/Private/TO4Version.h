@@ -2,4 +2,4 @@
 // the releases.
 #pragma once
 
-#define TO4_VERSION "0.10.0"
+#define TO4_VERSION "0.10.1"

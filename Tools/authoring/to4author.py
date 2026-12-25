@@ -409,7 +409,7 @@ class Level:
         i = len(self.gates)
         self.gates.append(dict(id=gid, a=a, b=b, open=list(map(float, open)), seconds=seconds))
         for k, (s, m) in enumerate(bodies):
-            self.solid(s, m, '%s.gate%d' % (gid, k), gate=i, texel=0.35)
+            self.solid(s, m, '%s.gate%d' % (gid, k), gate=i, texel=0.11)
         return gid
 
     def landmark(self, lid, p, symbol=2):

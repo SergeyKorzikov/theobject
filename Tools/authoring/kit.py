@@ -518,8 +518,9 @@ def slab_gate(lv, gid, a, b, p, t0, t1, hs, h, ht, mat='GatePanel', lines='Light
     m = 0.06
     bodies = [(p.slab((t0, t1), (-hs - m, hs + m), (-m, h + m), (-ht - m, ht + m)), {'*': mat})]
     if marks:
-        for c in (-hs * 0.45, hs * 0.45):
-            bodies.append((p.slab((t0 - 0.02, t1 + 0.02), (c - 0.02, c + 0.02), (0.18, h - 0.18), (-ht - m, ht + m)), {'*': lines}))
+        # A bar from side to side: closed. Upright strokes belong to the marks that a compass looks for, they must not
+        # appear on a gate beside its console.
+        bodies.append((p.slab((t0 - 0.02, t1 + 0.02), (-hs + 0.14, hs - 0.14), (1.205, 1.295), (-ht - m, ht + m)), {'*': lines}))
     lv.gate(gid, a, b, bodies, open=(0, (open_h or h) + 0.12, 0, 0))
 
 
@@ -712,6 +713,6 @@ def gate4(lv, gid, a, b, p, t0, t1, half, mat='WhiteMatte', line='LightLine'):
     m = 0.06
     q = half + m
     bodies = [(p.slab((t0, t1), (-q, q), (-q, q), (-q, q)), {'*': mat, 'wall': mat, 'floor': mat, 'ceil': mat})]
-    for c in (-0.45 * half, 0.45 * half):
-        bodies.append((p.slab((t0 - 0.02, t1 + 0.02), (c - 0.02, c + 0.02), (-half + 0.2, half - 0.2), (-q, q)), {'*': line, 'wall': line, 'floor': line, 'ceil': line}))
+    # one bar: closed, see slab_gate
+    bodies.append((p.slab((t0 - 0.02, t1 + 0.02), (-half + 0.14, half - 0.14), (-0.045, 0.045), (-q, q)), {'*': line, 'wall': line, 'floor': line, 'ceil': line}))
     lv.gate(gid, a, b, bodies, open=tuple(p.s * (2 * half + 0.14)))

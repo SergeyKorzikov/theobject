@@ -738,29 +738,74 @@ struct Baker
 		for (int k = 0; k < 3; ++k) L[k] = e[k] * (float)m.albedo[k];
 	}
 
+	void DirectNode(const Sample& s, int nee)
+	{
+		const Facet& f = w.facets[s.facet];
+		const float* n = s.n;
+		Rng rng(s.node + 77);
+		float g[4] = {0, 0, 0, 0};
+		Direct(s.x, n, nee, rng, &D[(size_t)s.node * 3], g);
+		float fr[3][4], ng[4];
+		Frame(f, n, fr);
+		for (int k = 0; k < 4; ++k) ng[k] = (float)f.n.v[k];
+		Near(s.x, fr, n, ng, MaxT(512, nee * 8), &D[(size_t)s.node * 3], g);
+		for (int j = 0; j < 3; ++j)
+		{
+			float q = 0;
+			for (int k = 0; k < 4; ++k) q += g[k] * (float)f.t[j].v[k];
+			GD[(size_t)s.node * 3 + j] = q;
+		}
+	}
+
+	// One bounce: what every node receives from the surfaces that carry the light `total`. The last one also finds directions.
+	void Gather(const std::vector<float>& total, int b, int nr, bool last)
+	{
+		std::fill(I2.begin(), I2.end(), 0.0f);
+		Parallel(samples.size(), [&](size_t i) {
+			const Sample& s = samples[i];
+			const Facet& f = w.facets[s.facet];
+			Rng rng(1000003ULL * (uint64_t)(b + 1));
+			float sum[3] = {0, 0, 0}, g[4] = {0, 0, 0, 0};
+			const float s0 = rng.F(), s1 = rng.F(), s2 = rng.F();
+			float fr[3][4];
+			Frame(f, s.n, fr);
+			int used = 0;
+			for (int r = 0; r < nr; ++r)
+			{
+				float d[4], up, below = 0;
+				Cosine(s0 + r * 0.8191725134f, s1 + r * 0.6710436067f, s2 + r * 0.5497004779f, fr, s.n, d, up);
+				for (int k = 0; k < 4; ++k) below += d[k] * (float)f.n.v[k];
+				if (below <= 0.0f) continue; // behind the flat facet that stands in for the curve
+				++used;
+				Tracer::Hit h;
+				if (!tr.Trace(s.x, d, 1e6f, h, false)) continue;
+				float L[3];
+				Radiance(h, s.x, d, total, L);
+				for (int k = 0; k < 3; ++k) sum[k] += L[k];
+				if (last)
+				{
+					const float l = (L[0] * .3f + L[1] * .55f + L[2] * .15f) / MaxT(up, 0.4f);
+					for (int j = 0; j < 3; ++j) for (int k = 0; k < 4; ++k) g[j] += l * d[k] * (float)f.t[j].v[k];
+				}
+			}
+			for (int k = 0; k < 3; ++k) I2[(size_t)s.node * 3 + k] = sum[k] / (float)MaxT(used, 1);
+			if (last) for (int k = 0; k < 3; ++k) G[(size_t)s.node * 3 + k] = g[k] / (float)MaxT(used, 1);
+		});
+		Weld(I2);
+		SmoothCurves(I2, 3);
+		Fill(I2, 2);
+		if (last) Fill(G, 2);
+		I.swap(I2);
+	}
+
 	void Run(int nee, int rays, int bounces, double& seconds)
 	{
 		BuildWelds();
 		(void)seconds;
 		std::vector<float> dyn((size_t)D.size(), 0.0f);
 		Parallel(samples.size(), [&](size_t i) {
-			const Sample& s = samples[i];
-			const Facet& f = w.facets[s.facet];
-			const float* n = s.n;
-			Rng rng(s.node + 77);
-			float g[4] = {0, 0, 0, 0};
-			Direct(s.x, n, nee, rng, &D[(size_t)s.node * 3], g);
-			float fr[3][4], ng[4];
-			Frame(f, n, fr);
-			for (int k = 0; k < 4; ++k) ng[k] = (float)f.n.v[k];
-			Near(s.x, fr, n, ng, MaxT(512, nee * 8), &D[(size_t)s.node * 3], g);
-			for (int j = 0; j < 3; ++j)
-			{
-				float q = 0;
-				for (int k = 0; k < 4; ++k) q += g[k] * (float)f.t[j].v[k];
-				GD[(size_t)s.node * 3 + j] = q;
-			}
-			if (!w.m.lights.empty()) Dynamic(s.x, n, &dyn[(size_t)s.node * 3]);
+			DirectNode(samples[i], nee);
+			if (!w.m.lights.empty()) Dynamic(samples[i].x, samples[i].n, &dyn[(size_t)samples[i].node * 3]);
 		});
 		Fill(D, 1);
 		Fill(GD, 0);
@@ -769,48 +814,58 @@ struct Baker
 		for (int b = 0; b < bounces; ++b)
 		{
 			const bool last = b == bounces - 1;
-			const int nr = last ? rays : MaxT(24, rays / 4);
 			for (size_t i = 0; i < total.size(); ++i) total[i] = D[i] + I[i] + dyn[i];
-			std::fill(I2.begin(), I2.end(), 0.0f);
-			Parallel(samples.size(), [&](size_t i) {
-				const Sample& s = samples[i];
-				const Facet& f = w.facets[s.facet];
-				Rng rng(1000003ULL * (uint64_t)(b + 1));
-				float sum[3] = {0, 0, 0}, g[4] = {0, 0, 0, 0};
-				const float s0 = rng.F(), s1 = rng.F(), s2 = rng.F();
-				float fr[3][4];
-				Frame(f, s.n, fr);
-				int used = 0;
-				for (int r = 0; r < nr; ++r)
-				{
-					float d[4], up, below = 0;
-					Cosine(s0 + r * 0.8191725134f, s1 + r * 0.6710436067f, s2 + r * 0.5497004779f, fr, s.n, d, up);
-					for (int k = 0; k < 4; ++k) below += d[k] * (float)f.n.v[k];
-					if (below <= 0.0f) continue; // behind the flat facet that stands in for the curve
-					++used;
-					Tracer::Hit h;
-					if (!tr.Trace(s.x, d, 1e6f, h, false)) continue;
-					float L[3];
-					Radiance(h, s.x, d, total, L);
-					for (int k = 0; k < 3; ++k) sum[k] += L[k];
-					if (last)
-					{
-						const float l = (L[0] * .3f + L[1] * .55f + L[2] * .15f) / MaxT(up, 0.4f);
-						for (int j = 0; j < 3; ++j) for (int k = 0; k < 4; ++k) g[j] += l * d[k] * (float)f.t[j].v[k];
-					}
-				}
-				for (int k = 0; k < 3; ++k) I2[(size_t)s.node * 3 + k] = sum[k] / (float)MaxT(used, 1);
-				if (last) for (int k = 0; k < 3; ++k) G[(size_t)s.node * 3 + k] = g[k] / (float)MaxT(used, 1);
-			});
-			Weld(I2);
-			SmoothCurves(I2, 3);
-			Fill(I2, 2);
-			if (last) Fill(G, 2);
-			I.swap(I2);
+			Gather(total, b, last ? rays : MaxT(24, rays / 4), last);
 		}
 	}
 
-	// Grid nodes shared by neighbouring facets of one curved surface.
+	// New light for the nodes with a weight above zero; everything that they see keeps the finished light `total`, which is
+	// updated by the weights. flow: main direction of the light on the axes of the facet, as it is stored.
+	void Regather(const std::vector<float>& weight, std::vector<float>& total, std::vector<float>& flow, int nee, int rays)
+	{
+		std::vector<float> dyn(total.size(), 0.0f);
+		if (!w.m.lights.empty())
+		{
+			BuildWelds();
+			Parallel(samples.size(), [&](size_t i) { Dynamic(samples[i].x, samples[i].n, &dyn[(size_t)samples[i].node * 3]); });
+			Fill(dyn, 0);
+		}
+		std::vector<Sample> part;
+		std::fill(valid.begin(), valid.end(), (uint8_t)0);
+		for (size_t i = 0; i < samples.size(); ++i) if (weight[samples[i].node] > 0.0f) { part.push_back(samples[i]); valid[samples[i].node] = 1; }
+		samples.swap(part);
+		BuildWelds();
+		Parallel(samples.size(), [&](size_t i) { DirectNode(samples[i], nee); });
+		Fill(D, 1);
+		Fill(GD, 0);
+		const std::vector<float> old = total, oldFlow = flow;
+		std::vector<float> seen(total.size());
+		for (int b = 0; b < 3; ++b)
+		{
+			for (size_t i = 0; i < seen.size(); ++i) seen[i] = total[i] + dyn[i];
+			Gather(seen, b, b == 2 ? rays : MaxT(24, rays / 4), b == 2);
+			for (size_t i = 0; i < weight.size(); ++i)
+			{
+				if (weight[i] <= 0.0f) continue;
+				float e[3];
+				for (int k = 0; k < 3; ++k) { e[k] = D[i * 3 + k] + I[i * 3 + k]; total[i * 3 + k] = old[i * 3 + k] + (e[k] - old[i * 3 + k]) * weight[i]; }
+				if (b != 2) continue;
+				float q[3];
+				Flow(e, &G[i * 3], &GD[i * 3], q);
+				for (int k = 0; k < 3; ++k) flow[i * 3 + k] = oldFlow[i * 3 + k] + (q[k] - oldFlow[i * 3 + k]) * weight[i];
+			}
+		}
+	}
+
+	static void Flow(const float e[3], const float g[3], const float gd[3], float q[3])
+	{
+		const float lum = e[0] * .3f + e[1] * .55f + e[2] * .15f + 1e-5f;
+		float l = 0;
+		for (int j = 0; j < 3; ++j) { q[j] = (g[j] + gd[j]) / lum / 2.5f; l += q[j] * q[j]; }
+		l = std::sqrt(l);
+		if (l > 1.0f) for (int j = 0; j < 3; ++j) q[j] /= l;
+	}
+
 	void BuildWelds()
 	{
 		std::map<std::array<int, 4>, std::vector<std::pair<uint32_t, int>>> at;
@@ -1005,6 +1060,130 @@ static float Macro(const Vec4& x, double scale)
 	return (float)r;
 }
 
+static bool Mineral(const MaterialDef& mt) { return mt.id.find("Concrete") == 0 || mt.id.find("Plaster") != std::string::npos || mt.id.find("Floor") == 0; }
+
+static Vec4 NodePoint(const Facet& f, uint32_t k)
+{
+	const int ix = (int)(k % (uint32_t)f.dim[0]), iy = (int)((k / (uint32_t)f.dim[0]) % (uint32_t)f.dim[1]), iz = (int)(k / (uint32_t)(f.dim[0] * f.dim[1]));
+	return f.o + f.t[0] * (f.gmin[0] + ix * f.gstep[0]) + f.t[1] * (f.gmin[1] + iy * f.gstep[1]) + f.t[2] * (f.gmin[2] + iz * f.gstep[2]);
+}
+
+// Slow variation of the tone of concrete, plaster and floors.
+static float Tone(const Vec4& x) { return 1.0f + 0.075f * Macro(x, 4.3) + 0.05f * Macro(x, 1.9); }
+
+static LightTexel Encode(const float e[3], float mx, const float q[3])
+{
+	LightTexel t;
+	const float m = MaxT(e[0], MaxT(e[1], e[2])) / mx;
+	const int a = ClampT((int)std::ceil(std::sqrt(m) * 255.0f - 1e-4f), 1, 255);
+	const float inv = 1.0f / (mx * (float)a * (float)a / 65025.0f);
+	t.r = (uint8_t)ClampT((int)(std::sqrt(ClampT(e[0] * inv, 0.0f, 1.0f)) * 255.0f + 0.5f), 0, 255);
+	t.g = (uint8_t)ClampT((int)(std::sqrt(ClampT(e[1] * inv, 0.0f, 1.0f)) * 255.0f + 0.5f), 0, 255);
+	t.b = (uint8_t)ClampT((int)(std::sqrt(ClampT(e[2] * inv, 0.0f, 1.0f)) * 255.0f + 0.5f), 0, 255);
+	t.a = (uint8_t)a;
+	int8_t* dd[3] = {&t.d0, &t.d1, &t.d2};
+	for (int j = 0; j < 3; ++j) *dd[j] = (int8_t)ClampT((int)std::lround(q[j] * 127.0f), -127, 127);
+	t.pad = 0;
+	return t;
+}
+
+// Light near the gates of a finished chapter once more, after their luminous signs have changed.
+static void RelightGates(World& w, double radius, int nee, int rays)
+{
+	Baker b(w);
+	b.tr.Build(w);
+	for (size_t i = 0; i < w.pieces.size(); ++i)
+	{
+		const Facet& f = w.facets[w.pieces[i].facet];
+		const BodyDef& bd = f.body >= 0 ? w.m.freeCells[f.body] : w.m.solids[~f.body];
+		if (bd.light) b.pieceOf.push_back((int)i);
+	}
+	b.CollectEmitters();
+	b.PlaceSamples();
+	const size_t nodes = b.valid.size();
+	std::vector<float> total(nodes * 3, 0.0f), flow(nodes * 3, 0.0f), weight(nodes, 0.0f), tone(nodes, 1.0f);
+	std::vector<Aabb4> box(w.m.gates.size());
+	for (size_t i = 0; i < w.m.solids.size(); ++i) if (w.m.solids[i].gate >= 0) box[w.m.solids[i].gate].Add(w.solidGeo[i].box);
+	for (size_t fi = 0; fi < w.facets.size(); ++fi)
+	{
+		const Facet& f = w.facets[fi];
+		if (f.grid != (int)fi || f.texel == 0xffffffffu) continue;
+		const bool mineral = Mineral(w.m.materials[f.mat]);
+		const uint32_t n = (uint32_t)(f.dim[0] * f.dim[1] * f.dim[2]);
+		for (uint32_t k = 0; k < n; ++k)
+		{
+			const size_t id = b.start[fi] + k;
+			const Vec4 x = NodePoint(f, k);
+			const LightTexel& t = w.texels[f.texel + k];
+			if (mineral) tone[id] = Tone(x);
+			const float a = f.lightMax * (float)t.a * (float)t.a / 65025.0f / tone[id];
+			total[id * 3] = a * (float)t.r * (float)t.r / 65025.0f;
+			total[id * 3 + 1] = a * (float)t.g * (float)t.g / 65025.0f;
+			total[id * 3 + 2] = a * (float)t.b * (float)t.b / 65025.0f;
+			flow[id * 3] = (float)t.d0 / 127.0f; flow[id * 3 + 1] = (float)t.d1 / 127.0f; flow[id * 3 + 2] = (float)t.d2 / 127.0f;
+			double near = 1e30;
+			for (size_t g = 0; g < box.size(); ++g)
+			{
+				double d2 = 0;
+				for (int c = 0; c < 4; ++c) { const double e = MaxT(0.0, MaxT(box[g].lo.v[c] - x.v[c], x.v[c] - box[g].hi.v[c])); d2 += e * e; }
+				near = MinT(near, d2);
+			}
+			const double q = ClampT((radius - std::sqrt(near)) / (0.45 * radius), 0.0, 1.0);
+			weight[id] = (float)(q * q * (3 - 2 * q));
+		}
+	}
+	const std::vector<float> before = total;
+	b.Regather(weight, total, flow, nee, rays);
+	int facets = 0;
+	double was = 0, now = 0;
+	for (size_t i = 0; i < nodes; ++i) if (weight[i] > 0.0f) { was += before[i * 3 + 1] * weight[i]; now += total[i * 3 + 1] * weight[i]; }
+	for (size_t fi = 0; fi < w.facets.size(); ++fi)
+	{
+		Facet& f = w.facets[fi];
+		if (f.grid != (int)fi || f.texel == 0xffffffffu) continue;
+		const uint32_t n = (uint32_t)(f.dim[0] * f.dim[1] * f.dim[2]);
+		const size_t s = b.start[fi];
+		bool any = false;
+		float mx = 1e-4f;
+		for (uint32_t k = 0; k < n; ++k) { any |= weight[s + k] > 0.0f; for (int q = 0; q < 3; ++q) mx = MaxT(mx, total[(s + k) * 3 + q] * tone[s + k]); }
+		if (!any) continue;
+		++facets;
+		f.lightMax = mx;
+		f.texel = (uint32_t)w.texels.size();
+		for (uint32_t k = 0; k < n; ++k)
+		{
+			float e[3];
+			for (int q = 0; q < 3; ++q) e[q] = total[(s + k) * 3 + q] * tone[s + k];
+			w.texels.push_back(Encode(e, mx, &flow[(s + k) * 3]));
+		}
+	}
+	for (size_t fi = 0; fi < w.facets.size(); ++fi)
+	{
+		Facet& f = w.facets[fi];
+		if (f.grid == (int)fi || f.grid < 0 || f.texel == 0xffffffffu) continue;
+		f.texel = w.facets[f.grid].texel;
+		f.lightMax = w.facets[f.grid].lightMax;
+	}
+	// drop the texels that nobody uses any more
+	std::vector<LightTexel> kept;
+	std::map<uint32_t, uint32_t> place;
+	for (size_t fi = 0; fi < w.facets.size(); ++fi)
+	{
+		Facet& f = w.facets[fi];
+		if (f.texel == 0xffffffffu) continue;
+		std::map<uint32_t, uint32_t>::iterator it = place.find(f.texel);
+		if (it == place.end())
+		{
+			it = place.insert(std::make_pair(f.texel, (uint32_t)kept.size())).first;
+			const uint32_t n = (uint32_t)(f.dim[0] * f.dim[1] * f.dim[2]);
+			kept.insert(kept.end(), w.texels.begin() + it->first, w.texels.begin() + it->first + n);
+		}
+		f.texel = it->second;
+	}
+	w.texels.swap(kept);
+	std::printf("   new light on %d facets, %d nodes, mean %.3f -> %.3f\n", facets, (int)b.samples.size(), was / MaxT(1.0, (double)b.samples.size()), now / MaxT(1.0, (double)b.samples.size()));
+}
+
 bool BakeWorld(World& w, const BakeParams& bp, std::string& log)
 {
 	Baker b(w);
@@ -1034,41 +1213,23 @@ bool BakeWorld(World& w, const BakeParams& bp, std::string& log)
 		const uint32_t n = (uint32_t)(f.dim[0] * f.dim[1] * f.dim[2]);
 		float mx = 1e-4f;
 		for (uint32_t k = 0; k < n * 3; ++k) mx = MaxT(mx, total[(size_t)b.start[fi] * 3 + k]);
-		const bool mineral = mt.id.find("Concrete") == 0 || mt.id.find("Plaster") != std::string::npos || mt.id.find("Floor") == 0;
+		const bool mineral = Mineral(mt);
 		if (mineral) mx *= 1.16f;
 		f.lightMax = mx;
 		for (uint32_t k = 0; k < n; ++k)
 		{
 			float ev[3];
 			float tone = 1.0f;
-			if (mineral)
-			{
-				const int ix = (int)(k % (uint32_t)f.dim[0]), iy = (int)((k / (uint32_t)f.dim[0]) % (uint32_t)f.dim[1]), iz = (int)(k / (uint32_t)(f.dim[0] * f.dim[1]));
-				const Vec4 x = f.o + f.t[0] * (f.gmin[0] + ix * f.gstep[0]) + f.t[1] * (f.gmin[1] + iy * f.gstep[1]) + f.t[2] * (f.gmin[2] + iz * f.gstep[2]);
-				tone = 1.0f + 0.075f * Macro(x, 4.3) + 0.05f * Macro(x, 1.9);
-			}
+			if (mineral) tone = Tone(NodePoint(f, k));
 			for (int q = 0; q < 3; ++q) ev[q] = total[((size_t)b.start[fi] + k) * 3 + q] * tone;
 			const float* e = ev;
 			const float* g = &b.G[((size_t)b.start[fi] + k) * 3];
 			const float* gd = &b.GD[((size_t)b.start[fi] + k) * 3];
-			LightTexel t;
-			const float m = MaxT(e[0], MaxT(e[1], e[2])) / mx;
-			const int a = ClampT((int)std::ceil(std::sqrt(m) * 255.0f - 1e-4f), 1, 255);
-			const float inv = 1.0f / (mx * (float)a * (float)a / 65025.0f);
-			t.r = (uint8_t)ClampT((int)(std::sqrt(ClampT(e[0] * inv, 0.0f, 1.0f)) * 255.0f + 0.5f), 0, 255);
-			t.g = (uint8_t)ClampT((int)(std::sqrt(ClampT(e[1] * inv, 0.0f, 1.0f)) * 255.0f + 0.5f), 0, 255);
-			t.b = (uint8_t)ClampT((int)(std::sqrt(ClampT(e[2] * inv, 0.0f, 1.0f)) * 255.0f + 0.5f), 0, 255);
-			t.a = (uint8_t)a;
-			const float lum = e[0] * .3f + e[1] * .55f + e[2] * .15f + 1e-5f;
-			sum += lum; cnt += 1;
-			int8_t* dd[3] = {&t.d0, &t.d1, &t.d2};
-			float q[3], l = 0;
-			for (int j = 0; j < 3; ++j) { q[j] = (g[j] + gd[j]) / lum / 2.5f; l += q[j] * q[j]; }
-			l = std::sqrt(l);
-			const float sc = l > 1.0f ? 1.0f / l : 1.0f;
-			for (int j = 0; j < 3; ++j) *dd[j] = (int8_t)ClampT((int)std::lround(q[j] * sc * 127.0f), -127, 127);
-			t.pad = 0;
-			w.texels.push_back(t);
+			sum += e[0] * .3f + e[1] * .55f + e[2] * .15f + 1e-5f;
+			cnt += 1;
+			float q[3];
+			Baker::Flow(e, g, gd, q);
+			w.texels.push_back(Encode(e, mx, q));
 		}
 	}
 	for (size_t fi = 0; fi < w.facets.size(); ++fi)
@@ -1131,7 +1292,7 @@ bool BakeWorld(World& w, const BakeParams& bp, std::string& log)
 
 // Moves the finished light of a chapter to a new version of its manifest in which only luminous signs and similar small
 // parts have changed. Facets that did not exist take the light of the old surface in the same hyperplane.
-int RunRebase(const std::string& newJson, const std::string& oldJson, const std::string& oldBin, const std::string& out)
+int RunRebase(const std::string& newJson, const std::string& oldJson, const std::string& oldBin, const std::string& out, double relight)
 {
 	std::string a, b, c, err;
 	if (!ReadFile(newJson, a) || !ReadFile(oldJson, b) || !ReadFile(oldBin, c)) { std::printf("cannot read the files\n"); return 1; }
@@ -1211,10 +1372,10 @@ int RunRebase(const std::string& newJson, const std::string& oldJson, const std:
 		}
 		++moved;
 	}
+	std::printf("%s: %d facets keep their light, %d take it from the old surface, %d shine themselves\n", w.m.id.c_str(), same, moved, dark);
+	if (relight > 0.0) RelightGates(w, relight, 128, 448);
 	std::string bin;
 	World check;
 	if (!w.Save(bin) || !check.LoadBinary(bin, a, err)) { std::printf("cannot save: %s\n", err.c_str()); return 1; }
-	if (!WriteFile(out, bin)) return 1;
-	std::printf("%s: %d facets keep their light, %d take it from the old surface, %d shine themselves\n", w.m.id.c_str(), same, moved, dark);
-	return 0;
+	return WriteFile(out, bin) ? 0 : 1;
 }
