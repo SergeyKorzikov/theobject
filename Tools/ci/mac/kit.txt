@@ -1,2 +1,2 @@
 # change this file to prepare a new kit for the Mac job
-# 1798168177 walking, stands, hints
+# 1798172899 0.10.1, bars on the gates
