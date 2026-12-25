@@ -1,0 +1,109 @@
+Игроки, которые ничего не знают: 30 на каждый раздел бродят и нажимают клавиши наугад, потом просят подсказку (H) и идут по ней.
+L00 with help from the start: exit in 45 s;  confused players: 30 of 30 reach the exit, longest time with help 50 s  (1 s)
+L01 with help from the start: exit in 28 s;  confused players: 30 of 30 reach the exit, longest time with help 38 s  (1 s)
+L02 with help from the start: exit in 62 s;  confused players: 30 of 30 reach the exit, longest time with help 66 s  (2 s)
+L03 with help from the start: exit in 76 s;  confused players: 30 of 30 reach the exit, longest time with help 95 s  (3 s)
+L04 with help from the start: exit in 51 s;  confused players: 30 of 30 reach the exit, longest time with help 61 s  (2 s)
+L05 with help from the start: exit in 50 s;  confused players: 30 of 30 reach the exit, longest time with help 58 s  (2 s)
+L06 with help from the start: exit in 49 s;  confused players: 30 of 30 reach the exit, longest time with help 54 s  (2 s)
+L07 with help from the start: exit in 53 s;  confused players: 30 of 30 reach the exit, longest time with help 63 s  (4 s)
+L08 with help from the start: exit in 83 s;  confused players: 30 of 30 reach the exit, longest time with help 97 s  (6 s)
+L09 with help from the start: exit in 61 s;  confused players: 30 of 30 reach the exit, longest time with help 128 s  (4 s)
+L10 with help from the start: exit in 74 s;  confused players: 30 of 30 reach the exit, longest time with help 82 s  (5 s)
+L11 with help from the start: exit in 134 s;  confused players: 30 of 30 reach the exit, longest time with help 148 s  (17 s)
+L12 with help from the start: exit in 120 s;  confused players: 30 of 30 reach the exit, longest time with help 137 s  (6 s)
+
+Вся игра одними клавишами и мышью, глаза игрока видят только подсказки на экране:
+L00 45 s
+L01 29 s
+L02 63 s
+L03 79 s
+L04 53 s
+L05 51 s
+L06 50 s
+L07 55 s
+L08 85 s
+L09 63 s
+L10 76 s
+L11 137 s
+L12 122 s, epilogue
+PASS, the longest chapter took 137 s
+
+То же, но игрок время от времени 40 секунд нажимает всё подряд:
+L00 68 s
+L01 45 s
+L02 79 s
+L03 116 s
+L04 79 s
+L05 77 s
+L06 73 s
+L07 81 s
+L08 120 s
+L09 96 s
+L10 95 s
+L11 173 s
+L12 162 s, epilogue
+PASS, the longest chapter took 173 s
+
+Прохождение, закрытые проходы, 40 минут случайной ходьбы на раздел:
+L00 replay PASS t=44.1s len=106.2m steps=120 outside=0 visited=6/7 hash=61fc34051019e8fb
+L00 open route to exit: yes; unreachable cells: 0; exit reachable at fixed W: yes
+L00 wandering 40 min: outside=0 falls=0
+L01 replay PASS t=34.0s len=80.1m steps=94 outside=0 visited=6/7 hash=e7866e8e467d8885
+L01 open route to exit: yes; unreachable cells: 0; exit reachable at fixed W: no
+L01 wandering 40 min: outside=0 falls=4
+   fall 1.05 m from (5.89 1.05 38.49 19.83) to (6.91 -0.00 39.03 19.83)
+   fall 1.50 m from (5.90 1.50 37.52 20.02) to (6.97 0.00 37.50 20.02)
+   fall 1.35 m from (1.90 1.35 37.88 14.70) to (1.60 -0.00 39.12 14.70)
+   fall 1.50 m from (1.90 1.50 37.52 17.48) to (0.94 0.00 37.50 18.44)
+L02 replay PASS t=66.4s len=155.5m steps=181 outside=0 visited=9/11 hash=401cd4fa19084413
+L02 open route to exit: yes; unreachable cells: 0; exit reachable at fixed W: no
+L02 wandering 40 min: outside=0 falls=0
+L03 replay PASS t=88.6s len=175.9m steps=210 outside=0 visited=14/19 hash=535e92cb33ecc321
+L03 open route to exit: yes; unreachable cells: 0; exit reachable at fixed W: no
+   gate G.F03 closed separates start from exit: PROVED
+   gate G.C03 closed separates start from exit: PROVED
+L03 wandering 40 min: outside=0 falls=2
+   fall 0.61 m from (22.62 0.61 21.22 25.48) to (22.47 -0.00 21.38 25.45)
+   fall 0.60 m from (18.60 0.60 23.55 17.65) to (18.93 0.00 23.37 16.92)
+L04 replay PASS t=56.3s len=120.0m steps=142 outside=0 visited=12/15 hash=3e4a1a4f00da0ec7
+L04 open route to exit: yes; unreachable cells: 0; exit reachable at fixed W: no
+   gate G.F04 closed separates start from exit: PROVED
+L04 wandering 40 min: outside=0 falls=0
+L05 replay PASS t=53.7s len=113.1m steps=131 outside=0 visited=8/9 hash=fa589359acebeacb
+L05 open route to exit: yes; unreachable cells: 0; exit reachable at fixed W: no
+   gate G.A closed separates start from exit: PROVED
+L05 wandering 40 min: outside=0 falls=0
+L06 replay PASS t=54.8s len=115.3m steps=131 outside=0 visited=8/11 hash=7190b3408fda3b03
+L06 open route to exit: yes; unreachable cells: 0; exit reachable at fixed W: no
+   gate G.F06 closed separates start from exit: PROVED
+L06 wandering 40 min: outside=0 falls=0
+L07 replay PASS t=65.0s len=137.1m steps=162 outside=0 visited=10/16 hash=67b4dc7f6a7cb04d
+L07 open route to exit: yes; unreachable cells: 0; exit reachable at fixed W: no
+   gate G.C07 closed separates start from exit: PROVED
+L07 wandering 40 min: outside=0 falls=0
+L08 replay PASS t=95.7s len=198.4m steps=235 outside=0 visited=10/13 hash=348a545cb5ee3509
+L08 open route to exit: yes; unreachable cells: 0; exit reachable at fixed W: no
+   gate G.C closed separates start from exit: PROVED
+L08 wandering 40 min: outside=0 falls=0
+L09 replay PASS t=67.6s len=141.8m steps=167 outside=0 visited=10/13 hash=517f5f0a857ab253
+L09 open route to exit: yes; unreachable cells: 0; exit reachable at fixed W: no
+   gate G.B closed separates start from exit: PROVED
+L09 wandering 40 min: outside=0 falls=0
+L10 replay PASS t=79.2s len=173.4m steps=203 outside=0 visited=14/19 hash=a5be6a7f48116afd
+L10 open route to exit: yes; unreachable cells: 0; exit reachable at fixed W: no
+   gate G.C10 closed separates start from exit: PROVED
+L10 wandering 40 min: outside=0 falls=1
+   fall 0.60 m from (6.71 0.60 -0.90 -1.40) to (6.05 0.00 -0.90 -1.40)
+L11 replay PASS t=134.5s len=293.8m steps=344 outside=0 visited=14/21 hash=a9e65397887faad8
+L11 open route to exit: yes; unreachable cells: 0; exit reachable at fixed W: no
+   gate G.F11 closed separates start from exit: PROVED
+   gate G.C11 closed separates start from exit: PROVED
+L11 wandering 40 min: outside=0 falls=0
+L12 replay PASS t=127.9s len=246.8m steps=0 outside=0 visited=15/21 hash=8abc9706c1236e3a
+L12 open route to exit: yes; unreachable cells: 0; exit reachable at fixed W: no
+   gate G.F12A closed separates start from exit: PROVED
+   gate G.D closed separates start from exit: PROVED
+   gate G.F12B closed separates start from exit: PROVED
+   gate G.C12 closed separates start from exit: PROVED
+L12 wandering 0 min: outside=0 falls=0

@@ -20,6 +20,7 @@ foreach ($t in $Tests) {
     'start' { $a = '-AllowSoftwareRendering -windowed -ResX=960 -ResY=540 -ForceRes -NoLogTimes'; $limit = 90; $file = "$Game\The Object.exe" }
   }
   $p = Start-Process -FilePath $file -ArgumentList $a -PassThru
+  $null = $p.Handle # without it the exit code is lost
   if ($name -eq 'start') {
     # the starter leaves at once, the game itself has to stay
     Start-Sleep -Seconds $limit

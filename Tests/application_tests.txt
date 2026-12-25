@@ -8,27 +8,27 @@ campaign through the application interface
     292.8 s  L05
     347.0 s  L06
     402.4 s  L07
-    468.1 s  L08
-    569.9 s  L09
-    638.1 s  L10
-    717.8 s  L11
-    940.5 s  L12
-   1065.8 s  epilogue
+    467.9 s  L08
+    564.1 s  L09
+    632.3 s  L10
+    712.1 s  L11
+    847.2 s  L12
+    975.7 s  epilogue
   all thirteen chapters entered in order                     ok
   epilogue reached through the light threshold               ok
   finale recorded, title returns                             ok
   save lists every finished section                          ok
   loop voices are unique and inside 0..1                     ok
   no single sound above unity gain                           ok
-  frames 65096, sections 28208, distinct sounds 48
+  frames 59690, sections 21746, distinct sounds 49
     Compass_Accept     6
     Frame_Aligned      6
     Gate_Commit        15
     Object_Grab        15
     Rotate_Start       36
     Rotate_Stop        36
-    Shift_Start        83
-    Shift_Stop         81
+    Shift_Start        78
+    Shift_Stop         76
     Socket_Accept      4
     UI_Confirm         1
 saves
@@ -47,15 +47,11 @@ interface
   settings open from the pause                               ok
   two escapes return to the game                             ok
   losing the focus pauses                                    ok
-  hud_L01 mode 0 p=(3.9 1.5 22.4 5.2) cmds 144
-  hud_L03 mode 1 p=(20.2 0.9 37.6 38.4) cmds 784
-  hud_L04 mode 0 p=(17.0 -0.0 44.1 20.0) cmds 309
-  hud_L05 mode 0 p=(-2.0 0.0 37.1 30.0) cmds 155
-  hud_L08 mode 0 p=(26.2 2.4 46.6 76.0) cmds 1567
-  hud_L11 mode 0 p=(-11.5 4.8 84.2 54.6) cmds 1486
-  hud_L12 mode 0 p=(-0.0 29.6 -3.2 20.6) cmds 468
+  hud_L01 mode 0 p=(3.9 1.5 22.4 5.2) cmds 145
+  hud_L03 mode 1 p=(20.2 0.9 37.6 38.4) cmds 1284
+  hud_L04 mode 0 p=(17.0 0.0 44.1 19.9) cmds 327
+  hud_L05 mode 0 p=(-2.0 0.0 37.1 30.0) cmds 185
+  hud_L08 mode 0 p=(38.8 0.6 47.6 76.4) cmds 1863
+  hud_L11 mode 0 p=(43.3 0.8 108.6 72.0) cmds 2483
+  hud_L12 mode 0 p=(-0.0 29.7 -3.2 20.2) cmds 468
 application tests: passed
-
-real	0m15.732s
-user	0m11.896s
-sys	0m0.650s

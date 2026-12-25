@@ -56,9 +56,26 @@ sections and collisions of the chapters
   L11: swept motion against marching                                 ok  1376 moves, 0 through, 0 stopped early
   L11: no point of the body leaves the free space                    ok  0 points, deepest 0.0000 m
   L12: mesh of the section against membership in R4                  ok  2999 points, 0 wrong
-  L12: the lit mesh covers the same surface                          ok  22725 m2, difference 3.4e-03
+  L12: the lit mesh covers the same surface                          ok  22725 m2, difference 3.2e-03
   L12: swept motion against marching                                 ok  1450 moves, 0 through, 0 stopped early
   L12: no point of the body leaves the free space                    ok  0 points, deepest 0.0000 m
+stands
+  every stand can be taken from where its console is seen            ok  11 stands, 213 places, 213 of them usable
+  a click brings the body to the place of the stand                  ok  170 of 170, longest way 4.0 s
+  a step cancels the way to the stand                                ok  43 of 43
+the way back
+  six seconds of the key bring back the ordinary section from any tilt ok  400 tilts
+keys
+  every key has poses that go into its socket                        ok  4 keys
+  a key that is let go near such a pose slides in by itself          ok  240 of 240
+  the key for levelling returns it to the first pose after any turns ok  120 of 120
+slopes
+  walking up a ramp ends on the floor above it                       ok  23 ramps, 904 of 904 walks
+pressed bodies
+  a body inside of a wall comes free at once                         ok  780 of 780, farthest 0.157 m
+  an opening gate never holds the body                               ok  15 gates, 281 places beside them
+graph of places
+  the graphs survive reading and writing, cut files are refused      ok  303622 places in 13 chapters
 saves
   a save survives reading and writing unchanged                      ok
   twenty thousand damaged files are all refused                      ok
