@@ -35,7 +35,11 @@ void App::Start()
 		std::string err;
 		if (JsonValue::Parse(t.data(), t.size(), j, err)) d->learned = (uint32_t)j.Get("learned").Num(0);
 	}
-	else settings.display.res = host.FirstPicture();
+	else
+	{
+		settings.display.res = host.FirstPicture();
+		settings.language = host.FirstLanguage() == "ru" ? "ru" : "en";
+	}
 	haveSave = false;
 	if (host.ReadUser(kSlot, t) && SaveCodec::Decode(t, save, why) && UsableSave(save)) haveSave = true;
 	if (!haveSave)

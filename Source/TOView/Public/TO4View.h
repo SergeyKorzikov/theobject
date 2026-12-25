@@ -237,6 +237,7 @@ struct Host
 	virtual void ApplyDisplay(const DisplaySettings& d) = 0;
 	virtual std::vector<Resolution> Resolutions() = 0;
 	virtual Resolution FirstPicture() { return Resolution(); } // size of the picture until the player chooses one
+	virtual std::string FirstLanguage() { return "en"; }       // the one of the computer when the game has it
 	virtual void Quit() = 0;
 	virtual double TextWidth(const std::string& s, double size, int weight) = 0;
 };

@@ -1,2 +1,2 @@
 # change this file to prepare a new kit for the Mac job
-# 1798172899 0.10.1, bars on the gates
+# 1798180632 0.10.1, language of the computer, title of the window

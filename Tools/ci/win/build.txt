@@ -5,6 +5,6 @@
 #   pack vX.Y.Z       zip file, kept for a week; the owner publishes it, see Tools/ci/publish.txt
 compile game
 app
-test keys views:5,13
+test play keys
 pack v0.10.1
-# 10
+# 11

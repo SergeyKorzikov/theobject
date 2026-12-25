@@ -29,7 +29,7 @@ Unreal Engine 4.27.2, C++, спецификация 0.6.
 2. `Tools/ci/content.txt` — содержимое игры для обеих систем (Linux, 10–40 мин). Нужно после изменений в `SourceAssets`, `Data`, `Config`, `Shaders`, `TheObjectEditor`. Этапы `cook pak` — для Mac, `wincook winpak` — для Windows. Шейдеры Direct3D компилирует программа для Windows, запущенная через Wine.
 3. `Tools/ci/mac/build.txt` — компиляция, проверка и упаковка для Mac (8–20 мин). Строки: `all`; `test play views:0,5,13`; `pack v0.10.1`.
 4. `Tools/ci/win/build.txt` — то же для Windows. Строки: `compile game`; `app`; `test play views:0,3 start`; `pack v0.10.1`.
-5. `Tools/ci/publish.txt` — публикация упакованных игр в Releases. Это делает владелец: открыть файл на сайте GitHub, убрать `# ` перед `publish v0.10.1` и сохранить. Упакованные игры хранятся неделю.
+5. `Tools/ci/publish.txt` — публикация упакованных игр в Releases. Это делает владелец: открыть файл на сайте GitHub, заменить `check` на `publish` и сохранить. Упакованные игры хранятся неделю.
 
 Номер версии стоит в трёх местах: `Source/TOView/Private/TO4Version.h`, `Config/DefaultGame.ini`, `Tools/ci/release_notes.md`.
 

@@ -1,6 +1,6 @@
 name: Publish
-# Puts the packed and tested games into the releases. Started by the owner alone: remove the # before "publish" in
-# Tools/ci/publish.txt on the site of GitHub and commit the change.
+# Puts the packed and tested games into the releases. That is the decision of the owner: in Tools/ci/publish.txt he writes
+# "publish" instead of "check" on the site of GitHub and commits the change. "check" only shows which files are ready.
 on:
   push:
     branches: [dev]
@@ -19,7 +19,7 @@ jobs:
       - name: Version
         id: v
         run: |
-          V=$(grep -oE '^publish v[0-9.]+' Tools/ci/publish.txt | cut -c9- | tail -1); echo "version: ${V:-none}"; echo "version=$V" >> "$GITHUB_OUTPUT"
+          read -r MODE V < <(grep -E '^(check|publish) v[0-9.]+$' Tools/ci/publish.txt | tail -1) || true; echo "$MODE ${V:-nothing}"; echo "mode=$MODE" >> "$GITHUB_OUTPUT"; echo "version=$V" >> "$GITHUB_OUTPUT"
           sudo mkdir -p /Users/Shared && sudo chown "$(id -u)" /Users/Shared
       - name: Mac
         if: steps.v.outputs.version != ''
@@ -36,14 +36,18 @@ jobs:
           key: ship-win-none
           restore-keys: ship-win-${{ steps.v.outputs.version }}-
           enableCrossOsArchive: true
-      - name: Release
+      - name: Files
         if: steps.v.outputs.version != ''
+        run: |
+          shopt -s nullglob; F=(/Users/Shared/to-ship/*.dmg ship-win/*.zip); [ ${#F[@]} -gt 0 ] || { echo "no packed games"; exit 1; }
+          ls -la "${F[@]}"; sha256sum "${F[@]}"
+      - name: Release
+        if: steps.v.outputs.mode == 'publish'
         env:
           GH_TOKEN: ${{ github.token }}
           V: ${{ steps.v.outputs.version }}
         run: |
-          shopt -s nullglob; F=(/Users/Shared/to-ship/*.dmg ship-win/*.zip); [ ${#F[@]} -gt 0 ] || { echo "no packed games of $V"; exit 1; }
-          ls -la "${F[@]}"; sha256sum "${F[@]}"
+          shopt -s nullglob; F=(/Users/Shared/to-ship/*.dmg ship-win/*.zip)
           gh release view "$V" >/dev/null 2>&1 || gh release create "$V" --target "$GITHUB_SHA" --prerelease --title "The Object $V" --notes-file Tools/ci/release_notes.md
           gh release upload "$V" "${F[@]}" --clobber
           gh release view "$V" --json url,assets --jq '.url, (.assets[]|"\(.name) \(.size)")'

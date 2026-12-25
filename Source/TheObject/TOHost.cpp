@@ -6,6 +6,7 @@
 
 #include "DynamicRHI.h"
 #include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "GameFramework/GameUserSettings.h"
 #include "GenericPlatform/GenericApplication.h"
 #include "HAL/FileManager.h"
@@ -15,6 +16,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "Widgets/SWindow.h"
 
 FTOHost::FTOHost()
 	: bQuit(false)
@@ -113,6 +115,10 @@ void FTOHost::ApplyDisplay(const to4::DisplaySettings& Display)
 		User->SetScreenResolution(FIntPoint(Display.res.w, Display.res.h));
 		User->ApplyResolutionSettings(false);
 	}
+	if (GEngine->GameViewport && GEngine->GameViewport->GetWindow().IsValid())
+	{
+		GEngine->GameViewport->GetWindow()->SetTitle(FText::FromString(TEXT("The Object")));
+	}
 	User->ApplyNonResolutionSettings();
 }
 
@@ -161,6 +167,11 @@ to4::Resolution FTOHost::FirstPicture()
 	}
 #endif
 	return to4::Resolution();
+}
+
+std::string FTOHost::FirstLanguage()
+{
+	return FPlatformMisc::GetDefaultLanguage().StartsWith(TEXT("ru")) ? "ru" : "en";
 }
 
 void FTOHost::Quit()
