@@ -13,6 +13,11 @@ python3 "$HERE/stamp.py" touch $ROOT $ROOT/inputs.txt $ROOT/inputs.built.txt
 which ninja >/dev/null || brew install -q ninja
 cd $ROOT
 JOBS=${JOBS:-$(sysctl -n hw.ncpu)}
+# The image of the build machine is renewed every week or two: the files of Xcode get new dates, their content stays. The
+# stored precompiled headers are good for any date as long as the version of Xcode is the same.
+XV=$(xcodebuild -version 2>/dev/null | paste - - ); OLD=$(cat $ROOT/xcode.txt 2>/dev/null || true); echo "xcode: $XV, objects: ${OLD:-unknown}"
+if [ -z "$OLD" ] || [ "$OLD" = "$XV" ]; then export CCC_OVERRIDE_OPTIONS="#+-Xclang +-fno-validate-pch"; fi
+echo "$XV" > $ROOT/xcode.txt
 say "compile $STAGE, $JOBS jobs"
 case $STAGE in
   match:*) grep -oE '^build [^:]+' build.ninja | sed 's/^build //' | tr ' ' '\n' | grep -E '\.(o|gch)$' | grep -E "${STAGE#match:}" > targets.txt; wc -l < targets.txt; ninja -k 0 -j $JOBS $(cat targets.txt) > $OUT/ninja.log 2>&1; CODE=$? ;;
@@ -24,7 +29,7 @@ grep -E 'error:|Undefined symbols|referenced from|ld: |duplicate symbol' $OUT/ni
 echo "failed: $(grep -c '^FAILED' $OUT/ninja.log)"
 grep -B1 -A14 -m12 'error:' $OUT/ninja.log | sed "s#$ROOT/##g" | cut -c1-240 | head -150
 say "store objects"
-{ grep -oE '^build [^:]+' build.ninja | sed 's/^build //' | tr ' ' '\n'; echo .ninja_log; echo .ninja_deps; echo inputs.built.txt; } | sed "s#^$ROOT/##" | while read -r f; do [ -e "$f" ] && echo "$f"; done > stored.txt
+{ grep -oE '^build [^:]+' build.ninja | sed 's/^build //' | tr ' ' '\n'; echo .ninja_log; echo .ninja_deps; echo inputs.built.txt; echo xcode.txt; } | sed "s#^$ROOT/##" | while read -r f; do [ -e "$f" ] && echo "$f"; done > stored.txt
 tar -cf - -T stored.txt | zstd -q -T0 -3 -f -o $OBJ/obj.tar.zst; ls -la $OBJ | tail -1; wc -l < stored.txt
 say "done"
 exit $CODE
