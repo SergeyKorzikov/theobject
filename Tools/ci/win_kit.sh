@@ -103,6 +103,10 @@ CS
 [ -f "$W/Binaries/Win64/ShaderCompileWorker.exe" ] || { echo "win_kit: no worker in $W"; exit 1; }
 cp -r "$W/Binaries/." "$UE/Engine/Binaries/"
 ls "$UE/Engine/Binaries/Win64" | wc -l
+# libraries of the compilers that the worker opens by their path
+mkdir -p /tmp/manifest; gh release download 4.27.2-release --repo EpicGames/UnrealEngine --pattern Commit.gitdeps.xml --dir /tmp/manifest --clobber
+printf '%s\n' '+ ^Engine/Binaries/ThirdParty/(ShaderConductor/Win64|Windows/DirectX/x64)/.*[.]dll$' > /tmp/worker_deps.txt
+python3 "$(dirname "$0")/mac/gitdeps.py" /tmp/manifest/Commit.gitdeps.xml "$UE" /tmp/worker_deps.txt; ls "$UE/Engine/Binaries/ThirdParty/ShaderConductor/Win64" "$UE/Engine/Binaries/ThirdParty/Windows/DirectX/x64" | paste -sd' '
 # without a terminal and without questions: the installer once waited here for an answer until the job ended
 T=$(date +%s); export DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1
 { sudo timeout 120 apt-get update -q && sudo -E timeout 300 apt-get install -y -q --no-install-recommends wine64 wine; } < /dev/null > /tmp/wine.log 2>&1 || { tail -20 /tmp/wine.log; exit 1; }
