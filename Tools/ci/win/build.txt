@@ -6,4 +6,5 @@
 compile game
 app
 test play views:0,3 start
-# 6
+pack v0.10.1
+# 8

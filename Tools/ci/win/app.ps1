@@ -20,7 +20,7 @@ cmd /c "$w\make.cmd"; if ($LASTEXITCODE -ne 0) { throw 'starter' }
 Copy-Item "$w\starter.exe" "$Game\The Object.exe"
 Say 'libraries of the program'
 # every library that the program asks for at its start must be part of Windows 10 or lie beside it
-$system = 'kernel32 user32 gdi32 advapi32 shell32 ole32 oleaut32 ws2_32 winmm imm32 version dxgi d3d11 setupapi psapi iphlpapi crypt32 bcrypt rpcrt4 netapi32 userenv wininet winhttp shlwapi comdlg32 comctl32 wsock32 powrprof hid dwmapi uxtheme avrt mf mfplat mfreadwrite mfuuid propsys d3dcompiler_47 dsound dinput8 wtsapi32 ntdll dbghelp secur32 usp10 msvcrt cfgmgr32 wldap32 normaliz opengl32 xinput9_1_0 xinput1_4'.Split(' ')
+$system = 'kernel32 user32 gdi32 advapi32 shell32 ole32 oleaut32 ws2_32 winmm imm32 version dxgi d3d11 setupapi psapi iphlpapi crypt32 bcrypt rpcrt4 netapi32 userenv wininet winhttp shlwapi comdlg32 comctl32 wsock32 powrprof hid dwmapi uxtheme avrt mf mfplat mfreadwrite mfuuid propsys d3dcompiler_47 dsound dinput8 wtsapi32 ntdll dbghelp secur32 usp10 msvcrt cfgmgr32 wldap32 normaliz opengl32 xinput9_1_0 xinput1_4 d3d9 d3d12 gdiplus wintrust mmdevapi'.Split(' ')
 $bin = "$Game\TheObject\Binaries\Win64"
 $dumpbin = (Get-ChildItem "$vs\VC\Tools\MSVC\14.29.30133\bin\Hostx64\x64\dumpbin.exe").FullName
 $bad = 0
