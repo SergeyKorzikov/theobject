@@ -59,6 +59,7 @@ jobs:
           key: mac-metallib-none
           restore-keys: mac-metallib-
       - name: Stages
+        timeout-minutes: 100   # what is finished until then is kept by the next steps
         run: bash /home/ue4/TheObject/Tools/ci/stages.sh $(grep -v '^#' Tools/ci/content.txt)
       - name: Keep derived data
         if: always()

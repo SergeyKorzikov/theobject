@@ -2,6 +2,8 @@ editor
 worlds
 music
 content
+cook
+pak
 wincook
 winpak
-# 1798171367 windows, libraries of the shader compilers
+# 0.10.1 for both systems

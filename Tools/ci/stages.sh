@@ -47,7 +47,7 @@ PY
       (while sleep 120; do echo "[$(( $(date +%s) - T0 )) s] $(grep -oE 'Cooked packages [0-9]+ Packages Remain [0-9]+' $R/wincook.log | tail -1), $(ps aux | grep -c '[S]haderCompileWorker.exe') workers, $(grep -oE 'Shaders? (left|remaining).*' $R/wincook.log | tail -1)"; done) & B=$!
       run_editor UE4Editor-Cmd -run=Cook -TargetPlatform=WindowsNoEditor -unversioned -nullrhi "$SHADERS" > $R/wincook.log; code=$?
       kill $B 2>/dev/null; cp $W.linux $W
-      grep -E 'LogCook|LogTargetPlatformManager|LogShaderCompilers|Error|error|Fatal|Assertion' $R/wincook.log | grep -vE 'Cooked packages [0-9]+ Packages|Loaded TargetPlatform|Requested read' | cut -c1-300 | head -${MAXERR:-140}
+      grep -E 'LogCook|LogTargetPlatformManager|LogShaderCompilers|Error|error|Fatal|Assertion' $R/wincook.log | grep -vE 'Cooked packages [0-9]+ Packages|Loaded TargetPlatform|Requested read|shaders left to compile|shader compile jobs with' | cut -c1-300 | head -${MAXERR:-140}
       [ $code = 0 ] || { say "cook failed $code"; bash $P/Tools/ci/win_diag.sh "$UE"; exit 1; }
       (cd $P/Saved/Cooked/WindowsNoEditor && du -sh . && find . -type f | sed 's/.*\.//' | sort | uniq -c | sort -rn | head -20 && find . -type f -size +2M -exec ls -la {} + | awk '{print $5,$9}' | sort -rn | head -20) ;;
     winpak) # content of the Windows game as one file
