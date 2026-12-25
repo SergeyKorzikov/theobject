@@ -1,17 +1,15 @@
 #!/bin/bash
 # questions to the build machine, see probe.yml
 T0=$(date +%s); say() { echo "== [$(( $(date +%s) - T0 )) s] $*"; }
-say "wine packages"; grep PRETTY /etc/os-release
-sudo timeout 120 apt-get update -q < /dev/null > /tmp/wine.log 2>&1; echo "update $?"
-sudo DEBIAN_FRONTEND=noninteractive timeout 240 apt-get install -y -q --no-install-recommends wine64 wine < /dev/null >> /tmp/wine.log 2>&1; echo "install $?"; tail -8 /tmp/wine.log | cut -c1-200
-say "version"; command -v wine wine64 wine-stable wine64-stable; file -L "$(command -v wine)"; head -c 1500 "$(command -v wine)" | strings | head -40
-timeout 20 wine --version < /dev/null > /tmp/v.txt 2>&1; echo "code $?"; head -5 /tmp/v.txt
-ls /usr/lib/wine /usr/lib/x86_64-linux-gnu/wine 2>/dev/null | head -20
-say "prefix"
-export WINEDEBUG=-all WINEPREFIX=$HOME/wine WINEARCH=win64 WINEDLLOVERRIDES="mscoree,mshtml,winemenubuilder.exe=d"
-timeout 200 wine wineboot -i < /dev/null > /tmp/boot.txt 2>&1; echo "code $?"; tail -5 /tmp/boot.txt | cut -c1-300; ls "$WINEPREFIX" 2>/dev/null
-say "worker"; ls win-worker/Binaries/Win64 | head -30; ls win-worker/Binaries/ThirdParty/Windows/DirectX/x64 2>/dev/null
-export WINEDEBUG=err+all,fixme-all
-(cd win-worker/Binaries/Win64 && timeout 60 wine ./ShaderCompileWorker.exe < /dev/null > /tmp/w.txt 2>&1; echo "code $?"; head -c 3000 /tmp/w.txt | tr -d '\r')
-say "processes"; ps aux | grep -iE "wine|\.exe" | grep -v grep | cut -c1-160 | head
-timeout 20 wineserver -k; say "end"
+A=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0); echo "::add-mask::$A"
+export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $A"
+say "sources"; cd "$RUNNER_TEMP"
+git clone -q --depth=1 --single-branch --no-checkout --filter=blob:none --branch 4.27.2-release https://github.com/EpicGames/UnrealEngine.git ue && cd ue
+git sparse-checkout init --cone && git sparse-checkout set Engine/Source/Runtime/Windows Engine/Source/Runtime/D3D12RHI Engine/Source/Runtime/Core/Private/Windows Engine/Source/Runtime/Launch Engine/Source/Runtime/ApplicationCore Engine/Source/ThirdParty/Windows Engine/Source/Runtime/RHI Engine/Source/Runtime/Slate Engine/Source/Runtime/SlateRHIRenderer Engine/Source/Programs/UnrealBuildTool && git checkout -q 4.27.2-release
+say "who calls the shader compiler of Direct3D"
+grep -rnE '\bD3D(Compile|Reflect|CreateBlob|Disassemble|GetBlobPart|StripShader|GetInputSignatureBlob|Preprocess|SetBlobPart|GetDebugInfo)\w*\s*\(' Engine/Source/Runtime --include=*.cpp --include=*.h | cut -c1-200 | head -20
+say "loading of libraries when they are used"
+grep -rnE 'DliNotifyHook|DliFailureHook|delayimp' Engine/Source/Runtime Engine/Source/Programs/UnrealBuildTool --include=*.cpp --include=*.h --include=*.cs | cut -c1-200 | head -20
+say "rules"; grep -rnE 'd3dcompiler|D3DCOMPILER' Engine/Source --include=*.cs --include=*.cpp --include=*.h | cut -c1-200 | head -20
+say "files of the engine"; GIT_CONFIG_COUNT=0 gh release download 4.27.2-release --repo EpicGames/UnrealEngine --pattern Commit.gitdeps.xml --dir . && grep -oiE 'Name="[^"]*(d3dcompiler_|AppLocalDependencies/Win64/DirectX)[^"]*"' Commit.gitdeps.xml | head -20
+say "end"
