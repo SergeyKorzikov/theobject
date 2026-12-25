@@ -4,7 +4,7 @@
 
 ## Дальше по порядку
 1. Отзыв живого игрока на 0.10.0: понятны ли стойки разделов 04 и 05, находит ли он клавишу H.
-2. Отзыв с MacBook Pro 2017 о плавности. Время кадров игра пишет в `~/Library/Logs/TheObject/TheObject.log` (строки `speed`), в Windows — в `%LOCALAPPDATA%\\TheObject\\Saved\\Logs\\TheObject.log`.
+2. Отзыв с MacBook Pro 2017 о плавности. Время кадров игра пишет в `~/Library/Logs/TheObject/TheObject.log` (строки `speed`), в Windows — в `%LOCALAPPDATA%\TheObject\Saved\Logs\TheObject.log`.
 3. Проверка на настоящем компьютере с Windows: звук, мышь, полный экран, скорость.
 4. Ускорить первый запуск на Mac: заранее скомпилированные шейдеры. Этап `metal` в `Tools/ci/content.txt` на настоящих данных не сработал: `Tools/ci/metal.py` не находит текст шейдера в библиотеке, которую пишет движок.
 5. Мелкие дефекты: зернистость отражений на полированном полу (L05), безвредные сообщения о NavigationSystem в журнале.
